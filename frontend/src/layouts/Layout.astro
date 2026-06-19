@@ -1,0 +1,58 @@
+---
+import '../styles/global.css';
+import Header from '../components/Header.astro';
+import Footer from '../components/Footer.astro';
+import CartDrawer from '../components/CartDrawer.jsx';
+import QuickViewModal from '../components/QuickViewModal.jsx';
+import LiveSearch from '../components/LiveSearch.jsx';
+import MobileMenuDrawer from '../components/MobileMenuDrawer.jsx';
+import FloatingCartWidget from '../components/FloatingCartWidget.jsx';
+
+interface Props {
+	title?: string;
+}
+
+const { title = "NAZRAT | Vision Of Beauty" } = Astro.props;
+---
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="UTF-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+		<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+		<link rel="icon" href="/favicon.ico" />
+		<meta name="generator" content={Astro.generator} />
+		<meta name="description" content="NAZRAT is a premium fashion boutique offering luxury unstitched fabrics, exquisite jewellery, footwear, and elegant fragrances." />
+		
+		<!-- Open Graph / Facebook -->
+		<meta property="og:type" content="website" />
+		<meta property="og:title" content={title} />
+		<meta property="og:description" content="NAZRAT is a premium fashion boutique offering luxury unstitched fabrics, exquisite jewellery, footwear, and elegant fragrances." />
+		<meta property="og:image" content="/logo.png" />
+
+		<!-- Twitter -->
+		<meta name="twitter:card" content="summary_large_image" />
+		<meta name="twitter:title" content={title} />
+		<meta name="twitter:description" content="NAZRAT is a premium fashion boutique offering luxury unstitched fabrics, exquisite jewellery, footwear, and elegant fragrances." />
+		<meta name="twitter:image" content="/logo.png" />
+
+		<link rel="preconnect" href="https://fonts.googleapis.com">
+		<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+		<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@300;400;500;600;700&family=Playfair+Display:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">
+		<title>{title}</title>
+	</head>
+	<body class="flex flex-col min-h-screen">
+		<Header />
+		<main class="flex-grow">
+			<slot />
+		</main>
+		<Footer />
+		
+		<!-- Global Client-Side Modals & Widgets -->
+		<CartDrawer client:load />
+		<QuickViewModal client:load />
+		<LiveSearch client:load />
+		<MobileMenuDrawer client:load />
+		<FloatingCartWidget client:load />
+	</body>
+</html>

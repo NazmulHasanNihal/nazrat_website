@@ -1,0 +1,191 @@
+import React from 'react';
+import { useState } from 'react';
+import ProductCardInteractive from './ProductCardInteractive';
+
+export default function CatalogGrid({ 
+  initialProducts = [], 
+  subCategories = [], 
+  currentCategory = '', 
+  initialSubCategory = '', 
+  categories = [] 
+}) {
+  const [selectedSub, setSelectedSub] = useState(initialSubCategory || 'All');
+  const [sortOrder, setSortOrder] = useState('recommended');
+  const [filtersOpen, setFiltersOpen] = useState(false);
+
+  const parsePrice = (priceStr) => {
+    if (typeof priceStr === 'number') return priceStr;
+    if (!priceStr) return 0;
+    const cleaned = priceStr.replace(/[^0-9]/g, '');
+    return parseInt(cleaned) || 0;
+  };
+
+  let filtered = initialProducts.filter(p => selectedSub === 'All' || p.subCategory === selectedSub);
+  
+  if (sortOrder === 'price-low') {
+    filtered.sort((a, b) => parsePrice(a.price) - parsePrice(b.price));
+  } else if (sortOrder === 'price-high') {
+    filtered.sort((a, b) => parsePrice(b.price) - parsePrice(a.price));
+  }
+
+  return (
+    <div className="flex flex-col md:flex-row gap-8">
+      {/* Mobile filter accordion toggle button */}
+      <div className="w-full md:hidden">
+        <button 
+          onClick={() => setFiltersOpen(!filtersOpen)}
+          className="flex items-center justify-between w-full border border-gray-200 bg-white py-3 px-4 text-sm font-medium text-gray-700 hover:border-brand-forest transition-colors rounded-md mb-2 shadow-sm"
+        >
+          <span className="flex items-center gap-2">
+            <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 text-brand-forest" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z" />
+            </svg>
+            {filtersOpen ? 'Hide Filters' : 'Show Filters & Categories'}
+          </span>
+          <svg 
+            xmlns="http://www.w3.org/2000/svg" 
+            className={`h-4 w-4 transform transition-transform duration-300 ${filtersOpen ? 'rotate-180' : ''}`} 
+            fill="none" 
+            viewBox="0 0 24 24" 
+            stroke="currentColor"
+          >
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+          </svg>
+        </button>
+      </div>
+
+      {/* Filters Sidebar */}
+      <aside className={`w-full md:w-64 flex-shrink-0 md:block ${filtersOpen ? 'block' : 'hidden'} transition-all duration-300`}>
+        <div className="sticky top-24 bg-white md:bg-transparent p-4 md:p-0 rounded-md border border-gray-200 md:border-none shadow-md md:shadow-none">
+          <h3 className="hidden md:block text-lg font-semibold tracking-wider uppercase mb-6 border-b border-gray-200 pb-2 text-brand-forest">Filters</h3>
+          
+          {/* Categories Filter */}
+          <div className="mb-8">
+            <h4 className="text-sm font-semibold mb-3 text-gray-800 tracking-wide uppercase border-b border-gray-100 pb-1">Categories</h4>
+            <ul className="space-y-2 text-sm text-gray-600">
+              <li>
+                <label className="flex items-center cursor-pointer hover:text-brand-forest transition-colors py-1">
+                  <input 
+                    type="radio" 
+                    name="category"
+                    className="mr-2 accent-brand-forest h-4 w-4 cursor-pointer" 
+                    checked={!currentCategory || currentCategory.toLowerCase() === 'all'}
+                    onChange={() => {
+                      window.location.href = '/products';
+                    }}
+                  /> 
+                  All Collections
+                </label>
+              </li>
+              {categories.map(cat => {
+                const isSelected = currentCategory && (
+                  currentCategory.toLowerCase() === cat.slug.toLowerCase() ||
+                  (cat.slug.toLowerCase() === 'selfcare' && (currentCategory.toLowerCase() === 'self-care' || currentCategory.toLowerCase() === 'selfcare'))
+                );
+                return (
+                  <li key={cat.id}>
+                    <label className="flex items-center cursor-pointer hover:text-brand-forest transition-colors py-1">
+                      <input 
+                        type="radio" 
+                        name="category"
+                        className="mr-2 accent-brand-forest h-4 w-4 cursor-pointer" 
+                        checked={isSelected}
+                        onChange={() => {
+                          window.location.href = `/products?category=${encodeURIComponent(cat.slug)}`;
+                        }}
+                      /> 
+                      {cat.title}
+                    </label>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+
+          {/* Sub Categories Filter */}
+          {subCategories && subCategories.length > 0 && (
+            <div className="mb-8">
+              <h4 className="text-sm font-semibold mb-3 text-gray-800 tracking-wide uppercase border-b border-gray-100 pb-1">Sub Categories</h4>
+              <ul className="space-y-2 text-sm text-gray-600">
+                <li>
+                  <label className="flex items-center cursor-pointer hover:text-brand-forest transition-colors py-1">
+                    <input 
+                      type="radio" 
+                      name="subcategory"
+                      className="mr-2 accent-brand-forest h-4 w-4 cursor-pointer" 
+                      checked={selectedSub === 'All'}
+                      onChange={() => {
+                        setSelectedSub('All');
+                        window.history.pushState({}, '', `/products?category=${currentCategory || 'All'}`);
+                      }}
+                    /> 
+                    All
+                  </label>
+                </li>
+                {subCategories.map(sub => (
+                  <li key={sub}>
+                    <label className="flex items-center cursor-pointer hover:text-brand-forest transition-colors py-1">
+                      <input 
+                        type="radio" 
+                        name="subcategory"
+                        className="mr-2 accent-brand-forest h-4 w-4 cursor-pointer" 
+                        checked={selectedSub === sub}
+                        onChange={() => {
+                          setSelectedSub(sub);
+                          window.history.pushState({}, '', `/products?category=${currentCategory || 'All'}&sub_category=${encodeURIComponent(sub)}`);
+                        }}
+                      /> 
+                      {sub}
+                    </label>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </div>
+      </aside>
+
+      {/* Grid */}
+      <div className="flex-grow">
+        <div className="flex justify-between items-center mb-6 text-sm text-gray-500">
+          <span>Showing {filtered.length} products</span>
+          <select 
+            className="border border-gray-200 bg-transparent py-2 px-4 focus:outline-none focus:border-brand-forest cursor-pointer rounded-md shadow-sm"
+            value={sortOrder}
+            onChange={(e) => setSortOrder(e.target.value)}
+          >
+            <option value="recommended">Sort by: Recommended</option>
+            <option value="price-low">Price: Low to High</option>
+            <option value="price-high">Price: High to Low</option>
+          </select>
+        </div>
+        
+        {filtered.length > 0 ? (
+          <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
+            {filtered.map(product => (
+              <ProductCardInteractive 
+                key={product.id} 
+                id={product.id}
+                title={product.title}
+                price={product.price}
+                imageUrl={product.imageUrl}
+                tag={product.tag}
+              />
+            ))}
+          </div>
+        ) : (
+          <div className="text-center py-20 bg-gray-50 rounded-lg border border-dashed border-gray-200">
+            <svg xmlns="http://www.w3.org/2000/svg" className="mx-auto h-12 w-12 text-gray-400 mb-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
+            </svg>
+            <p className="text-gray-500 font-medium">No products found in this category.</p>
+            <a href="/products" className="inline-block mt-4 text-sm text-brand-forest hover:text-brand-gold font-semibold underline">
+              View All Collections
+            </a>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+

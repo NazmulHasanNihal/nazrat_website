@@ -1,0 +1,35 @@
+@import "tailwindcss";
+
+@theme {
+  --color-brand-forest: #2A5C38;
+  --color-brand-gold: #C29B4A;
+  --color-brand-cream: #FAF8F5;
+  --color-brand-beige: #F0EAD6;
+  
+  --font-sans: "Inter", "Outfit", sans-serif;
+  --font-serif: "Playfair Display", "Georgia", serif;
+}
+
+@layer base {
+  body {
+    @apply bg-brand-cream text-gray-900 antialiased;
+  }
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(-4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.animate-fadeIn {
+  animation: fadeIn 0.2s ease-out;
+}
+
+@keyframes slideInRight {
+  from { transform: translateX(100%); }
+  to { transform: translateX(0); }
+}
+
+.animate-slideInRight {
+  animation: slideInRight 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}

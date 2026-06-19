@@ -1,0 +1,16 @@
+---
+import AdminLayout from '../../layouts/AdminLayout.astro';
+import { getServerSession } from '../../lib/supabase';
+import CouponsManager from '../../components/admin/CouponsManager.jsx';
+
+const { user, profile } = await getServerSession(Astro.cookies);
+
+// Only admins can access this page
+if (!user || profile?.role !== 'admin') {
+  return Astro.redirect('/account/login');
+}
+---
+
+<AdminLayout title="Manage Coupons | NAZRAT Admin" currentPage="coupons">
+  <CouponsManager client:load />
+</AdminLayout>

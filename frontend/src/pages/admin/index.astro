@@ -1,0 +1,143 @@
+---
+import AdminLayout from '../../layouts/AdminLayout.astro';
+import { supabase, getServerSession } from '../../lib/supabase';
+
+const { user, profile } = await getServerSession(Astro.cookies);
+if (!user || profile?.role !== 'admin') {
+  return Astro.redirect('/account/login');
+}
+
+// Fetch stats
+const { count: productCount } = await supabase.from('products').select('*', { count: 'exact', head: true });
+const { count: orderCount } = await supabase.from('orders').select('*', { count: 'exact', head: true });
+const { data: recentOrders } = await supabase
+  .from('orders')
+  .select('*, order_items(*)')
+  .order('created_at', { ascending: false })
+  .limit(5);
+
+const { data: pendingOrders } = await supabase
+  .from('orders')
+  .select('*', { count: 'exact', head: true })
+  .in('status', ['pending', 'processing']);
+
+// Calculate total revenue
+const { data: allOrders } = await supabase.from('orders').select('total_amount').eq('status', 'Delivered');
+const totalRevenue = allOrders?.reduce((sum, o) => sum + Number(o.total_amount), 0) || 0;
+
+const statusColors = {
+  Pending: 'bg-yellow-500/10 text-yellow-400',
+  Processing: 'bg-blue-500/10 text-blue-400',
+  Shipped: 'bg-purple-500/10 text-purple-400',
+  Delivered: 'bg-green-500/10 text-green-400',
+  Cancelled: 'bg-red-500/10 text-red-400',
+};
+
+const stats = [
+  { label: 'Total Products', value: productCount || 0, icon: 'M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4', color: 'from-brand-forest to-emerald-700' },
+  { label: 'Total Orders', value: orderCount || 0, icon: 'M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2', color: 'from-blue-600 to-blue-800' },
+  { label: 'Pending Orders', value: pendingOrders?.length || 0, icon: 'M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z', color: 'from-yellow-600 to-orange-700' },
+  { label: 'Revenue', value: `৳ ${totalRevenue.toLocaleString()}`, icon: 'M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z', color: 'from-brand-gold to-amber-700' },
+];
+---
+
+<AdminLayout title="Dashboard | NAZRAT Admin" currentPage="dashboard">
+  <!-- Stats Grid -->
+  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 mb-8">
+    {stats.map((stat) => (
+      <div class="bg-gray-900 border border-gray-800 rounded-lg p-5 relative overflow-hidden group hover:border-gray-700 transition-colors">
+        <div class={`absolute top-0 right-0 w-24 h-24 bg-gradient-to-br ${stat.color} opacity-5 rounded-bl-full group-hover:opacity-10 transition-opacity`}></div>
+        <div class="flex items-start justify-between relative z-10">
+          <div>
+            <p class="text-xs text-gray-500 uppercase tracking-wider font-medium">{stat.label}</p>
+            <p class="text-2xl font-serif text-gray-100 mt-2">{stat.value}</p>
+          </div>
+          <div class={`w-10 h-10 bg-gradient-to-br ${stat.color} rounded-lg flex items-center justify-center`}>
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d={stat.icon} />
+            </svg>
+          </div>
+        </div>
+      </div>
+    ))}
+  </div>
+
+  <!-- Recent Orders -->
+  <div class="bg-gray-900 border border-gray-800 rounded-lg overflow-hidden">
+    <div class="p-5 border-b border-gray-800 flex items-center justify-between">
+      <h2 class="text-sm font-semibold tracking-wider uppercase text-gray-300">Recent Orders</h2>
+      <a href="/admin/orders" class="text-xs text-brand-gold hover:text-brand-gold/80 transition-colors font-medium uppercase tracking-wider">
+        View All →
+      </a>
+    </div>
+
+    {(!recentOrders || recentOrders.length === 0) ? (
+      <div class="p-12 text-center">
+        <p class="text-gray-600 text-sm">No orders yet. Orders will appear here once customers start placing them.</p>
+      </div>
+    ) : (
+      <div class="overflow-x-auto">
+        <table class="w-full">
+          <thead>
+            <tr class="border-b border-gray-800">
+              <th class="text-left py-3 px-5 text-xs font-medium text-gray-500 uppercase tracking-wider">Order</th>
+              <th class="text-left py-3 px-5 text-xs font-medium text-gray-500 uppercase tracking-wider">Customer</th>
+              <th class="text-left py-3 px-5 text-xs font-medium text-gray-500 uppercase tracking-wider">Total</th>
+              <th class="text-left py-3 px-5 text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
+              <th class="text-left py-3 px-5 text-xs font-medium text-gray-500 uppercase tracking-wider">Date</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-gray-800/50">
+            {recentOrders.map((order) => (
+              <tr class="hover:bg-gray-800/30 transition-colors">
+                <td class="py-3 px-5">
+                  <span class="text-sm font-mono text-brand-gold">#{order.id.slice(0, 8).toUpperCase()}</span>
+                </td>
+                <td class="py-3 px-5 text-sm text-gray-300">{order.full_name || 'N/A'}</td>
+                <td class="py-3 px-5 text-sm font-medium text-gray-200">৳ {Number(order.total_amount).toLocaleString()}</td>
+                <td class="py-3 px-5">
+                  <span class={`text-[10px] font-bold tracking-wider uppercase px-2.5 py-1 rounded ${statusColors[order.status] || 'bg-gray-800 text-gray-400'}`}>
+                    {order.status}
+                  </span>
+                </td>
+                <td class="py-3 px-5 text-xs text-gray-500">
+                  {new Date(order.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    )}
+  </div>
+
+  <!-- Quick Actions -->
+  <div class="mt-8 grid grid-cols-1 sm:grid-cols-2 gap-5">
+    <a href="/admin/products" class="bg-gray-900 border border-gray-800 rounded-lg p-6 hover:border-brand-gold/30 transition-all group">
+      <div class="flex items-center gap-4">
+        <div class="w-12 h-12 bg-brand-forest/20 rounded-lg flex items-center justify-center group-hover:bg-brand-forest/30 transition-colors">
+          <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 text-brand-forest" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
+          </svg>
+        </div>
+        <div>
+          <p class="text-sm font-medium text-gray-200">Manage Products</p>
+          <p class="text-xs text-gray-500 mt-0.5">Add, edit, or remove products</p>
+        </div>
+      </div>
+    </a>
+    <a href="/admin/orders" class="bg-gray-900 border border-gray-800 rounded-lg p-6 hover:border-brand-gold/30 transition-all group">
+      <div class="flex items-center gap-4">
+        <div class="w-12 h-12 bg-blue-500/10 rounded-lg flex items-center justify-center group-hover:bg-blue-500/20 transition-colors">
+          <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 text-blue-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
+          </svg>
+        </div>
+        <div>
+          <p class="text-sm font-medium text-gray-200">Manage Orders</p>
+          <p class="text-xs text-gray-500 mt-0.5">Track and update order statuses</p>
+        </div>
+      </div>
+    </a>
+  </div>
+</AdminLayout>

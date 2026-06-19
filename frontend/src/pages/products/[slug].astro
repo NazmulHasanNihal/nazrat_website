@@ -1,0 +1,306 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import StickyCart from '../../components/StickyCart.jsx';
+import RecentlyViewed from '../../components/RecentlyViewed.jsx';
+import ProductAccordions from '../../components/ProductAccordions.jsx';
+import ProductForm from '../../components/ProductForm.jsx';
+import ProductCardInteractive from '../../components/ProductCardInteractive.jsx';
+import { supabase } from '../../lib/supabase';
+import { products as staticProducts } from '../../store/productData';
+
+// Remove getStaticPaths because we're using SSR (output: 'server')
+const { slug } = Astro.params;
+
+// Fetch specific product data from Supabase
+const { data: dbProduct, error } = await supabase
+  .from('products')
+  .select('*')
+  .eq('id', slug)
+  .maybeSingle();
+
+let productData = dbProduct;
+
+if (!productData) {
+  const foundStatic = staticProducts.find(p => p.id === slug);
+  if (foundStatic) {
+    productData = {
+      id: foundStatic.id,
+      title: foundStatic.title,
+      price: foundStatic.price.toString(),
+      description: foundStatic.description,
+      image_url: foundStatic.imageUrl,
+      sku: foundStatic.sku,
+      colors: foundStatic.colors || [],
+      category: foundStatic.category,
+      images: foundStatic.images
+    };
+  }
+}
+
+if (!productData) {
+  return Astro.redirect('/404');
+}
+
+// Fetch related products (same category, excluding current)
+const { data: relatedDb } = await supabase
+  .from('products')
+  .select('*')
+  .eq('category', productData.category)
+  .neq('id', productData.id)
+  .limit(4);
+
+const relatedProducts = (relatedDb || []).map(p => ({
+  id: p.id,
+  title: p.title,
+  price: `৳ ${parseInt(p.price).toLocaleString()}`,
+  imageUrl: p.image_url,
+  tag: p.category
+}));
+
+// If related products are less than 4, fill with static products of same category
+if (relatedProducts.length < 4) {
+  staticProducts
+    .filter(sp => sp.category === productData.category && sp.id !== productData.id)
+    .forEach(sp => {
+      if (relatedProducts.length < 4 && !relatedProducts.some(p => p.id === sp.id)) {
+        relatedProducts.push({
+          id: sp.id,
+          title: sp.title,
+          price: `৳ ${sp.price.toLocaleString()}`,
+          imageUrl: sp.imageUrl,
+          tag: sp.category
+        });
+      }
+    });
+}
+
+// Map to the format expected by the frontend
+const product = {
+  id: productData.id,
+  title: productData.title,
+  price: productData.price,
+  description: productData.description,
+  imageUrl: productData.image_url,
+  sku: productData.sku,
+  colors: productData.colors,
+  inStock: true,
+  images: productData.images
+};
+
+// Fallback texture image for the vertical scrolling gallery mock
+const textureFallback = "https://images.unsplash.com/photo-1584852936952-47e1bf1f8d46?q=80&w=800&auto=format&fit=crop";
+
+const displayImages = product.images && product.images.length > 0
+  ? product.images
+  : [
+      product.imageUrl || 'https://images.unsplash.com/photo-1441984904996-e0b6ba687e04?q=80&w=600&auto=format&fit=crop',
+      textureFallback,
+      "https://images.unsplash.com/photo-1589810635657-232948472d98?q=80&w=1200&auto=format&fit=crop"
+    ];
+
+const schemaJson = JSON.stringify({
+  "@context": "https://schema.org",
+  "@type": "Product",
+  "name": product.title,
+  "description": product.description,
+  "image": product.imageUrl || 'https://images.unsplash.com/photo-1441984904996-e0b6ba687e04?q=80&w=600&auto=format&fit=crop',
+  "sku": product.sku || 'N/A',
+  "offers": {
+    "@type": "Offer",
+    "url": Astro.url.href,
+    "priceCurrency": "BDT",
+    "price": parseFloat(product.price.toString().replace(/[^0-9.]/g, '')) || 0,
+    "availability": "https://schema.org/InStock",
+    "itemCondition": "https://schema.org/NewCondition"
+  }
+});
+---
+
+<Layout title={`${product.title} | NAZRAT`}>
+  <script type="application/ld+json" set:html={schemaJson} />
+  <div class="container mx-auto px-4 py-8 md:py-16">
+    <!-- Breadcrumbs -->
+    <nav class="text-[10px] md:text-xs text-gray-400 tracking-widest mb-10 uppercase font-medium">
+      <a href="/" class="hover:text-brand-forest transition-colors">Home</a>
+      <span class="mx-3">/</span>
+      <a href="/products" class="hover:text-brand-forest transition-colors">Collections</a>
+      <span class="mx-3">/</span>
+      <span class="text-brand-forest">{product.title}</span>
+    </nav>
+
+    <div class="flex flex-col lg:flex-row gap-8 lg:gap-16 relative">
+      <!-- High-Fashion Image Gallery (Left) -->
+      <!-- Desktop: Vertical Scrolling List -->
+      <div class="hidden lg:flex w-full lg:w-[55%] flex-col gap-4">
+        {/* Main Product Image */}
+        <div class="w-full aspect-[3/4] md:aspect-[4/5] bg-gray-50 overflow-hidden relative group">
+          <img 
+            src={displayImages[0]} 
+            alt={product.title} 
+            class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-1000 ease-out" 
+            fetchpriority="high"
+            loading="eager"
+          />
+        </div>
+        
+        {/* Mock Texture/Detail Image 1 */}
+        {displayImages[1] && (
+          <div class="w-full aspect-[3/4] md:aspect-[4/5] bg-gray-50 overflow-hidden relative group">
+            <img 
+              src={displayImages[1]} 
+              alt={`${product.title} Texture`} 
+              class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-1000 ease-out" 
+              loading="lazy"
+              decoding="async"
+            />
+          </div>
+        )}
+        
+        {/* Mock Packaging Video Loop */}
+        {displayImages[2] && (
+          <div class="w-full aspect-video bg-gray-900 overflow-hidden relative group mt-4">
+            <img 
+              src={displayImages[2]} 
+              class="w-full h-full object-cover opacity-60 group-hover:opacity-80 transition-opacity duration-700" 
+              alt="Packaging Preview" 
+              loading="lazy"
+              decoding="async"
+            />
+            <div class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
+              <svg xmlns="http://www.w3.org/2000/svg" class="h-12 w-12 text-white/80 mb-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z" />
+                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+              </svg>
+              <span class="text-white text-xs tracking-[0.3em] uppercase font-bold">The Unboxing</span>
+            </div>
+          </div>
+        )}
+      </div>
+
+      <!-- Mobile/Tablet: Horizontal Swipe Carousel -->
+      <div class="w-full lg:hidden flex flex-col gap-2">
+        <div class="mobile-gallery-carousel flex overflow-x-auto snap-x snap-mandatory gap-4 pb-2 scroll-smooth hide-scrollbar">
+          {displayImages.map((img, idx) => (
+            <div class="w-[85vw] sm:w-[70vw] shrink-0 snap-center aspect-[3/4] bg-gray-50 overflow-hidden relative rounded-md shadow-sm">
+              {idx === 2 ? (
+                <div class="relative w-full h-full">
+                  <img 
+                    src={img} 
+                    alt="Packaging Preview" 
+                    class="w-full h-full object-cover opacity-75"
+                    loading="lazy"
+                    decoding="async"
+                  />
+                  <div class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none bg-black/10">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-10 w-10 text-white/90 mb-1" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                       <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z" />
+                       <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                    </svg>
+                    <span class="text-white text-[10px] tracking-[0.3em] uppercase font-bold">The Unboxing</span>
+                  </div>
+                </div>
+              ) : (
+                <img 
+                  src={img} 
+                  alt={`${product.title} - View ${idx + 1}`} 
+                  class="w-full h-full object-cover" 
+                  fetchpriority={idx === 0 ? "high" : undefined}
+                  loading={idx === 0 ? "eager" : "lazy"}
+                  decoding={idx === 0 ? "sync" : "async"}
+                />
+              )}
+            </div>
+          ))}
+        </div>
+        <!-- Dot Indicators for Mobile Swipe Gallery -->
+        <div class="flex justify-center gap-2 mt-2">
+          {displayImages.map((_, idx) => (
+            <div class={`gallery-dot h-1.5 w-1.5 rounded-full transition-colors duration-300 ${idx === 0 ? 'bg-brand-forest' : 'bg-gray-300'}`}></div>
+          ))}
+        </div>
+      </div>
+
+      <!-- Sticky Product Details (Right) -->
+      <div class="w-full lg:w-[45%]">
+        <div class="sticky top-28">
+          <h1 class="text-3xl md:text-4xl lg:text-5xl font-serif text-gray-900 mb-4 leading-tight">{product.title}</h1>
+          <p class="text-xl md:text-2xl font-medium text-brand-forest mb-8">৳ {parseInt(product.price).toLocaleString()}</p>
+          
+          <div class="prose prose-sm text-gray-600 leading-relaxed mb-10 font-light">
+            <p>{product.description}</p>
+          </div>
+
+          <!-- Product Form (Variants & Add to Cart) -->
+          <ProductForm client:load product={product} />
+
+          <!-- Interactive Accordions -->
+          <ProductAccordions client:load />
+
+          <!-- Meta Data -->
+          <div class="mt-8 text-[10px] text-gray-400 uppercase tracking-widest flex items-center justify-between border-t border-gray-100 pt-6">
+            <p>SKU: <span class="text-gray-900 font-medium">{product.sku}</span></p>
+            <p class="flex items-center gap-2">
+              <span class="w-2 h-2 rounded-full bg-green-500"></span>
+              <span class="text-gray-900 font-medium">In Stock</span>
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Shop the Look Section -->
+    {relatedProducts.length > 0 && (
+      <div class="mt-32 border-t border-gray-200 pt-16">
+        <div class="text-center mb-10">
+          <h2 class="text-3xl font-serif text-brand-forest mb-3">Shop The Look</h2>
+          <div class="w-12 h-[2px] bg-brand-gold mx-auto"></div>
+          <p class="text-xs text-gray-500 tracking-widest uppercase mt-4">Complete your ensemble</p>
+        </div>
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-4 md:gap-6">
+          {relatedProducts.map(p => (
+            <ProductCardInteractive client:load {...p} />
+          ))}
+        </div>
+      </div>
+    )}
+  </div>
+
+  <RecentlyViewed client:visible />
+  
+  {/* The StickyCart shows on mobile when scrolling past the main buttons */}
+  <StickyCart client:load product={product} />
+</Layout>
+
+<script>
+  // Active slide indicator script for mobile gallery
+  const carousel = document.querySelector('.mobile-gallery-carousel');
+  const dots = document.querySelectorAll('.gallery-dot');
+  
+  if (carousel && dots.length > 0) {
+    carousel.addEventListener('scroll', () => {
+      const scrollPos = carousel.scrollLeft;
+      const firstChild = carousel.firstElementChild;
+      const width = firstChild ? firstChild.getBoundingClientRect().width : carousel.clientWidth;
+      const activeIdx = Math.round(scrollPos / (width + 16));
+      dots.forEach((dot, idx) => {
+        if (idx === activeIdx) {
+          dot.classList.add('bg-brand-forest');
+          dot.classList.remove('bg-gray-300');
+        } else {
+          dot.classList.remove('bg-brand-forest');
+          dot.classList.add('bg-gray-300');
+        }
+      });
+    });
+  }
+</script>
+
+<style>
+  .hide-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+  .hide-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+</style>

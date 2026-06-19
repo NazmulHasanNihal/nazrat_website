@@ -1,0 +1,163 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import { supabase } from '../../lib/supabase';
+
+const { path } = Astro.params;
+const parts = path ? path.split('/').filter(Boolean) : [];
+const categorySlug = parts[0];
+const groupSlug = parts.length > 1 ? parts[1] : null;
+
+if (!categorySlug) {
+  return Astro.redirect('/products');
+}
+
+// Fetch category details
+const isSelfCare = categorySlug && (categorySlug.toLowerCase() === 'self-care' || categorySlug.toLowerCase() === 'selfcare');
+const slugQuery = isSelfCare ? ['self-care', 'selfcare', 'selfCare'] : [categorySlug.toLowerCase()];
+
+const { data: catData, error } = await supabase
+  .from('categories')
+  .select('*')
+  .in('slug', slugQuery)
+  .maybeSingle();
+
+if (error || !catData) {
+  return Astro.redirect('/products');
+}
+
+const slugify = (text) => text.toString().toLowerCase()
+  .replace(/\s+/g, '-')
+  .replace(/[^\w\-]+/g, '')
+  .replace(/\-\-+/g, '-')
+  .replace(/^-+/, '')
+  .replace(/-+$/, '');
+
+let menuData = catData.menu_data || { groups: [], items: [] };
+if (typeof menuData === 'string') {
+  try { menuData = JSON.parse(menuData); } catch(e) {}
+}
+const isMega = catData.is_mega === true || menuData.is_mega === true;
+const groups = menuData.groups || [];
+
+let pageTitle = catData.title;
+let displayItems = [];
+let viewMode = 'items'; // 'groups' or 'items'
+
+if (!isMega) {
+  // Simple category (Shoes, Fragrance)
+  displayItems = menuData.items || [];
+  viewMode = 'items';
+} else {
+  if (!groupSlug) {
+    // Mega category root (Clothing) -> show groups
+    displayItems = groups.map(g => g.title).filter(Boolean);
+    viewMode = 'groups';
+  } else {
+    // Mega category specific group (Clothing -> Traditional & Festive)
+    const activeGroup = groups.find(g => slugify(g.title) === groupSlug);
+    if (!activeGroup) {
+      return Astro.redirect(`/collections/${categorySlug}`);
+    }
+    pageTitle = activeGroup.title;
+    displayItems = activeGroup.items || [];
+    viewMode = 'items';
+  }
+}
+
+// Smart Fallback images
+const getFallbackImage = (itemName) => {
+  const name = itemName.toLowerCase();
+  
+  // Groups Fallbacks
+  if (name.includes('traditional') || name.includes('festive')) return 'https://images.unsplash.com/photo-1583391733959-f5b3038b1eb6?q=80&w=800&auto=format&fit=crop';
+  if (name.includes('western')) return 'https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?q=80&w=800&auto=format&fit=crop';
+  if (name.includes('winter')) return 'https://images.unsplash.com/photo-1551537482-f2075a1d41f2?q=80&w=800&auto=format&fit=crop';
+  
+  // Items Fallbacks
+  if (name.includes('saree')) return 'https://images.unsplash.com/photo-1610030469983-98e550d6193c?q=80&w=800&auto=format&fit=crop';
+  if (name.includes('three piece')) return 'https://images.unsplash.com/photo-1583391733959-f5b3038b1eb6?q=80&w=800&auto=format&fit=crop';
+  if (name.includes('kurti') || name.includes('kameez')) return 'https://images.unsplash.com/photo-1583391733975-6b5d92df9a59?q=80&w=800&auto=format&fit=crop';
+  if (name.includes('top')) return 'https://images.unsplash.com/photo-1550614000-4b95d4ed7ed8?q=80&w=800&auto=format&fit=crop';
+  if (name.includes('pant') || name.includes('bottom')) return 'https://images.unsplash.com/photo-1541099649105-f69ad21f3246?q=80&w=800&auto=format&fit=crop';
+  if (name.includes('skirt')) return 'https://images.unsplash.com/photo-1582142407894-ec85a1260a46?q=80&w=800&auto=format&fit=crop';
+  if (name.includes('blouse')) return 'https://images.unsplash.com/photo-1603485124018-8798cf0cc195?q=80&w=800&auto=format&fit=crop';
+  if (name.includes('unstitched')) return 'https://images.unsplash.com/photo-1605763240000-7e93b172d754?q=80&w=800&auto=format&fit=crop';
+  
+  // Default generic fallback
+  return 'https://images.unsplash.com/photo-1441984904996-e0b6ba687e04?q=80&w=800&auto=format&fit=crop';
+};
+
+const getHref = (item) => {
+  if (viewMode === 'groups') {
+    // Clicking a group takes you deeper into the collection
+    return `/collections/${categorySlug}/${slugify(item)}`;
+  } else {
+    // Clicking an item takes you to the product listing
+    return `/products?category=${categorySlug}&sub_category=${encodeURIComponent(item)}`;
+  }
+};
+
+const buttonText = viewMode === 'groups' ? 'View Categories' : 'Shop Now';
+---
+
+<Layout title={`${pageTitle} | NAZRAT Collections`}>
+  <!-- Hero Header -->
+  <div class="relative bg-brand-forest text-white py-20 px-4 text-center overflow-hidden">
+    <div class="absolute inset-0 opacity-20">
+      <img src={catData.image_url || getFallbackImage(pageTitle)} alt="Background" class="w-full h-full object-cover blur-sm" />
+    </div>
+    <div class="relative z-10 flex flex-col items-center justify-center">
+      {groupSlug && (
+        <a href={`/collections/${categorySlug}`} class="text-brand-gold hover:text-white transition-colors mb-4 flex items-center gap-2 text-sm font-semibold uppercase tracking-widest">
+          <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
+          </svg>
+          Back to {catData.title}
+        </a>
+      )}
+      <h1 class="text-4xl md:text-5xl font-serif mb-4 capitalize">{pageTitle}</h1>
+      <p class="text-brand-gold tracking-[0.2em] uppercase text-sm md:text-base font-semibold">
+        {viewMode === 'groups' ? 'Explore by Collection' : 'Discover the Category'}
+      </p>
+    </div>
+  </div>
+
+  <div class="container mx-auto px-4 py-16 max-w-7xl">
+    {displayItems.length === 0 ? (
+      <div class="text-center py-20">
+        <h2 class="text-2xl font-serif text-gray-500 mb-6">Nothing found here yet.</h2>
+        <a href={`/products?category=${catData.slug}`} class="inline-block bg-brand-forest text-white px-8 py-3 text-sm font-bold tracking-widest uppercase hover:bg-[#1A3A2A] transition-colors shadow-md">
+          View All Products
+        </a>
+      </div>
+    ) : (
+      <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 md:gap-6">
+        {displayItems.map((item) => (
+          <a 
+            href={getHref(item)}
+            class="group relative aspect-[4/5] overflow-hidden rounded-sm shadow-sm hover:shadow-xl transition-all duration-500 flex flex-col items-center justify-center bg-gray-100"
+          >
+            <img 
+              src={getFallbackImage(item)} 
+              alt={item} 
+              class="absolute inset-0 w-full h-full object-cover group-hover:scale-110 transition-transform duration-700 ease-out" 
+            />
+            <!-- Gradient overlay for text readability -->
+            <div class="absolute inset-0 bg-gradient-to-t from-black/80 via-black/30 to-black/10 group-hover:bg-black/50 transition-colors duration-500"></div>
+            
+            <div class="relative z-10 w-full h-full flex flex-col items-center justify-end p-6 md:p-8">
+              <h3 class="text-white font-bold text-xl md:text-2xl tracking-[0.15em] uppercase text-center drop-shadow-lg transform transition-transform duration-500 group-hover:-translate-y-2">
+                {item}
+              </h3>
+              <div class="h-0 opacity-0 group-hover:h-auto group-hover:opacity-100 group-hover:mt-3 transition-all duration-500 overflow-hidden">
+                <span class="inline-block bg-brand-gold text-white px-5 py-2 text-[10px] md:text-xs font-bold tracking-widest uppercase shadow-md">
+                  {buttonText}
+                </span>
+              </div>
+            </div>
+          </a>
+        ))}
+      </div>
+    )}
+  </div>
+</Layout>

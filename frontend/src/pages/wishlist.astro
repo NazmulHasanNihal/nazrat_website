@@ -1,0 +1,16 @@
+---
+import Layout from '../layouts/Layout.astro';
+import WishlistPage from '../components/WishlistPage.jsx';
+---
+
+<Layout title="My Wishlist | NAZRAT">
+  <!-- Hero Banner -->
+  <div class="bg-brand-forest text-white py-12 px-4 text-center">
+    <h1 class="text-3xl font-serif mb-2">My Wishlist</h1>
+    <p class="text-brand-gold tracking-widest uppercase text-xs">Your Saved Favorites</p>
+  </div>
+
+  <div class="container mx-auto px-4 py-12">
+    <WishlistPage client:load />
+  </div>
+</Layout>

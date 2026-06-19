@@ -1,0 +1,19 @@
+---
+import AdminLayout from '../../layouts/AdminLayout.astro';
+import CategoryManager from '../../components/admin/CategoryManager.jsx';
+import { getServerSession } from '../../lib/supabase';
+
+const { user, profile } = await getServerSession(Astro.cookies);
+if (!user || profile?.role !== 'admin') {
+  return Astro.redirect('/account/login');
+}
+---
+
+<AdminLayout title="Categories | NAZRAT Admin" currentPage="categories">
+  <div class="mb-6">
+    <h1 class="text-2xl font-serif text-gray-100">Categories & Menus</h1>
+    <p class="text-sm text-gray-500 mt-1">Add or remove product categories and manage the top navigation Mega Menu.</p>
+  </div>
+
+  <CategoryManager client:load />
+</AdminLayout>

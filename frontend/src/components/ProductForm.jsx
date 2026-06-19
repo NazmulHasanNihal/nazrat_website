@@ -1,0 +1,101 @@
+import React, { useState } from 'react';
+import { addCartItem } from '../store/cartStore';
+import { openCart } from '../store/uiStore';
+
+export default function ProductForm({ product }) {
+  const [selectedSize, setSelectedSize] = useState('M'); // Default
+  const [selectedColor, setSelectedColor] = useState('Standard');
+  
+  // Available sizes - typically we would fetch this from the database
+  const sizes = ['S', 'M', 'L', 'XL', 'Unstitched'];
+  
+  // Parse colors if they exist in the product (currently stored as tailwind classes or names)
+  const colors = product.colors && product.colors.length > 0 
+    ? product.colors 
+    : ['Standard'];
+
+  const handleAddToCart = () => {
+    // Generate the variant string
+    const variantStr = `Size: ${selectedSize}, Color: ${selectedColor}`;
+    
+    addCartItem({
+      id: product.id,
+      title: product.title,
+      price: product.price,
+      imageUrl: product.imageUrl,
+      variant: variantStr
+    });
+    
+    openCart();
+  };
+
+  const handleBuyNow = () => {
+    handleAddToCart();
+    window.location.href = '/checkout';
+  };
+
+  return (
+    <div className="mb-8">
+      {/* Variant Selection */}
+      <div className="space-y-6 mb-8">
+        
+        {/* Size Selection */}
+        <div>
+          <div className="flex justify-between items-center mb-2">
+            <span className="text-xs font-bold tracking-widest uppercase text-gray-900">Select Size</span>
+            <a href="#" className="text-[10px] text-brand-gold underline uppercase tracking-widest hover:text-brand-forest transition-colors">Size Guide</a>
+          </div>
+          <div className="grid grid-cols-5 gap-2">
+            {sizes.map(size => (
+              <button
+                key={size}
+                onClick={() => setSelectedSize(size)}
+                className={`py-2 text-xs font-medium tracking-widest uppercase border transition-all duration-300
+                  ${selectedSize === size 
+                    ? 'border-brand-forest bg-brand-forest text-white' 
+                    : 'border-gray-200 text-gray-600 hover:border-gray-400'}`}
+              >
+                {size}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {/* Color Selection */}
+        {colors.length > 1 && (
+          <div>
+            <span className="text-xs font-bold tracking-widest uppercase text-gray-900 mb-2 block">Select Color: <span className="font-normal text-gray-500 capitalize">{selectedColor.replace('bg-', '')}</span></span>
+            <div className="flex gap-3">
+              {colors.map(color => (
+                <button
+                  key={color}
+                  onClick={() => setSelectedColor(color)}
+                  className={`w-8 h-8 rounded-full border-2 transition-all duration-300 relative
+                    ${selectedColor === color ? 'border-brand-forest scale-110' : 'border-transparent hover:scale-105 shadow-sm'}`}
+                >
+                  <span className={`block w-full h-full rounded-full ${color.startsWith('bg-') ? color : 'bg-gray-800'}`}></span>
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* Action Buttons */}
+      <div className="flex flex-col gap-4">
+        <button 
+          onClick={handleAddToCart}
+          className="w-full bg-white border border-brand-forest text-brand-forest py-4 font-semibold tracking-widest uppercase text-xs hover:bg-brand-forest hover:text-white transition-all duration-300 shadow-sm hover:shadow-md"
+        >
+          Add To Cart
+        </button>
+        <button 
+          onClick={handleBuyNow}
+          className="w-full bg-brand-gold text-brand-forest py-4 font-semibold tracking-widest uppercase text-xs hover:bg-neutral-900 hover:text-white transition-all duration-300 shadow-md hover:shadow-lg text-center"
+        >
+          Buy Now (One-Page Checkout)
+        </button>
+      </div>
+    </div>
+  );
+}
