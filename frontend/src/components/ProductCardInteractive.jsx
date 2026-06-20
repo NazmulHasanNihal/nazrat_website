@@ -4,6 +4,7 @@ import { wishlistItems, toggleWishlistItem } from '../store/wishlistStore';
 import { addCartItem } from '../store/cartStore';
 import { openQuickView } from '../store/uiStore';
 import { products as staticProducts } from '../store/productData';
+import { getOptimizedImage } from '../lib/supabase';
 
 export default function ProductCardInteractive({ id, title, price, imageUrl, tag, material, images }) {
   const wishlist = useStore(wishlistItems);
@@ -29,7 +30,7 @@ export default function ProductCardInteractive({ id, title, price, imageUrl, tag
 
   // Find static product to check if we have predefined 4 images
   const foundStatic = staticProducts.find(p => p.id === id);
-  const displayImages = foundStatic?.images && foundStatic.images.length === 4
+  const displayImages = (foundStatic?.images && foundStatic.images.length === 4
     ? foundStatic.images
     : (images && images.length === 4 
         ? images 
@@ -38,7 +39,8 @@ export default function ProductCardInteractive({ id, title, price, imageUrl, tag
             imageUrl ? (imageUrl.includes('?') ? imageUrl.replace(/(\?|&)q=\d+/, '$1sig=1') : imageUrl + '?sig=1') : 'https://images.unsplash.com/photo-1441984904996-e0b6ba687e04?q=80&w=600&auto=format&fit=crop&sig=1',
             imageUrl ? (imageUrl.includes('?') ? imageUrl.replace(/(\?|&)q=\d+/, '$1sig=2') : imageUrl + '?sig=2') : 'https://images.unsplash.com/photo-1441984904996-e0b6ba687e04?q=80&w=600&auto=format&fit=crop&sig=2',
             imageUrl ? (imageUrl.includes('?') ? imageUrl.replace(/(\?|&)q=\d+/, '$1sig=3') : imageUrl + '?sig=3') : 'https://images.unsplash.com/photo-1441984904996-e0b6ba687e04?q=80&w=600&auto=format&fit=crop&sig=3',
-          ]);
+          ])
+  ).map(img => getOptimizedImage(img, 600));
 
   return (
     <a href={productUrl} className="group block relative overflow-hidden bg-white/50 backdrop-blur-sm shadow-sm hover:shadow-xl transition-all duration-500 rounded-sm h-full w-full">
@@ -61,13 +63,18 @@ export default function ProductCardInteractive({ id, title, price, imageUrl, tag
 
       {/* Image Area with Hover Columns */}
       <div className="relative w-full h-[300px] md:h-[400px] bg-gray-100 overflow-hidden">
-        {/* Active Product Image */}
-        <img 
-          src={displayImages[activeIndex]} 
-          alt={title}
-          className="absolute inset-0 object-cover w-full h-full transform transition-all duration-700 ease-in-out bg-white"
-          loading="lazy"
-        />
+        {/* ZARA-style Smooth Opacity Fade between pre-rendered images */}
+        {displayImages.map((img, idx) => (
+          <img 
+            key={idx}
+            src={img} 
+            alt={`${title} - View ${idx + 1}`}
+            className={`absolute inset-0 object-cover w-full h-full transform transition-all duration-700 ease-in-out bg-white ${
+              activeIndex === idx ? 'opacity-100 scale-100 z-0' : 'opacity-0 scale-95 pointer-events-none'
+            }`}
+            loading="lazy"
+          />
+        ))}
         
         {/* Hover trigger columns for Zara-style image swap */}
         <div className="absolute inset-0 flex z-10">

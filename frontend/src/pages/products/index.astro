@@ -1,7 +1,7 @@
 ---
 import Layout from '../../layouts/Layout.astro';
 import CatalogGrid from '../../components/CatalogGrid.jsx';
-import { supabase } from '../../lib/supabase';
+import { supabase, getOptimizedImage } from '../../lib/supabase';
 import { products as staticProducts } from '../../store/productData';
 
 const search = Astro.url.searchParams.get('search');
@@ -27,33 +27,46 @@ if (category && category.toLowerCase() !== 'all') {
 
 let availableSubcategories = [];
 
+// Prepare parallel promises
+let catDataPromise = Promise.resolve({ data: null });
 if (category && category.toLowerCase() !== 'all') {
-  // Fetch category data to get its subcategories from menu_data
   const slugQuery = isSelfCare ? ['self-care', 'selfcare', 'selfCare'] : [category.toLowerCase()];
-  const { data: catData } = await supabase
+  catDataPromise = supabase
     .from('categories')
     .select('is_mega, menu_data')
     .in('slug', slugQuery)
     .maybeSingle();
-    
-  if (catData) {
-    let menuData = catData.menu_data;
-    if (typeof menuData === 'string') {
-      try { menuData = JSON.parse(menuData); } catch(e) {}
-    }
-    if (menuData) {
-      if (menuData.is_mega || catData.is_mega) {
-        menuData.groups?.forEach(g => {
-          if (g.items) availableSubcategories.push(...g.items);
-        });
-      } else if (menuData.items) {
-        availableSubcategories.push(...menuData.items);
-      }
+}
+
+const [productsResult, catDataResult, categoriesResult] = await Promise.all([
+  query,
+  catDataPromise,
+  supabase
+    .from('categories')
+    .select('id, title, slug')
+    .order('order_index', { ascending: true })
+]);
+
+const dbProducts = productsResult.data;
+const catData = catDataResult.data;
+const dbCategories = categoriesResult.data;
+
+if (catData) {
+  let menuData = catData.menu_data;
+  if (typeof menuData === 'string') {
+    try { menuData = JSON.parse(menuData); } catch(e) {}
+  }
+  if (menuData) {
+    if (menuData.is_mega || catData.is_mega) {
+      menuData.groups?.forEach(g => {
+        if (g.items) availableSubcategories.push(...g.items);
+      });
+    } else if (menuData.items) {
+      availableSubcategories.push(...menuData.items);
     }
   }
 }
 
-const { data: dbProducts, error } = await query;
 let displayedProducts = dbProducts || [];
 
 // Merge static products if they are missing from the DB results
@@ -91,18 +104,13 @@ staticProducts.forEach(sp => {
 });
 
 // Map schema to frontend expectations
-// Fetch all categories for the sidebar filters
-const { data: dbCategories } = await supabase
-  .from('categories')
-  .select('id, title, slug')
-  .order('order_index', { ascending: true });
 
 const formattedProducts = displayedProducts.map(p => ({
   id: p.id,
   title: p.title,
   price: typeof p.price === 'number' ? `৳ ${p.price.toLocaleString()}` : p.price.startsWith('৳') ? p.price : `৳ ${p.price}`,
   description: p.description,
-  imageUrl: p.image_url || p.imageUrl || 'https://images.unsplash.com/photo-1441984904996-e0b6ba687e04?q=80&w=600&auto=format&fit=crop',
+  imageUrl: getOptimizedImage(p.image_url || p.imageUrl, 600),
   sku: p.sku,
   category: p.category,
   subCategory: p.sub_category,

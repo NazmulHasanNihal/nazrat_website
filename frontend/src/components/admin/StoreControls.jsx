@@ -9,7 +9,14 @@ export default function StoreControls() {
     announcement_text: '',
     maintenance_mode: false,
     show_whats_new: true,
-    hero_sliders: []
+    hero_sliders: [],
+    social_links: {
+      facebook: '',
+      instagram: '',
+      threads: '',
+      tiktok: '',
+      email: ''
+    }
   });
 
   const [newSlider, setNewSlider] = useState({
@@ -61,7 +68,16 @@ export default function StoreControls() {
       if (error && error.code !== 'PGRST116') throw error; // Ignore 0 rows error initially
       
       if (data) {
-        setSettings(data);
+        setSettings({
+          ...data,
+          social_links: data.social_links || {
+            facebook: '',
+            instagram: '',
+            threads: '',
+            tiktok: '',
+            email: ''
+          }
+        });
       }
     } catch (err) {
       console.error('Error fetching settings:', err.message);
@@ -81,7 +97,11 @@ export default function StoreControls() {
       setSettings(updatedSettings);
       alert('Settings updated successfully!');
     } catch (err) {
-      alert('Error saving settings: ' + err.message);
+      if (err.message && (err.message.includes('social_links') || err.message.includes('column'))) {
+        alert('Failed to save settings: The "social_links" column does not exist in your store_settings table. Please run the SQL migration (supabase/schema_v5_socials.sql) in your Supabase SQL Editor first!');
+      } else {
+        alert('Error saving settings: ' + err.message);
+      }
     } finally {
       setSaving(false);
     }
@@ -259,6 +279,90 @@ export default function StoreControls() {
               <div className={`dot absolute left-1 top-1 bg-white w-4 h-4 rounded-full transition transform ${settings.maintenance_mode ? 'translate-x-4' : ''}`}></div>
             </div>
           </label>
+        </div>
+      </div>
+
+      {/* Social Media Links Card */}
+      <div className="bg-gray-900 border border-gray-800 rounded-lg p-6">
+        <h3 className="text-lg font-semibold text-gray-100 mb-1">Social Media Links</h3>
+        <p className="text-xs text-gray-500 mb-6">Manage the links and contact email displayed in the footer of the boutique.</p>
+        
+        <div className="space-y-4">
+          <div>
+            <label className="block text-xs font-semibold uppercase tracking-wider text-gray-400 mb-2">Facebook URL</label>
+            <input 
+              type="url"
+              value={settings.social_links?.facebook || ''}
+              onChange={(e) => setSettings(prev => ({
+                ...prev,
+                social_links: { ...prev.social_links, facebook: e.target.value }
+              }))}
+              placeholder="https://facebook.com/your-brand"
+              className="w-full bg-gray-800 border border-gray-700 rounded-md px-4 py-2 text-sm text-gray-200 focus:outline-none focus:border-brand-forest"
+            />
+          </div>
+          <div>
+            <label className="block text-xs font-semibold uppercase tracking-wider text-gray-400 mb-2">Instagram URL</label>
+            <input 
+              type="url"
+              value={settings.social_links?.instagram || ''}
+              onChange={(e) => setSettings(prev => ({
+                ...prev,
+                social_links: { ...prev.social_links, instagram: e.target.value }
+              }))}
+              placeholder="https://instagram.com/your-brand"
+              className="w-full bg-gray-800 border border-gray-700 rounded-md px-4 py-2 text-sm text-gray-200 focus:outline-none focus:border-brand-forest"
+            />
+          </div>
+          <div>
+            <label className="block text-xs font-semibold uppercase tracking-wider text-gray-400 mb-2">Threads URL</label>
+            <input 
+              type="url"
+              value={settings.social_links?.threads || ''}
+              onChange={(e) => setSettings(prev => ({
+                ...prev,
+                social_links: { ...prev.social_links, threads: e.target.value }
+              }))}
+              placeholder="https://threads.net/@your-brand"
+              className="w-full bg-gray-800 border border-gray-700 rounded-md px-4 py-2 text-sm text-gray-200 focus:outline-none focus:border-brand-forest"
+            />
+          </div>
+          <div>
+            <label className="block text-xs font-semibold uppercase tracking-wider text-gray-400 mb-2">TikTok URL</label>
+            <input 
+              type="url"
+              value={settings.social_links?.tiktok || ''}
+              onChange={(e) => setSettings(prev => ({
+                ...prev,
+                social_links: { ...prev.social_links, tiktok: e.target.value }
+              }))}
+              placeholder="https://tiktok.com/@your-brand"
+              className="w-full bg-gray-800 border border-gray-700 rounded-md px-4 py-2 text-sm text-gray-200 focus:outline-none focus:border-brand-forest"
+            />
+          </div>
+          <div>
+            <label className="block text-xs font-semibold uppercase tracking-wider text-gray-400 mb-2">Contact Email Address</label>
+            <input 
+              type="email"
+              value={settings.social_links?.email || ''}
+              onChange={(e) => setSettings(prev => ({
+                ...prev,
+                social_links: { ...prev.social_links, email: e.target.value }
+              }))}
+              placeholder="info@your-brand.com"
+              className="w-full bg-gray-800 border border-gray-700 rounded-md px-4 py-2 text-sm text-gray-200 focus:outline-none focus:border-brand-forest"
+            />
+          </div>
+
+          <div className="pt-4">
+            <button 
+              onClick={() => handleUpdate(settings)}
+              disabled={saving}
+              className="bg-brand-forest text-white px-6 py-2.5 rounded-md text-sm font-bold tracking-wide hover:bg-emerald-700 transition-colors disabled:opacity-50 cursor-pointer"
+            >
+              {saving ? 'Saving Settings...' : 'Save Settings'}
+            </button>
+          </div>
         </div>
       </div>
 

@@ -4,57 +4,159 @@ import ProfileForm from './ProfileForm';
 
 // 5-Tier Gamification Logic
 const TIERS = [
-  { name: 'Novice', min: 0, max: 500, icon: '🌱', color: 'text-green-500' },
-  { name: 'Bronze Explorer', min: 501, max: 1000, icon: '🥉', color: 'text-[#cd7f32]' },
-  { name: 'Silver Elite', min: 1001, max: 2000, icon: '🥈', color: 'text-gray-400' },
-  { name: 'Gold VIP', min: 2001, max: 4000, icon: '🥇', color: 'text-yellow-500' },
-  { name: 'Diamond Royal', min: 4001, max: Infinity, icon: '💎', color: 'text-cyan-400' }
+  {
+    name: 'Stylist',
+    min: 0,
+    max: 500,
+    icon: (props) => (
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" {...props}>
+        <path d="M12 2a3 3 0 0 0-3 3h6a3 3 0 0 0-3-3z"/>
+        <path d="m21 16-9-7-9 7a2 2 0 0 0 1 3h16a2 2 0 0 0 1-3z"/>
+      </svg>
+    ),
+    bgGradient: 'from-[#2A5C38] to-[#1A3A2A]',
+    textColor: 'text-emerald-100',
+    borderColor: 'border-emerald-500/30',
+    glowColor: 'group-hover:shadow-[0_0_15px_rgba(42,92,56,0.3)]',
+    hoverAnimation: 'group-hover:rotate-12',
+    perks: ['1x Points Earning']
+  },
+  {
+    name: 'Trendsetter',
+    min: 501,
+    max: 1000,
+    icon: (props) => (
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" {...props}>
+        <path d="m12 3-1.912 5.886L4.2 9.174l4.988 3.624L7.276 18.68 12 15l4.724 3.68-1.912-5.882 4.988-3.624-5.888-.288z"/>
+        <path d="m5 3 1 2.5L8.5 6 6 7 5 9.5 4 7 1.5 6 4 5.5z"/>
+        <path d="m19 17 1 2.5 2.5.5-2.5 1-1 2.5-1-2.5-2.5-1 2.5-1z"/>
+      </svg>
+    ),
+    bgGradient: 'from-[#8C5A3C] to-[#5A3825]',
+    textColor: 'text-amber-100',
+    borderColor: 'border-amber-500/30',
+    glowColor: 'group-hover:shadow-[0_0_15px_rgba(140,90,60,0.3)]',
+    hoverAnimation: 'group-hover:scale-110 group-hover:rotate-6',
+    perks: ['1.2x Points Earning']
+  },
+  {
+    name: 'Style Icon',
+    min: 1001,
+    max: 2000,
+    icon: (props) => (
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" {...props}>
+        <path d="M2 4 5 12h14l3-8-5 4-5-6-5 6-5-4z"/>
+        <path d="M5 16h14a2 2 0 0 1 2 2v2a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-2a2 2 0 0 1 2-2z"/>
+      </svg>
+    ),
+    bgGradient: 'from-gray-600 to-gray-800',
+    textColor: 'text-slate-100',
+    borderColor: 'border-slate-400/30',
+    glowColor: 'group-hover:shadow-[0_0_15px_rgba(112,128,144,0.3)]',
+    hoverAnimation: 'group-hover:-translate-y-1.5 group-hover:scale-105',
+    perks: ['1.5x Points Earning', 'Early Access']
+  },
+  {
+    name: 'Ambassador',
+    min: 2001,
+    max: 4000,
+    icon: (props) => (
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" {...props}>
+        <circle cx="12" cy="8" r="6"/>
+        <path d="M15.477 12.89 17 22l-5-3-5 3 1.523-9.11"/>
+      </svg>
+    ),
+    bgGradient: 'from-[#C29B4A] to-[#8C6B30]',
+    textColor: 'text-yellow-100',
+    borderColor: 'border-brand-gold/30',
+    glowColor: 'group-hover:shadow-[0_0_15px_rgba(194,155,74,0.4)]',
+    hoverAnimation: 'group-hover:-rotate-6 group-hover:scale-105',
+    perks: ['2x Points Earning', 'Early Access', 'Free Shipping']
+  },
+  {
+    name: 'Luxe',
+    min: 4001,
+    max: Infinity,
+    icon: (props) => (
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" {...props}>
+        <path d="M6 3h12l4 6-10 12L2 9z"/>
+        <path d="M11 3 8 9l4 12 4-12-3-6"/>
+        <path d="M2 9h20"/>
+      </svg>
+    ),
+    bgGradient: 'from-gray-950 to-gray-800',
+    textColor: 'text-brand-gold',
+    borderColor: 'border-brand-gold/50',
+    glowColor: 'group-hover:shadow-[0_0_20px_rgba(194,155,74,0.5)]',
+    hoverAnimation: 'group-hover:rotate-[360deg] group-hover:scale-110 duration-700',
+    perks: ['3x Points Earning', 'Early Access', 'Free Shipping', 'Dedicated VIP Support']
+  }
 ];
 
-export default function UserDashboard() {
+export default function UserDashboard({ initialUser, initialProfile }) {
   const [activeTab, setActiveTab] = useState('dashboard');
-  const [userData, setUserData] = useState({ name: 'Guest', email: '', points: 0, orders: [], addresses: [] });
+  const [userData, setUserData] = useState({
+    name: initialProfile?.full_name || 'User',
+    email: initialUser?.email || '',
+    points: initialProfile?.points || 0,
+    orders: [],
+    addresses: []
+  });
   const [posts, setPosts] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [user, setUser] = useState(null);
-  const [profile, setProfile] = useState(null);
+  const [loading, setLoading] = useState(!initialUser);
+  const [user, setUser] = useState(initialUser || null);
+  const [profile, setProfile] = useState(initialProfile || null);
 
   useEffect(() => {
     async function loadDashboardData() {
       try {
-        const { data: { user: supabaseUser } } = await supabase.auth.getUser();
-        if (supabaseUser) {
-          setUser(supabaseUser);
-          const { data: userProfile } = await supabase.from('profiles').select('*').eq('id', supabaseUser.id).single();
-          if (userProfile) {
-            setProfile(userProfile);
+        let activeUser = user;
+        let activeProfile = profile;
+
+        if (!activeUser) {
+          const { data: { user: supabaseUser } } = await supabase.auth.getUser();
+          if (supabaseUser) {
+            activeUser = supabaseUser;
+            setUser(supabaseUser);
+            const { data: userProfile } = await supabase.from('profiles').select('*').eq('id', supabaseUser.id).single();
+            if (userProfile) {
+              activeProfile = userProfile;
+              setProfile(userProfile);
+            }
           }
-          
-          // Fetch real orders for this user
-          const { data: realOrders } = await supabase
-            .from('orders')
-            .select('*')
-            .eq('user_id', supabaseUser.id)
-            .order('created_at', { ascending: false });
+        }
+
+        if (activeUser) {
+          // Fetch orders and posts in parallel
+          const [ordersResult, postsResult] = await Promise.all([
+            supabase
+              .from('orders')
+              .select('*')
+              .eq('user_id', activeUser.id)
+              .order('created_at', { ascending: false }),
+            supabase
+              .from('posts')
+              .select('*')
+              .eq('status', 'Published')
+              .order('created_at', { ascending: false })
+              .limit(5)
+          ]);
+
+          const realOrders = ordersResult.data || [];
+          const latestPosts = postsResult.data || [];
 
           setUserData({
-            name: userProfile?.full_name || 'User',
-            email: supabaseUser.email,
-            points: userProfile?.points || 0,
-            orders: realOrders || [],
+            name: activeProfile?.full_name || 'User',
+            email: activeUser.email,
+            points: activeProfile?.points || 0,
+            orders: realOrders,
             addresses: []
           });
+
+          if (latestPosts.length > 0) {
+            setPosts(latestPosts);
+          }
         }
-        
-        // Fetch posts
-        const { data: latestPosts } = await supabase
-          .from('posts')
-          .select('*')
-          .eq('status', 'Published')
-          .order('created_at', { ascending: false })
-          .limit(5);
-          
-        if (latestPosts) setPosts(latestPosts);
       } catch (err) {
         console.error("Error loading dashboard data:", err);
       } finally {
@@ -62,7 +164,7 @@ export default function UserDashboard() {
       }
     }
     loadDashboardData();
-  }, []);
+  }, [initialUser, initialProfile]);
 
   const currentTierIndex = TIERS.findIndex(t => userData.points >= t.min && userData.points <= t.max);
   const currentTier = currentTierIndex >= 0 ? TIERS[currentTierIndex] : TIERS[0];
@@ -95,8 +197,8 @@ export default function UserDashboard() {
               <div className="absolute top-0 right-0 w-64 h-64 bg-brand-gold/10 rounded-full blur-3xl -translate-y-1/2 translate-x-1/4"></div>
               
               <div className="relative z-10 flex flex-col md:flex-row items-center gap-6">
-                <div className="w-20 h-20 rounded-full bg-brand-forest flex items-center justify-center text-4xl shadow-[0_0_20px_rgba(194,155,74,0.4)] border-4 border-brand-gold/50">
-                  {currentTier.icon}
+                <div className={`w-20 h-20 rounded-full bg-gradient-to-br ${currentTier.bgGradient} flex items-center justify-center shadow-[0_0_20px_rgba(194,155,74,0.4)] border-4 border-brand-gold/50 ${currentTier.textColor || 'text-white'}`}>
+                  {currentTier.icon({ className: "w-10 h-10" })}
                 </div>
                 <div className="text-center md:text-left flex-1">
                   <h2 className="text-2xl md:text-3xl font-serif mb-1">Welcome back, {userData.name.split(' ')[0]}!</h2>
@@ -250,31 +352,71 @@ export default function UserDashboard() {
             </div>
 
             {/* 5-Tier Loyalty Roadmap */}
-            <div className="px-2 border-t border-gray-200 pt-10">
-              <h3 className="text-2xl text-gray-900 mb-8 font-serif text-center">Your Membership Journey</h3>
+            <div className="px-2 border-t border-gray-200 pt-12">
+              <h3 className="text-2xl text-gray-900 mb-2 font-serif text-center">Your Membership Journey</h3>
+              <p className="text-center text-gray-500 text-sm mb-12">Earn points on purchases to level up and unlock exclusive luxury perks.</p>
               <div className="relative">
                 {/* Connecting Line */}
-                <div className="absolute top-8 left-0 w-full h-1 bg-gray-200 -z-10 hidden md:block"></div>
+                <div className="absolute top-12 left-10 right-10 h-[2px] bg-gray-200 -z-10 hidden md:block">
+                  <div 
+                    className="h-full bg-gradient-to-r from-brand-forest to-brand-gold transition-all duration-1000" 
+                    style={{ width: `${(currentTierIndex / 4) * 100}%` }}
+                  ></div>
+                </div>
                 
                 <div className="grid grid-cols-1 md:grid-cols-5 gap-6">
                   {TIERS.map((tier, index) => {
                     const isAchieved = userData.points >= tier.min;
                     const isCurrent = currentTier.name === tier.name;
                     return (
-                      <div key={index} className={`flex flex-col items-center text-center p-4 rounded-xl transition-all ${isCurrent ? 'bg-brand-gold/10 border-2 border-brand-gold scale-105 shadow-md' : 'bg-white border border-gray-100 opacity-70'}`}>
-                        <div className={`w-16 h-16 rounded-full flex items-center justify-center text-3xl mb-4 ${isAchieved ? 'bg-brand-forest shadow-lg' : 'bg-gray-100 grayscale'}`}>
-                          {tier.icon}
+                      <div 
+                        key={index} 
+                        className={`relative flex flex-col items-center text-center p-6 rounded-2xl transition-all duration-300 group hover:-translate-y-2 hover:shadow-xl cursor-pointer
+                          ${isCurrent 
+                            ? 'bg-gradient-to-b from-brand-gold/15 to-brand-gold/5 border-2 border-brand-gold scale-105 shadow-lg shadow-brand-gold/10' 
+                            : isAchieved 
+                              ? 'bg-white border border-gray-200 hover:border-brand-forest/30' 
+                              : 'bg-white/80 border border-gray-150 opacity-60 hover:opacity-90 hover:border-gray-300'
+                          }`}
+                      >
+                        {/* Status Badge */}
+                        {isCurrent && (
+                          <span className="absolute -top-3 px-3 py-1 bg-brand-gold text-white text-[9px] uppercase tracking-widest rounded-full font-bold shadow-md shadow-brand-gold/20 animate-pulse">
+                            Current
+                          </span>
+                        )}
+                        {!isCurrent && isAchieved && (
+                          <span className="absolute -top-3 px-3 py-1 bg-brand-forest text-white text-[9px] uppercase tracking-widest rounded-full font-bold shadow-md shadow-brand-forest/10">
+                            Achieved
+                          </span>
+                        )}
+
+                        {/* Icon Circle */}
+                        <div 
+                          className={`w-16 h-16 rounded-full flex items-center justify-center mb-4 transition-all duration-300 group-hover:scale-110 shadow-md
+                            ${isAchieved 
+                              ? `bg-gradient-to-br ${tier.bgGradient} ${tier.textColor} ${tier.glowColor || ''}` 
+                              : 'bg-gray-100 text-gray-400 group-hover:bg-gray-200'
+                            }`}
+                        >
+                          {tier.icon({ className: `w-8 h-8 transition-transform duration-300 ${tier.hoverAnimation}` })}
                         </div>
-                        <h4 className={`font-bold mb-1 ${isCurrent ? 'text-brand-gold' : 'text-gray-800'}`}>{tier.name}</h4>
-                        <p className="text-xs text-gray-500 font-medium">{tier.min} - {tier.max === Infinity ? 'MAX' : tier.max} Pts</p>
+
+                        {/* Text Details */}
+                        <h4 className={`font-bold mb-1 tracking-wide ${isCurrent ? 'text-brand-gold text-base' : 'text-gray-800'}`}>{tier.name}</h4>
+                        <p className="text-xs text-gray-500 font-semibold uppercase tracking-wider">{tier.min} - {tier.max === Infinity ? 'MAX' : tier.max} Pts</p>
                         
-                        <div className="mt-4 text-[10px] text-gray-500 flex flex-col gap-1 w-full border-t border-gray-100 pt-2">
-                          {index === 0 && <span>• 1x Points Earning</span>}
-                          {index === 1 && <span>• 1.2x Points Earning</span>}
-                          {index >= 2 && <span>• {index === 2 ? '1.5x' : index === 3 ? '2x' : '3x'} Points Earning<br/>• Early Access</span>}
-                          {index >= 3 && <span>• Free Shipping</span>}
-                          {index === 4 && <span>• Dedicated VIP Support</span>}
-                        </div>
+                        {/* Perks List */}
+                        <ul className="mt-5 space-y-2.5 w-full border-t border-gray-100 pt-5 text-left">
+                          {tier.perks.map((perk, pIdx) => (
+                            <li key={pIdx} className="flex items-center gap-2 text-[11px] text-gray-600 font-medium">
+                              <svg className={`w-3.5 h-3.5 shrink-0 ${isAchieved ? 'text-brand-forest' : 'text-gray-400'}`} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.5">
+                                <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
+                              </svg>
+                              <span className={isAchieved ? 'text-gray-700' : 'text-gray-400'}>{perk}</span>
+                            </li>
+                          ))}
+                        </ul>
                       </div>
                     )
                   })}

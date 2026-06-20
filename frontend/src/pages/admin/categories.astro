@@ -9,7 +9,7 @@ if (!user || profile?.role !== 'admin') {
 }
 ---
 
-<AdminLayout title="Categories | NAZRAT Admin" currentPage="categories">
+<AdminLayout title="Categories | NAZRAT Admin" currentPage="categories" user={user} profile={profile}>
   <div class="mb-6">
     <h1 class="text-2xl font-serif text-gray-100">Categories & Menus</h1>
     <p class="text-sm text-gray-500 mt-1">Add or remove product categories and manage the top navigation Mega Menu.</p>

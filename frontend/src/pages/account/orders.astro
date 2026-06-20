@@ -82,7 +82,7 @@ const statusIcons = {
                     </p>
                   </div>
                   <div class="flex items-center gap-3">
-                    <span class="text-sm font-semibold text-brand-forest">৳ {Number(order.total).toLocaleString()}</span>
+                    <span class="text-sm font-semibold text-brand-forest">৳ {Number(order.total_amount).toLocaleString()}</span>
                     <span class={`inline-flex items-center gap-1.5 text-[10px] font-bold tracking-wider uppercase px-3 py-1.5 rounded-sm border ${statusColors[order.status] || 'bg-gray-100 text-gray-600 border-gray-200'}`}>
                       <svg xmlns="http://www.w3.org/2000/svg" class="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d={statusIcons[order.status] || statusIcons.pending} />
@@ -99,14 +99,14 @@ const statusIcons = {
                       <div class="p-4 flex items-center gap-4">
                         {item.image_url && (
                           <div class="w-16 h-20 bg-gray-100 rounded-sm overflow-hidden flex-shrink-0">
-                            <img src={item.image_url} alt={item.product_title} class="w-full h-full object-cover" loading="lazy" />
+                            <img src={item.image_url} alt={item.title} class="w-full h-full object-cover" loading="lazy" />
                           </div>
                         )}
                         <div class="flex-grow">
-                          <p class="text-sm font-medium text-gray-900">{item.product_title}</p>
+                          <p class="text-sm font-medium text-gray-900">{item.title}</p>
                           <p class="text-xs text-gray-500 mt-1">Qty: {item.quantity}</p>
                         </div>
-                        <p class="text-sm font-medium text-gray-700">৳ {Number(item.product_price).toLocaleString()}</p>
+                        <p class="text-sm font-medium text-gray-700">৳ {Number(item.price).toLocaleString()}</p>
                       </div>
                     ))}
                   </div>

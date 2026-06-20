@@ -10,7 +10,23 @@ export type CartItem = {
   variant?: string;
 };
 
-export const cartItems = map<Record<string, CartItem>>({});
+function getInitialCart(): Record<string, CartItem> {
+  if (typeof window === 'undefined') return {};
+  try {
+    const stored = localStorage.getItem('nazrat-cart');
+    return stored ? JSON.parse(stored) : {};
+  } catch {
+    return {};
+  }
+}
+
+export const cartItems = map<Record<string, CartItem>>(getInitialCart());
+
+if (typeof window !== 'undefined') {
+  cartItems.listen((items) => {
+    localStorage.setItem('nazrat-cart', JSON.stringify(items));
+  });
+}
 
 export function addCartItem(item: Omit<CartItem, 'quantity' | 'productId'> & { productId?: string }) {
   const realProductId = item.productId || item.id;

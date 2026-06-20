@@ -1,0 +1,67 @@
+---
+import Layout from '../layouts/Layout.astro';
+---
+
+<Layout title="Privacy Policy | NAZRAT">
+  <!-- Hero Banner -->
+  <div class="bg-brand-forest text-white py-16 px-4 text-center">
+    <h1 class="text-4xl md:text-5xl font-serif mb-3 tracking-wide">Privacy Policy</h1>
+    <p class="text-brand-gold tracking-widest uppercase text-xs">How We Protect & Manage Your Personal Data</p>
+  </div>
+
+  <div class="container mx-auto px-4 py-16 max-w-3xl">
+    <div class="prose prose-slate leading-relaxed font-light text-gray-700 space-y-8">
+      
+      <div>
+        <h2 class="text-2xl font-serif text-brand-forest mb-4">1. Introduction</h2>
+        <p>
+          At **NAZRAT**, we are committed to safeguarding the privacy of our boutique visitors and customers. This Privacy Policy details how we collect, use, disclose, and secure your personal information when you use our luxury e-commerce platform.
+        </p>
+      </div>
+
+      <div>
+        <h2 class="text-2xl font-serif text-brand-forest mb-4">2. Information We Collect</h2>
+        <p>We collect personal data to process your purchases and enhance your browsing experience, including:</p>
+        <ul class="list-disc pl-6 space-y-2 mt-3">
+          <li><strong>Identity & Account Data:</strong> Full Name, Email Address, Phone Number, password hash, and loyalty tier details.</li>
+          <li><strong>Shipping Information:</strong> Complete delivery address, city, and shipping notes.</li>
+          <li><strong>Transaction Records:</strong> Orders details, payment method (COD/bKash), and transaction reference strings.</li>
+          <li><strong>Usage & Device Data:</strong> Browsing history, IP address, and cookie identifiers.</li>
+        </ul>
+      </div>
+
+      <div>
+        <h2 class="text-2xl font-serif text-brand-forest mb-4">3. How We Use Your Data</h2>
+        <p>We process your personal information for the following purposes:</p>
+        <ul class="list-disc pl-6 space-y-2 mt-3">
+          <li>To process and deliver your orders.</li>
+          <li>To calculate shipping rates and update you via SMS/email alerts.</li>
+          <li>To manage your gamified loyalty points and account dashboard.</li>
+          <li>To secure our site and verify identity (e.g. Google/Facebook single sign-on).</li>
+        </ul>
+      </div>
+
+      <div>
+        <h2 class="text-2xl font-serif text-brand-forest mb-4">4. Data Security</h2>
+        <p>
+          Your information is stored securely on **Supabase** cloud servers with **Row Level Security (RLS)** policy layers. Access to sensitive tables is strictly limited to verified authentication roles (users can only access their own profiles and order logs, while administrators have read/write privileges). We do not store plain-text credit card details.
+        </p>
+      </div>
+
+      <div>
+        <h2 class="text-2xl font-serif text-brand-forest mb-4">5. Use of Cookies</h2>
+        <p>
+          We use functional session cookies (e.g. <code>sb-access-token</code> and <code>sb-refresh-token</code>) to keep you logged in between page transitions, as well as local storage (<code>nazrat-cart</code>, <code>nazrat-wishlist</code>) to preserve your shopping bag and favorites list across reloads.
+        </p>
+      </div>
+
+      <div>
+        <h2 class="text-2xl font-serif text-brand-forest mb-4">6. Contact Us</h2>
+        <p>
+          If you have questions about this policy or request the deletion of your personal account, please contact our privacy compliance team via our customer care email address.
+        </p>
+      </div>
+
+    </div>
+  </div>
+</Layout>

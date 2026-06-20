@@ -9,7 +9,7 @@ if (!user || profile?.role !== 'admin') {
 }
 ---
 
-<AdminLayout title="Customers | NAZRAT Admin" currentPage="customers">
+<AdminLayout title="Customers | NAZRAT Admin" currentPage="customers" user={user} profile={profile}>
   <div class="mb-6">
     <h1 class="text-2xl font-serif text-gray-100">Customers</h1>
     <p class="text-sm text-gray-500 mt-1">Manage users, view purchase history, and adjust Loyalty Points.</p>

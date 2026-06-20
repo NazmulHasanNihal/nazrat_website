@@ -11,6 +11,6 @@ if (!user || profile?.role !== 'admin') {
 }
 ---
 
-<AdminLayout title="Manage Posts & Blog | NAZRAT Admin" currentPage="posts">
+<AdminLayout title="Manage Posts & Blog | NAZRAT Admin" currentPage="posts" user={user} profile={profile}>
   <PostsManager client:load />
 </AdminLayout>

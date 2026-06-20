@@ -4,12 +4,22 @@ import AnnouncementBar from './AnnouncementBar.jsx';
 import MegaMenu from './MegaMenu.jsx';
 import { supabase } from '../lib/supabase';
 
-// Fetch Categories for the header
-const { data: dbCategories } = await supabase
-  .from('categories')
-  .select('title, slug, is_mega, order_index')
-  .order('order_index', { ascending: true })
-  .limit(6);
+// Fetch Categories and Store Settings (for announcement text) in parallel
+const [categoriesResult, settingsResult] = await Promise.all([
+  supabase
+    .from('categories')
+    .select('title, slug, is_mega, order_index')
+    .order('order_index', { ascending: true })
+    .limit(6),
+  supabase
+    .from('store_settings')
+    .select('announcement_text')
+    .eq('id', 1)
+    .single()
+]);
+
+const dbCategories = categoriesResult.data;
+const announcementText = settingsResult.data?.announcement_text || "";
 
 const defaultCategories = [
   { title: 'Clothing', slug: 'clothing' },
@@ -27,7 +37,7 @@ const rightCategories = categories.slice(Math.ceil(categories.length / 2));
 ---
 
 <!-- Announcement Bar (Not Sticky, just top of page) -->
-<AnnouncementBar client:load />
+<AnnouncementBar client:load initialText={announcementText} />
 
 <!-- Thick Glassmorphism Header -->
 <header class="sticky top-0 z-50 backdrop-blur-lg bg-white/30 border-b border-white/20 transition-all duration-300 shadow-sm">

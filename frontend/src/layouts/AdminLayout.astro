@@ -5,12 +5,20 @@ import { getServerSession } from '../lib/supabase';
 interface Props {
   title?: string;
   currentPage?: string;
+  user?: any;
+  profile?: any;
 }
 
 const { title = "Admin | NAZRAT", currentPage = "dashboard" } = Astro.props;
 
-// Profile data for sidebar
-const { user, profile } = await getServerSession(Astro.cookies);
+let { user, profile } = Astro.props;
+
+// Only fetch session if not passed as props
+if (!user || !profile) {
+  const session = await getServerSession(Astro.cookies);
+  user = session.user;
+  profile = session.profile;
+}
 
 // Protect admin routes
 if (!user || profile?.role !== 'admin') {

@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { supabase } from '../lib/supabase';
+import { supabase, getOptimizedImage } from '../lib/supabase';
 
 const defaultSlides = [
   {
@@ -21,8 +21,22 @@ const defaultSlides = [
   }
 ];
 
-export default function HeroSlider({ autoPlayInterval = 5000 }) {
-  const [slides, setSlides] = useState(defaultSlides);
+export default function HeroSlider({ autoPlayInterval = 5000, initialSlides }) {
+  const getFormattedSlides = (rawSlides) => {
+    if (!rawSlides || rawSlides.length === 0) return defaultSlides;
+    return rawSlides.map((s, idx) => ({
+      id: idx + 1,
+      type: s.heading || s.subtext ? 'text' : 'banner',
+      image: s.image_url,
+      title: s.heading,
+      subtitle: s.subtext,
+      buttonText: 'Shop Now',
+      link: '/products',
+      align: 'center'
+    }));
+  };
+
+  const [slides, setSlides] = useState(() => getFormattedSlides(initialSlides));
   const [currentIndex, setCurrentIndex] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
   const timerRef = useRef(null);
@@ -40,6 +54,8 @@ export default function HeroSlider({ autoPlayInterval = 5000 }) {
   };
 
   useEffect(() => {
+    if (initialSlides && initialSlides.length > 0) return;
+
     async function fetchSliders() {
       try {
         const { data, error } = await supabase
@@ -49,25 +65,14 @@ export default function HeroSlider({ autoPlayInterval = 5000 }) {
           .single();
 
         if (data && data.hero_sliders && data.hero_sliders.length > 0) {
-          // Map to match the HeroSlider format
-          const formattedSlides = data.hero_sliders.map((s, idx) => ({
-            id: idx + 1,
-            type: s.heading || s.subtext ? 'text' : 'banner',
-            image: s.image_url,
-            title: s.heading,
-            subtitle: s.subtext,
-            buttonText: 'Shop Now',
-            link: '/products',
-            align: 'center'
-          }));
-          setSlides(formattedSlides);
+          setSlides(getFormattedSlides(data.hero_sliders));
         }
       } catch (err) {
         console.error("Error fetching hero sliders:", err);
       }
     }
     fetchSliders();
-  }, []);
+  }, [initialSlides]);
 
   useEffect(() => {
     if (isPaused) {
@@ -101,7 +106,7 @@ export default function HeroSlider({ autoPlayInterval = 5000 }) {
           <div key={slide.id || index} className="w-full h-full flex-shrink-0 relative">
             <a href={slide.link || '#'} className="block w-full h-full">
               <img
-                src={slide.image}
+                src={getOptimizedImage(slide.image, 1600)}
                 alt={slide.alt || slide.title || 'Slide Image'}
                 className={`w-full h-full ${slide.type === 'banner' ? 'object-cover md:object-fill' : 'object-cover'}`}
                 fetchPriority={index === 0 ? "high" : "low"}

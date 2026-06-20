@@ -49,10 +49,10 @@ const { title = "NAZRAT | Vision Of Beauty" } = Astro.props;
 		<Footer />
 		
 		<!-- Global Client-Side Modals & Widgets -->
-		<CartDrawer client:load />
-		<QuickViewModal client:load />
-		<LiveSearch client:load />
-		<MobileMenuDrawer client:load />
-		<FloatingCartWidget client:load />
+		<CartDrawer client:idle />
+		<QuickViewModal client:idle />
+		<LiveSearch client:idle />
+		<MobileMenuDrawer client:idle />
+		<FloatingCartWidget client:idle />
 	</body>
 </html>

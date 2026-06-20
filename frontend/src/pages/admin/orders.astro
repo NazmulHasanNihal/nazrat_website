@@ -11,6 +11,6 @@ if (!user || profile?.role !== 'admin') {
 }
 ---
 
-<AdminLayout title="Manage Orders | NAZRAT Admin" currentPage="orders">
+<AdminLayout title="Manage Orders | NAZRAT Admin" currentPage="orders" user={user} profile={profile}>
   <OrderManager client:load />
 </AdminLayout>

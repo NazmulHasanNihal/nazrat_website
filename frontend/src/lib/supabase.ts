@@ -85,3 +85,27 @@ export function getOptimizedImageUrl(bucket: string, path: string, width: number
   });
   return data.publicUrl;
 }
+
+/**
+ * Helper to get a sized and format-optimized image URL.
+ * Works for both Unsplash mock images and Supabase storage URLs.
+ */
+export function getOptimizedImage(url: string | null | undefined, width = 600) {
+  if (!url) {
+    return 'https://images.unsplash.com/photo-1441984904996-e0b6ba687e04?q=80&w=600&auto=format&fit=crop';
+  }
+
+  // Unsplash Optimization
+  if (url.includes('images.unsplash.com')) {
+    const baseUrl = url.split('?')[0];
+    return `${baseUrl}?q=80&w=${width}&auto=format&fit=crop`;
+  }
+
+  // Supabase Storage Image Transformation (rewrites /object/public/ to /render/image/public/)
+  if (url.includes('/storage/v1/object/public/')) {
+    return url.replace('/storage/v1/object/public/', '/storage/v1/render/image/public/') + 
+      `?width=${width}&resize=cover&quality=80&format=webp`;
+  }
+
+  return url;
+}

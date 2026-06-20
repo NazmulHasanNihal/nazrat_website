@@ -9,7 +9,7 @@ if (!user || profile?.role !== 'admin') {
 }
 ---
 
-<AdminLayout title="Store Controls | NAZRAT Admin" currentPage="controls">
+<AdminLayout title="Store Controls | NAZRAT Admin" currentPage="controls" user={user} profile={profile}>
   <div class="mb-6">
     <h1 class="text-2xl font-serif text-gray-100">Store Controls</h1>
     <p class="text-sm text-gray-500 mt-1">Manage global website settings, banners, and features.</p>

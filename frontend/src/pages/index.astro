@@ -3,14 +3,24 @@ import Layout from '../layouts/Layout.astro';
 import HeroSlider from '../components/HeroSlider.jsx';
 import WhatsNewSlider from '../components/WhatsNewSlider.jsx';
 import StyledByYou from '../components/StyledByYou.jsx';
-import { supabase } from '../lib/supabase';
+import { supabase, getOptimizedImage } from '../lib/supabase';
 
-// Fetch Categories for the grid
-const { data: dbCategories } = await supabase
-  .from('categories')
-  .select('*')
-  .order('order_index', { ascending: true })
-  .limit(6);
+// Fetch Categories for the grid and Store Settings in parallel
+const [categoriesResult, settingsResult] = await Promise.all([
+  supabase
+    .from('categories')
+    .select('*')
+    .order('order_index', { ascending: true })
+    .limit(6),
+  supabase
+    .from('store_settings')
+    .select('show_whats_new, maintenance_mode, hero_sliders')
+    .eq('id', 1)
+    .single()
+]);
+
+const dbCategories = categoriesResult.data;
+const settings = settingsResult.data;
 
 const defaultCategoryImages = {
   'clothing': 'https://images.unsplash.com/photo-1483985988355-763728e1935b?q=80&w=600&auto=format&fit=crop',
@@ -36,34 +46,30 @@ const featuredCategories = dbCategories && dbCategories.length > 0
       { title: 'SELF-CARE', image_url: defaultCategoryImages['self-care'], slug: 'self-care' },
     ];
 
-// Fetch Store Settings
-const { data: settings } = await supabase
-  .from('store_settings')
-  .select('show_whats_new, maintenance_mode')
-  .eq('id', 1)
-  .single();
-
 const showWhatsNew = settings ? settings.show_whats_new : true;
 ---
 
 <Layout title="NAZRAT | Premium Unstitched Fashion">
   <!-- 1. Hero Auto-Playing Slider -->
-  <HeroSlider client:load />
+  <HeroSlider client:load initialSlides={settings?.hero_sliders} />
 
   <!-- 2. Featured Categories (Uniform Grid) -->
   <section class="bg-gray-50 py-12 lg:py-16">
     <div class="container mx-auto px-4 max-w-7xl">
       <div class="grid grid-cols-2 md:grid-cols-3 gap-4 md:gap-6">
         {featuredCategories.map(cat => (
-          <a href={`/collections/${cat.slug}`} class="group relative w-full aspect-[4/5] md:aspect-square overflow-hidden rounded-md shadow-sm hover:shadow-xl transition-all duration-300 flex flex-col items-center justify-center">
-            <img src={cat.image_url} alt={cat.title} class="absolute inset-0 w-full h-full object-cover group-hover:scale-110 transition-transform duration-700 ease-out" />
-            <div class="absolute inset-0 bg-black/20 group-hover:bg-black/40 transition-colors duration-300"></div>
+          <a href={`/collections/${cat.slug}`} class="group relative w-full aspect-[4/5] md:aspect-square overflow-hidden rounded-3xl shadow-md hover:shadow-2xl hover:-translate-y-1 transition-all duration-500 flex flex-col items-center justify-center border border-black/5 bg-gray-200">
+            <img src={getOptimizedImage(cat.image_url, 600)} alt={cat.title} class="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-700 ease-out" />
+            
+            {/* Logo color theme themed gradient overlays */}
+            <div class="absolute inset-0 bg-gradient-to-t from-black/70 via-black/25 to-black/5 group-hover:from-[#2A5C38]/85 group-hover:via-black/45 group-hover:to-black/15 transition-all duration-500"></div>
             
             <div class="relative z-10 flex flex-col items-center justify-center px-4 w-full">
-              <h3 class="text-white font-bold text-3xl md:text-4xl tracking-wider uppercase text-center mb-4 drop-shadow-lg">{cat.title}</h3>
-              <button class="bg-brand-forest text-white px-8 py-3 text-[11px] md:text-sm font-medium tracking-widest hover:bg-[#1A3A2A] transition-colors duration-300 shadow-md">
-                EXPLORE
-              </button>
+              <h3 class="text-white font-bold text-2xl md:text-3xl lg:text-4xl tracking-widest uppercase text-center drop-shadow-lg transition-colors duration-300 group-hover:text-brand-gold font-serif">
+                {cat.title}
+              </h3>
+              {/* Animated underline */}
+              <span class="w-8 h-[2.5px] bg-brand-gold mt-3 rounded-full transition-all duration-500 ease-out group-hover:w-20 shadow-md"></span>
             </div>
           </a>
         ))}

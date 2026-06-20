@@ -12,7 +12,7 @@ A premium, high-performance, responsive e-commerce web application built using *
 * **Swipeable Mobile Galleries**: CSS scroll-snap carousel with dot-indicators on mobile details pages, preserving LCP speeds.
 * **Dynamic Modals & Drawers**: Scale/fade entrance and exit transitions for the Quick View Modal and Cart Drawer, eliminating abrupt visual jumps.
 * **Customer Dashboard & Profile**: User profile details are loaded dynamically from Supabase. Customers can update names, phones, shipping addresses, and upload avatars directly to Supabase storage buckets.
-* **Gamified Loyalty System**: 5-Tier loyalty program roadmap (Novice, Bronze Explorer, Silver Elite, Gold VIP, Diamond Royal) mapping earned checkout points to exclusive vouchers and perks.
+* **Gamified Loyalty System**: 5-Tier loyalty program roadmap (Stylist, Trendsetter, Style Icon, Ambassador, Luxe) mapping earned checkout points to exclusive vouchers and perks.
 * **ERP-Ready Architecture**: Structured database SQL models with product SKUs, categories, coupons, and orders tables ready to sync with standard ERP software.
 
 ---

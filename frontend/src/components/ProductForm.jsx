@@ -30,7 +30,16 @@ export default function ProductForm({ product }) {
   };
 
   const handleBuyNow = () => {
-    handleAddToCart();
+    const variantStr = `Size: ${selectedSize}, Color: ${selectedColor}`;
+    
+    addCartItem({
+      id: product.id,
+      title: product.title,
+      price: product.price,
+      imageUrl: product.imageUrl,
+      variant: variantStr
+    });
+    
     window.location.href = '/checkout';
   };
 
@@ -85,15 +94,15 @@ export default function ProductForm({ product }) {
       <div className="flex flex-col gap-4">
         <button 
           onClick={handleAddToCart}
-          className="w-full bg-white border border-brand-forest text-brand-forest py-4 font-semibold tracking-widest uppercase text-xs hover:bg-brand-forest hover:text-white transition-all duration-300 shadow-sm hover:shadow-md"
+          className="w-full bg-white border border-brand-forest text-brand-forest py-4 font-semibold tracking-widest uppercase text-xs hover:bg-brand-forest hover:text-white transition-all duration-300 shadow-sm hover:shadow-md cursor-pointer"
         >
           Add To Cart
         </button>
         <button 
           onClick={handleBuyNow}
-          className="w-full bg-brand-gold text-brand-forest py-4 font-semibold tracking-widest uppercase text-xs hover:bg-neutral-900 hover:text-white transition-all duration-300 shadow-md hover:shadow-lg text-center"
+          className="w-full bg-brand-gold text-brand-forest py-4 font-semibold tracking-widest uppercase text-xs hover:bg-neutral-900 hover:text-white transition-all duration-300 shadow-md hover:shadow-lg text-center cursor-pointer"
         >
-          Buy Now (One-Page Checkout)
+          Express Checkout
         </button>
       </div>
     </div>

@@ -7,22 +7,33 @@ if (!user || profile?.role !== 'admin') {
   return Astro.redirect('/account/login');
 }
 
-// Fetch stats
-const { count: productCount } = await supabase.from('products').select('*', { count: 'exact', head: true });
-const { count: orderCount } = await supabase.from('orders').select('*', { count: 'exact', head: true });
-const { data: recentOrders } = await supabase
-  .from('orders')
-  .select('*, order_items(*)')
-  .order('created_at', { ascending: false })
-  .limit(5);
+// Fetch stats in parallel
+const [
+  productCountResult,
+  orderCountResult,
+  recentOrdersResult,
+  pendingOrdersResult,
+  allOrdersResult
+] = await Promise.all([
+  supabase.from('products').select('*', { count: 'exact', head: true }),
+  supabase.from('orders').select('*', { count: 'exact', head: true }),
+  supabase.from('orders')
+    .select('*, order_items(*)')
+    .order('created_at', { ascending: false })
+    .limit(5),
+  supabase.from('orders')
+    .select('*', { count: 'exact', head: true })
+    .in('status', ['pending', 'processing']),
+  supabase.from('orders').select('total_amount').eq('status', 'Delivered')
+]);
 
-const { data: pendingOrders } = await supabase
-  .from('orders')
-  .select('*', { count: 'exact', head: true })
-  .in('status', ['pending', 'processing']);
+const productCount = productCountResult.count;
+const orderCount = orderCountResult.count;
+const recentOrders = recentOrdersResult.data;
+const pendingOrders = pendingOrdersResult.data;
+const allOrders = allOrdersResult.data;
 
 // Calculate total revenue
-const { data: allOrders } = await supabase.from('orders').select('total_amount').eq('status', 'Delivered');
 const totalRevenue = allOrders?.reduce((sum, o) => sum + Number(o.total_amount), 0) || 0;
 
 const statusColors = {
@@ -41,7 +52,7 @@ const stats = [
 ];
 ---
 
-<AdminLayout title="Dashboard | NAZRAT Admin" currentPage="dashboard">
+<AdminLayout title="Dashboard | NAZRAT Admin" currentPage="dashboard" user={user} profile={profile}>
   <!-- Stats Grid -->
   <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 mb-8">
     {stats.map((stat) => (

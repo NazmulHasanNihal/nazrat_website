@@ -1,4 +1,6 @@
 ---
+import { getOptimizedImage } from '../lib/supabase';
+
 interface Props {
   id: string;
   title: string;
@@ -19,7 +21,7 @@ const productUrl = `/products/${id}`;
   )}
   <div class="aspect-[3/4] overflow-hidden bg-gray-100 relative">
     <img 
-      src={imageUrl || 'https://images.unsplash.com/photo-1441984904996-e0b6ba687e04?q=80&w=600&auto=format&fit=crop'} 
+      src={getOptimizedImage(imageUrl, 600)} 
       alt={title}
       class="object-cover w-full h-full transform group-hover:scale-105 transition-transform duration-700 ease-in-out"
       loading="lazy"

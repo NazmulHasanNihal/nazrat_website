@@ -1,10 +1,12 @@
 import React, { useState, useEffect } from 'react';
 import { supabase } from '../lib/supabase';
 
-export default function AnnouncementBar() {
-  const [announcement, setAnnouncement] = useState("Complimentary Premium 7-Layer Box Packaging on Orders Over ৳5,000");
+export default function AnnouncementBar({ initialText }) {
+  const [announcement, setAnnouncement] = useState(initialText || "Complimentary Premium 7-Layer Box Packaging on Orders Over ৳5,000");
 
   useEffect(() => {
+    if (initialText !== undefined && initialText !== null && initialText !== "") return;
+
     async function fetchAnnouncement() {
       try {
         const { data, error } = await supabase
@@ -21,7 +23,7 @@ export default function AnnouncementBar() {
       }
     }
     fetchAnnouncement();
-  }, []);
+  }, [initialText]);
 
   if (!announcement) return null;
 

@@ -11,6 +11,6 @@ if (!user || profile?.role !== 'admin') {
 }
 ---
 
-<AdminLayout title="Manage Coupons | NAZRAT Admin" currentPage="coupons">
+<AdminLayout title="Manage Coupons | NAZRAT Admin" currentPage="coupons" user={user} profile={profile}>
   <CouponsManager client:load />
 </AdminLayout>

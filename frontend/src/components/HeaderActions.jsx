@@ -109,6 +109,11 @@ export default function HeaderActions() {
       const { data: { session } } = await supabase.auth.getSession();
       if (session?.user) {
         setUser(session.user);
+        
+        // Sync cookies for server-side checks
+        document.cookie = `sb-access-token=${session.access_token}; path=/; max-age=${60 * 60 * 24 * 7}; SameSite=Lax`;
+        document.cookie = `sb-refresh-token=${session.refresh_token}; path=/; max-age=${60 * 60 * 24 * 7}; SameSite=Lax`;
+        
         // Fetch profile for role
         const { data } = await supabase
           .from('profiles')
@@ -124,15 +129,27 @@ export default function HeaderActions() {
     const { data: { subscription } } = supabase.auth.onAuthStateChange(async (event, session) => {
       if (session?.user) {
         setUser(session.user);
+        
+        // Sync cookies for server-side checks
+        document.cookie = `sb-access-token=${session.access_token}; path=/; max-age=${60 * 60 * 24 * 7}; SameSite=Lax`;
+        document.cookie = `sb-refresh-token=${session.refresh_token}; path=/; max-age=${60 * 60 * 24 * 7}; SameSite=Lax`;
+        
         const { data } = await supabase
           .from('profiles')
           .select('full_name, role')
           .eq('id', session.user.id)
           .single();
         setProfile(data);
+        
+        // Redirect client immediately if they are on a login/register page
+        if (window.location.pathname === '/account/login' || window.location.pathname === '/account/register') {
+          window.location.href = data?.role === 'admin' ? '/admin' : '/account';
+        }
       } else {
         setUser(null);
         setProfile(null);
+        document.cookie = 'sb-access-token=; path=/; max-age=0';
+        document.cookie = 'sb-refresh-token=; path=/; max-age=0';
       }
     });
 
