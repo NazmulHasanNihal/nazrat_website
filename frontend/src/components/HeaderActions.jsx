@@ -225,10 +225,26 @@ export default function HeaderActions() {
           <>
             <button
               onClick={() => setDropdownOpen(!dropdownOpen)}
-              className="flex items-center gap-1 text-neutral-800 hover:text-brand-forest transition-colors"
+              className="flex items-center gap-1 text-neutral-800 hover:text-brand-forest transition-colors focus:outline-none cursor-pointer"
               aria-label="Account"
             >
-              <div className="w-7 h-7 bg-brand-forest text-white rounded-full flex items-center justify-center text-xs font-semibold">
+              {profile?.avatar_url ? (
+                <img 
+                  src={profile.avatar_url} 
+                  alt="Avatar" 
+                  className="w-7 h-7 rounded-full object-cover border border-brand-forest/20 shadow-sm"
+                  onError={(e) => {
+                    // Fallback to initials if image fails to load
+                    e.currentTarget.style.display = 'none';
+                    const fallbackEl = e.currentTarget.nextSibling;
+                    if (fallbackEl) fallbackEl.style.display = 'flex';
+                  }}
+                />
+              ) : null}
+              <div 
+                className="w-7 h-7 bg-brand-forest text-white rounded-full items-center justify-center text-xs font-semibold"
+                style={{ display: profile?.avatar_url ? 'none' : 'flex' }}
+              >
                 {profile?.full_name ? profile.full_name.charAt(0).toUpperCase() : user.email?.charAt(0).toUpperCase()}
               </div>
             </button>

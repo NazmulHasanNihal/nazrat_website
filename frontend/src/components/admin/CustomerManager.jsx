@@ -4,8 +4,12 @@ import { supabase } from '../../lib/supabase';
 export default function CustomerManager() {
   const [customers, setCustomers] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [currentUser, setCurrentUser] = useState(null);
 
   useEffect(() => {
+    supabase.auth.getUser().then(({ data }) => {
+      if (data?.user) setCurrentUser(data.user);
+    });
     fetchCustomers();
   }, []);
 
@@ -42,6 +46,28 @@ export default function CustomerManager() {
       ));
     } catch (err) {
       alert('Error updating points: ' + err.message);
+    }
+  };
+
+  const handleRoleChange = async (id, currentRole) => {
+    const newRole = currentRole === 'admin' ? 'customer' : 'admin';
+    const confirmMsg = `Are you sure you want to change this customer's role to ${newRole.toUpperCase()}?`;
+    if (!window.confirm(confirmMsg)) return;
+
+    try {
+      const { error } = await supabase
+        .from('profiles')
+        .update({ role: newRole })
+        .eq('id', id);
+
+      if (error) throw error;
+
+      setCustomers(customers.map(c => 
+        c.id === id ? { ...c, role: newRole } : c
+      ));
+      alert(`User role updated to ${newRole} successfully!`);
+    } catch (err) {
+      alert('Error updating role: ' + err.message);
     }
   };
 
@@ -84,11 +110,21 @@ export default function CustomerManager() {
                     </div>
                   </td>
                   <td className="py-4 px-6">
-                    <span className={`text-[10px] font-bold tracking-wider uppercase px-2 py-1 rounded ${
-                      customer.role === 'admin' ? 'bg-brand-gold/10 text-brand-gold' : 'bg-gray-800 text-gray-400'
-                    }`}>
-                      {customer.role || 'user'}
-                    </span>
+                    <div className="flex items-center gap-3">
+                      <span className={`text-[10px] font-bold tracking-wider uppercase px-2 py-1 rounded ${
+                        customer.role === 'admin' ? 'bg-brand-gold/10 text-brand-gold' : 'bg-gray-800 text-gray-400'
+                      }`}>
+                        {customer.role || 'customer'}
+                      </span>
+                      {currentUser && currentUser.id !== customer.id && (
+                        <button
+                          onClick={() => handleRoleChange(customer.id, customer.role || 'customer')}
+                          className="text-[10px] border border-brand-forest/20 text-brand-forest hover:text-brand-gold hover:border-brand-gold transition-colors font-bold uppercase tracking-wider px-2 py-1 rounded cursor-pointer"
+                        >
+                          Make {customer.role === 'admin' ? 'Customer' : 'Admin'}
+                        </button>
+                      )}
+                    </div>
                   </td>
                   <td className="py-4 px-6 text-sm text-gray-400">
                     {new Date(customer.created_at).toLocaleDateString()}
