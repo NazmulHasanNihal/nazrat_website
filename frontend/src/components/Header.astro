@@ -37,7 +37,7 @@ const rightCategories = categories.slice(Math.ceil(categories.length / 2));
 ---
 
 <!-- Announcement Bar (Not Sticky, just top of page) -->
-<AnnouncementBar client:load initialText={announcementText} />
+<AnnouncementBar client:idle initialText={announcementText} />
 
 <!-- Thick Glassmorphism Header -->
 <header class="sticky top-0 z-50 backdrop-blur-lg bg-white/30 border-b border-white/20 transition-all duration-300 shadow-sm">
@@ -61,7 +61,7 @@ const rightCategories = categories.slice(Math.ceil(categories.length / 2));
         </a>
         <nav class="flex items-center h-full gap-6 xl:gap-8">
           {leftCategories.map((cat, idx) => (
-            <MegaMenu client:load title={cat.title} category={cat.slug} align={idx === 0 ? 'left' : 'center'} />
+            <MegaMenu client:idle title={cat.title} category={cat.slug} align={idx === 0 ? 'left' : 'center'} />
           ))}
         </nav>
       </div>
@@ -81,7 +81,7 @@ const rightCategories = categories.slice(Math.ceil(categories.length / 2));
       <div class="hidden lg:flex items-center h-full pl-16 xl:pl-24 mr-auto">
         <nav id="right-nav-categories" class="flex items-center h-full gap-6 xl:gap-8 transition-all duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] origin-left">
           {rightCategories.map((cat, idx) => (
-            <MegaMenu client:load title={cat.title} category={cat.slug} align={idx === rightCategories.length - 1 ? 'right' : 'center'} />
+            <MegaMenu client:idle title={cat.title} category={cat.slug} align={idx === rightCategories.length - 1 ? 'right' : 'center'} />
           ))}
         </nav>
       </div>

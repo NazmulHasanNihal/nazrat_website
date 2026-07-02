@@ -1,13 +1,57 @@
+import { Ratelimit } from "@upstash/ratelimit";
+import { Redis } from "@upstash/redis";
+
+// Initialize Redis only if env vars are present (to avoid crashing if user hasn't set them yet)
+const redisUrl = import.meta.env.UPSTASH_REDIS_REST_URL;
+const redisToken = import.meta.env.UPSTASH_REDIS_REST_TOKEN;
+
+const redis = redisUrl && redisToken ? new Redis({
+  url: redisUrl,
+  token: redisToken,
+}) : null;
+
+// Create a new ratelimiter, that allows 5 requests per 10 seconds
+const ratelimit = redis ? new Ratelimit({
+  redis: redis,
+  limiter: Ratelimit.slidingWindow(5, "10 s"),
+  analytics: true,
+}) : null;
+
 export async function onRequest(context, next) {
+  const requestUrl = new URL(context.request.url);
+  
+  // Apply rate limiting to sensitive routes (e.g., auth, checkout)
+  if (ratelimit && (requestUrl.pathname.startsWith('/api/auth') || requestUrl.pathname.includes('/checkout'))) {
+    // Get IP from headers (Vercel uses x-forwarded-for)
+    const ip = context.request.headers.get("x-forwarded-for") || "127.0.0.1";
+    
+    const { success, limit, reset, remaining } = await ratelimit.limit(ip);
+    
+    if (!success) {
+      return new Response(JSON.stringify({ error: "Too many requests" }), {
+        status: 429,
+        headers: {
+          "Content-Type": "application/json",
+          "X-RateLimit-Limit": limit.toString(),
+          "X-RateLimit-Remaining": remaining.toString(),
+          "X-RateLimit-Reset": reset.toString()
+        }
+      });
+    }
+  }
+
   const response = await next();
   
   const contentType = response.headers.get('content-type') || '';
   if (contentType.includes('text/html')) {
     const isDev = import.meta.env.DEV;
     
+    // Strict CSP: Removed 'unsafe-eval' for production
+    const scriptSrc = isDev ? "'self' 'unsafe-inline' 'unsafe-eval'" : "'self' 'unsafe-inline'";
+    
     const cspDirectives = [
       "default-src 'self'",
-      "script-src 'self' 'unsafe-inline' 'unsafe-eval'",
+      `script-src ${scriptSrc}`,
       "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
       "font-src 'self' https://fonts.gstatic.com",
       "img-src 'self' data: blob: https://images.unsplash.com https://hnehrjejdpnmbhsjkhot.supabase.co",

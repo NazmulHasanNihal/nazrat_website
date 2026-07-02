@@ -78,10 +78,10 @@ const showWhatsNew = settings ? settings.show_whats_new : true;
   </section>
 
   <!-- What's New Slider Section -->
-  {showWhatsNew && <WhatsNewSlider client:load />}
+  {showWhatsNew && <WhatsNewSlider client:visible />}
 
   <!-- Styled By You Section -->
-  <StyledByYou client:load />
+  <StyledByYou client:visible />
 
 
 
