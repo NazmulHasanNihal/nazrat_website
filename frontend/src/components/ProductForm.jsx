@@ -18,6 +18,20 @@ export default function ProductForm({ product }) {
     // Generate the variant string
     const variantStr = `Size: ${selectedSize}, Color: ${selectedColor}`;
     
+    // Klaviyo Tracking
+    if (window._klOnsite) {
+      window._klOnsite.push(['track', 'Added to Cart', {
+        "ProductName": product.title,
+        "ProductID": product.id,
+        "Categories": ["Shop"],
+        "ImageURL": product.imageUrl,
+        "URL": window.location.href,
+        "Brand": "NAZRAT",
+        "Price": parseFloat(product.price.toString().replace(/[^0-9.]/g, '')) || 0,
+        "Variant": variantStr
+      }]);
+    }
+    
     addCartItem({
       id: product.id,
       title: product.title,
@@ -31,6 +45,20 @@ export default function ProductForm({ product }) {
 
   const handleBuyNow = () => {
     const variantStr = `Size: ${selectedSize}, Color: ${selectedColor}`;
+    
+    // Klaviyo Tracking
+    if (window._klOnsite) {
+      window._klOnsite.push(['track', 'Added to Cart', {
+        "ProductName": product.title,
+        "ProductID": product.id,
+        "Categories": ["Shop"],
+        "ImageURL": product.imageUrl,
+        "URL": window.location.href,
+        "Brand": "NAZRAT",
+        "Price": parseFloat(product.price.toString().replace(/[^0-9.]/g, '')) || 0,
+        "Variant": variantStr
+      }]);
+    }
     
     addCartItem({
       id: product.id,

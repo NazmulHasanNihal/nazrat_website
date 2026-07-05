@@ -16,6 +16,20 @@ export default function ProductCardInteractive({ id, title, price, imageUrl, tag
   const handleQuickAdd = (e) => {
     e.preventDefault();
     addCartItem({ id, title, price, imageUrl });
+    
+    // Klaviyo Tracking
+    if (typeof window !== 'undefined' && window._klOnsite) {
+      window._klOnsite.push(['track', 'Added to Cart', {
+        "ProductName": title,
+        "ProductID": id,
+        "Categories": tag ? [tag] : ["Shop"],
+        "ImageURL": imageUrl,
+        "URL": window.location.origin + productUrl,
+        "Brand": "NAZRAT",
+        "Price": parseFloat(price.toString().replace(/[^0-9.]/g, '')) || 0,
+        "Variant": "Default"
+      }]);
+    }
   };
 
   const handleQuickView = (e) => {

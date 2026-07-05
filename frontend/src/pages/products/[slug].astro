@@ -269,6 +269,26 @@ const schemaJson = JSON.stringify({
   
   {/* The StickyCart shows on mobile when scrolling past the main buttons */}
   <StickyCart client:load product={product} />
+
+  <!-- Klaviyo Viewed Product Tracking -->
+  <script is:inline define:vars={{
+    productName: product.title,
+    productId: product.id,
+    productImage: product.imageUrl,
+    productPrice: parseFloat(product.price.toString().replace(/[^0-9.]/g, '')) || 0,
+    productCategory: product.category || 'Shop'
+  }}>
+    window._klOnsite = window._klOnsite || [];
+    window._klOnsite.push(['track', 'Viewed Product', {
+      "ProductName": productName,
+      "ProductID": productId,
+      "Categories": [productCategory],
+      "ImageURL": productImage,
+      "URL": window.location.href,
+      "Brand": "NAZRAT",
+      "Price": productPrice
+    }]);
+  </script>
 </Layout>
 
 <script>
