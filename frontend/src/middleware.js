@@ -46,16 +46,16 @@ export async function onRequest(context, next) {
   if (contentType.includes('text/html')) {
     const isDev = import.meta.env.DEV;
     
-    // Strict CSP: Removed 'unsafe-eval' for production, added GTM domains
-    const scriptSrc = isDev ? "'self' 'unsafe-inline' 'unsafe-eval' https://www.googletagmanager.com" : "'self' 'unsafe-inline' https://www.googletagmanager.com";
+    // Strict CSP: Removed 'unsafe-eval' for production, added GTM and Klaviyo domains
+    const scriptSrc = isDev ? "'self' 'unsafe-inline' 'unsafe-eval' https://www.googletagmanager.com https://static.klaviyo.com" : "'self' 'unsafe-inline' https://www.googletagmanager.com https://static.klaviyo.com";
     
     const cspDirectives = [
       "default-src 'self'",
       `script-src ${scriptSrc}`,
       "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
       "font-src 'self' https://fonts.gstatic.com",
-      "img-src 'self' data: blob: https://images.unsplash.com https://hnehrjejdpnmbhsjkhot.supabase.co https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com",
-      "connect-src 'self' ws://localhost:* http://localhost:* https://hnehrjejdpnmbhsjkhot.supabase.co wss://hnehrjejdpnmbhsjkhot.supabase.co https://*.google-analytics.com https://*.analytics.google.com https://*.doubleclick.net",
+      "img-src 'self' data: blob: https://images.unsplash.com https://hnehrjejdpnmbhsjkhot.supabase.co https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com https://*.klaviyo.com",
+      "connect-src 'self' ws://localhost:* http://localhost:* https://hnehrjejdpnmbhsjkhot.supabase.co wss://hnehrjejdpnmbhsjkhot.supabase.co https://*.google-analytics.com https://*.analytics.google.com https://*.doubleclick.net https://*.klaviyo.com",
       "frame-src 'self' https://www.googletagmanager.com",
       "frame-ancestors 'none'"
     ];
