@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { addCartItem } from '../store/cartStore';
 import { openCart } from '../store/uiStore';
+import { toast } from 'sonner';
 
 export default function ProductForm({ product }) {
   const [selectedSize, setSelectedSize] = useState('M'); // Default
@@ -39,7 +40,7 @@ export default function ProductForm({ product }) {
       imageUrl: product.imageUrl,
       variant: variantStr
     });
-    
+    toast.success(`${product.title} added to cart!`);
     openCart();
   };
 

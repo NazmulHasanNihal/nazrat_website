@@ -12,6 +12,8 @@ import QuickViewModal from '../components/QuickViewModal.jsx';
 import LiveSearch from '../components/LiveSearch.jsx';
 import MobileMenuDrawer from '../components/MobileMenuDrawer.jsx';
 import FloatingCartWidget from '../components/FloatingCartWidget.jsx';
+import SmoothScroll from '../components/SmoothScroll.jsx';
+import { Toaster } from 'sonner';
 
 interface Props {
 	title?: string;
@@ -84,5 +86,8 @@ const {
 		<LiveSearch client:idle />
 		<MobileMenuDrawer client:idle />
 		<FloatingCartWidget client:idle />
+		
+		<SmoothScroll client:load />
+		<Toaster client:idle position="bottom-right" richColors />
 	</body>
 </html>

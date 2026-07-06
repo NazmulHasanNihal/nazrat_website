@@ -1,22 +1,37 @@
 import React, { useState, useEffect } from 'react';
 import { supabase } from '../lib/supabase';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { z } from 'zod';
+import { toast } from 'sonner';
+
+// Zod Schema for validation
+const reviewSchema = z.object({
+  rating: z.number().min(1).max(5),
+  title: z.string().min(3, "Title must be at least 3 characters").max(100, "Title is too long"),
+  content: z.string().min(10, "Review must be at least 10 characters").max(1000, "Review is too long")
+});
 
 export default function ProductReviews({ productId }) {
   const [reviews, setReviews] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
-  // Form State
-  const [rating, setRating] = useState(5);
-  const [title, setTitle] = useState('');
-  const [content, setContent] = useState('');
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const [submitError, setSubmitError] = useState(null);
-  const [submitSuccess, setSubmitSuccess] = useState(false);
-
   // Auth state
   const [user, setUser] = useState(null);
   const [profile, setProfile] = useState(null);
+
+  // React Hook Form
+  const { register, handleSubmit, setValue, watch, reset, formState: { errors, isSubmitting } } = useForm({
+    resolver: zodResolver(reviewSchema),
+    defaultValues: {
+      rating: 5,
+      title: '',
+      content: ''
+    }
+  });
+
+  const currentRating = watch('rating');
 
   useEffect(() => {
     fetchReviews();
@@ -74,14 +89,9 @@ export default function ProductReviews({ productId }) {
     }
   };
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
+  const onSubmit = async (formData) => {
     if (!user) return;
     
-    setIsSubmitting(true);
-    setSubmitError(null);
-    setSubmitSuccess(false);
-
     try {
       const authorName = profile?.full_name || user.email.split('@')[0];
       
@@ -89,24 +99,20 @@ export default function ProductReviews({ productId }) {
         {
           product_id: productId,
           user_id: user.id,
-          rating,
-          title,
-          content,
+          rating: formData.rating,
+          title: formData.title,
+          content: formData.content,
           author_name: authorName
         }
       ]);
 
       if (error) throw error;
 
-      setSubmitSuccess(true);
-      setTitle('');
-      setContent('');
-      setRating(5);
-      fetchReviews(); // refresh
+      toast.success("Review submitted successfully!");
+      reset(); // clear form
+      fetchReviews(); // refresh list
     } catch (err) {
-      setSubmitError(err.message);
-    } finally {
-      setIsSubmitting(false);
+      toast.error(err.message || "Failed to submit review");
     }
   };
 
@@ -185,17 +191,7 @@ export default function ProductReviews({ productId }) {
                 </a>
               </div>
             ) : (
-              <form onSubmit={handleSubmit} className="space-y-5">
-                {submitSuccess && (
-                  <div className="bg-green-50 text-green-800 p-4 text-sm border border-green-100 rounded-sm">
-                    Thank you for your review!
-                  </div>
-                )}
-                {submitError && (
-                  <div className="bg-red-50 text-red-800 p-4 text-sm border border-red-100 rounded-sm">
-                    {submitError}
-                  </div>
-                )}
+              <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
                 
                 <div>
                   <label className="block text-xs font-medium text-gray-700 tracking-wider uppercase mb-2">Rating</label>
@@ -204,8 +200,8 @@ export default function ProductReviews({ productId }) {
                       <button
                         type="button"
                         key={star}
-                        onClick={() => setRating(star)}
-                        className={`transition-colors ${star <= rating ? 'text-brand-gold' : 'text-gray-300 hover:text-brand-gold/50'}`}
+                        onClick={() => setValue('rating', star, { shouldValidate: true })}
+                        className={`transition-colors ${star <= currentRating ? 'text-brand-gold' : 'text-gray-300 hover:text-brand-gold/50'}`}
                       >
                         <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6 fill-current" viewBox="0 0 20 20">
                           <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
@@ -213,6 +209,7 @@ export default function ProductReviews({ productId }) {
                       </button>
                     ))}
                   </div>
+                  {errors.rating && <p className="text-red-500 text-xs mt-1">{errors.rating.message}</p>}
                 </div>
 
                 <div>
@@ -220,27 +217,23 @@ export default function ProductReviews({ productId }) {
                   <input
                     type="text"
                     id="title"
-                    required
-                    maxLength={100}
-                    value={title}
-                    onChange={(e) => setTitle(e.target.value)}
-                    className="w-full px-4 py-3 bg-white border border-gray-200 text-sm focus:outline-none focus:border-brand-gold focus:ring-1 focus:ring-brand-gold transition-colors"
+                    {...register('title')}
+                    className={`w-full px-4 py-3 bg-white border text-sm focus:outline-none focus:ring-1 transition-colors ${errors.title ? 'border-red-500 focus:border-red-500 focus:ring-red-500' : 'border-gray-200 focus:border-brand-gold focus:ring-brand-gold'}`}
                     placeholder="Brief summary of your review"
                   />
+                  {errors.title && <p className="text-red-500 text-xs mt-1">{errors.title.message}</p>}
                 </div>
 
                 <div>
                   <label htmlFor="content" className="block text-xs font-medium text-gray-700 tracking-wider uppercase mb-2">Your Review</label>
                   <textarea
                     id="content"
-                    required
                     rows={4}
-                    maxLength={1000}
-                    value={content}
-                    onChange={(e) => setContent(e.target.value)}
-                    className="w-full px-4 py-3 bg-white border border-gray-200 text-sm focus:outline-none focus:border-brand-gold focus:ring-1 focus:ring-brand-gold transition-colors resize-none"
+                    {...register('content')}
+                    className={`w-full px-4 py-3 bg-white border text-sm focus:outline-none focus:ring-1 transition-colors resize-none ${errors.content ? 'border-red-500 focus:border-red-500 focus:ring-red-500' : 'border-gray-200 focus:border-brand-gold focus:ring-brand-gold'}`}
                     placeholder="Tell us what you liked or didn't like..."
                   />
+                  {errors.content && <p className="text-red-500 text-xs mt-1">{errors.content.message}</p>}
                 </div>
 
                 <button
