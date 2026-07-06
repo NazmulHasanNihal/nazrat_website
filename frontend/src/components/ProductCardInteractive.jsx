@@ -77,13 +77,15 @@ export default function ProductCardInteractive({ id, title, price, imageUrl, tag
       </button>
 
       {/* Image Area with Hover Columns */}
-      <div className="relative w-full h-[300px] md:h-[400px] bg-gray-100 overflow-hidden">
+      <div className="relative w-full aspect-[3/4] bg-gray-100 overflow-hidden">
         {/* ZARA-style Smooth Opacity Fade between pre-rendered images */}
         {displayImages.map((img, idx) => (
           <img 
             key={idx}
             src={img} 
             alt={`${title} - View ${idx + 1}`}
+            width="600"
+            height="800"
             className={`absolute inset-0 object-cover w-full h-full transform transition-all duration-700 ease-in-out bg-white ${
               activeIndex === idx ? 'opacity-100 scale-100 z-0' : 'opacity-0 scale-95 pointer-events-none'
             }`}

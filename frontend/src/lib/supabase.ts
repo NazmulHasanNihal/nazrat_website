@@ -80,7 +80,7 @@ export function getOptimizedImageUrl(bucket: string, path: string, width: number
       height,
       resize: 'cover',
       quality: 80,
-      format: 'webp',
+      format: 'avif',
     },
   });
   return data.publicUrl;
@@ -104,7 +104,7 @@ export function getOptimizedImage(url: string | null | undefined, width = 600) {
   // Supabase Storage Image Transformation (rewrites /object/public/ to /render/image/public/)
   if (url.includes('/storage/v1/object/public/')) {
     return url.replace('/storage/v1/object/public/', '/storage/v1/render/image/public/') + 
-      `?width=${width}&resize=cover&quality=80&format=webp`;
+      `?width=${width}&resize=cover&quality=80&format=avif`;
   }
 
   return url;

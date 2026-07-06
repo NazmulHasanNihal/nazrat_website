@@ -118,13 +118,18 @@ export default function HeroSlider({ autoPlayInterval = 5000, initialSlides }) {
           {slides.map((slide, index) => (
             <div key={slide.id || index} className="flex-[0_0_100%] min-w-0 w-full h-full relative">
               <a href={slide.link || '#'} className="block w-full h-full cursor-grab active:cursor-grabbing">
-                <img
-                  src={getOptimizedImage(slide.image, 1600)}
-                  alt={slide.alt || slide.title || 'Slide Image'}
-                  className={`w-full h-full ${slide.type === 'banner' ? 'object-cover md:object-fill' : 'object-cover'}`}
-                  fetchPriority={index === 0 ? "high" : "low"}
-                  loading={index === 0 ? "eager" : "lazy"}
-                />
+                <picture>
+                  <source media="(max-width: 768px)" srcSet={getOptimizedImage(slide.image, 800)} />
+                  <img
+                    src={getOptimizedImage(slide.image, 1600)}
+                    alt={slide.alt || slide.title || 'Slide Image'}
+                    width="1600"
+                    height="900"
+                    className={`w-full h-full ${slide.type === 'banner' ? 'object-cover md:object-fill' : 'object-cover'}`}
+                    fetchPriority={index === 0 ? "high" : "low"}
+                    loading={index === 0 ? "eager" : "lazy"}
+                  />
+                </picture>
 
                 {/* Optional Text Overlay */}
                 {slide.type === 'text' && (
