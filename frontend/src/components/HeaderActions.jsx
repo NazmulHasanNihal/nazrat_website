@@ -14,82 +14,6 @@ const SEARCH_SUGGESTIONS = [
   "Minimalist Gold Choker"
 ];
 
-function AnimatedSearchBar({ isOpen, onClose }) {
-  const [placeholder, setPlaceholder] = useState("");
-  const [suggestionIndex, setSuggestionIndex] = useState(0);
-  const [charIndex, setCharIndex] = useState(0);
-  const [isDeleting, setIsDeleting] = useState(false);
-
-  useEffect(() => {
-    const currentWord = SEARCH_SUGGESTIONS[suggestionIndex];
-    let timeout;
-
-    if (isDeleting) {
-      if (charIndex > 0) {
-        timeout = setTimeout(() => setCharIndex(c => c - 1), 30);
-      } else {
-        setIsDeleting(false);
-        setSuggestionIndex((prev) => (prev + 1) % SEARCH_SUGGESTIONS.length);
-      }
-    } else {
-      if (charIndex < currentWord.length) {
-        timeout = setTimeout(() => setCharIndex(c => c + 1), 70);
-      } else {
-        timeout = setTimeout(() => setIsDeleting(true), 2000);
-      }
-    }
-
-    setPlaceholder(currentWord.substring(0, charIndex));
-
-    return () => clearTimeout(timeout);
-  }, [charIndex, isDeleting, suggestionIndex]);
-
-  const inputRef = useRef(null);
-
-  useEffect(() => {
-    if (isOpen && inputRef.current) {
-      inputRef.current.focus();
-    }
-  }, [isOpen]);
-
-  useEffect(() => {
-    const handleClickOutside = (e) => {
-      if (isOpen && !e.target.closest('.search-container')) {
-        onClose();
-      }
-    };
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, [isOpen, onClose]);
-
-  return (
-    <div
-      className={`search-container flex items-center h-10 bg-white rounded-full border-[1.5px] border-brand-forest focus-within:border-brand-gold overflow-hidden shadow-md hover:shadow-lg transition-all w-full`}
-    >
-      <div className="pl-4 pr-3 text-brand-gold">
-        <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={3}>
-          <path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-        </svg>
-      </div>
-      <input
-        ref={inputRef}
-        type="text"
-        className="w-full h-full bg-transparent outline-none text-[13px] text-slate-800 placeholder-slate-500 font-medium font-serif"
-        placeholder={placeholder}
-        onKeyDown={(e) => {
-          if (e.key === 'Enter' && e.target.value.trim()) {
-            window.location.href = `/products?search=${encodeURIComponent(e.target.value)}`;
-          }
-        }}
-      />
-      <button onClick={onClose} className="pr-3 text-brand-forest/60 hover:text-brand-forest cursor-pointer" aria-label="Close">
-        <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-        </svg>
-      </button>
-    </div>
-  );
-}
 
 export default function HeaderActions() {
   const searchOpen = useStore(isSearchOpen);
@@ -181,10 +105,6 @@ export default function HeaderActions() {
     <div className="flex items-center gap-5 relative">
       {/* Dynamic Search Container */}
       <div className="flex items-center justify-end h-10 min-w-[24px]">
-        <div className={`transition-all duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] overflow-hidden bg-transparent z-[60] absolute left-0 lg:left-auto lg:right-0 top-1/2 -translate-y-1/2 ${searchOpen ? 'w-full lg:w-72 xl:w-80 opacity-100' : 'w-0 opacity-0 pointer-events-none'}`}>
-          <AnimatedSearchBar isOpen={searchOpen} onClose={closeSearch} />
-        </div>
-
         <button
           onClick={openSearch}
           className={`text-neutral-800 hover:text-brand-forest transition-all duration-300 cursor-pointer ${searchOpen ? 'opacity-0 scale-50 pointer-events-none' : 'opacity-100 scale-100'}`}
