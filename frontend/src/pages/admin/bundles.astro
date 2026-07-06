@@ -1,0 +1,111 @@
+---
+import AdminLayout from '../../layouts/AdminLayout.astro';
+import { supabase } from '../../lib/supabase';
+
+// Check if user is admin
+const { data: { session } } = await supabase.auth.getSession();
+let isAdmin = false;
+
+if (session?.user) {
+  const { data: profile } = await supabase
+    .from('profiles')
+    .select('role')
+    .eq('id', session.user.id)
+    .single();
+    
+  if (profile && profile.role === 'admin') {
+    isAdmin = true;
+  }
+}
+
+if (!isAdmin) {
+  return Astro.redirect('/admin/login');
+}
+
+// Fetch bundles
+const { data: bundles } = await supabase
+  .from('bundles')
+  .select(`
+    *,
+    primary:products!bundles_primary_product_id_fkey(title),
+    bundle_product:products!bundles_bundle_product_id_fkey(title, price, image_url)
+  `)
+  .order('created_at', { ascending: false });
+
+---
+
+<AdminLayout title="Manage Bundles - NAZRAT Admin">
+  <div class="px-4 sm:px-6 lg:px-8 py-8">
+    <div class="sm:flex sm:items-center">
+      <div class="sm:flex-auto">
+        <h1 class="text-xl font-semibold text-gray-900">Dynamic Bundles</h1>
+        <p class="mt-2 text-sm text-gray-700">A list of all active bundles used for upselling on product pages.</p>
+      </div>
+      <div class="mt-4 sm:mt-0 sm:ml-16 sm:flex-none">
+        <button type="button" class="inline-flex items-center justify-center rounded-md border border-transparent bg-brand-forest px-4 py-2 text-sm font-medium text-white shadow-sm hover:bg-brand-gold focus:outline-none sm:w-auto">
+          Add bundle
+        </button>
+      </div>
+    </div>
+    
+    <div class="mt-8 flex flex-col">
+      <div class="-my-2 -mx-4 overflow-x-auto sm:-mx-6 lg:-mx-8">
+        <div class="inline-block min-w-full py-2 align-middle md:px-6 lg:px-8">
+          <div class="overflow-hidden shadow ring-1 ring-black ring-opacity-5 md:rounded-lg">
+            <table class="min-w-full divide-y divide-gray-300">
+              <thead class="bg-gray-50">
+                <tr>
+                  <th scope="col" class="py-3.5 pl-4 pr-3 text-left text-sm font-semibold text-gray-900 sm:pl-6">Bundle Name</th>
+                  <th scope="col" class="px-3 py-3.5 text-left text-sm font-semibold text-gray-900">Primary Product</th>
+                  <th scope="col" class="px-3 py-3.5 text-left text-sm font-semibold text-gray-900">Add-on Item</th>
+                  <th scope="col" class="px-3 py-3.5 text-left text-sm font-semibold text-gray-900">Discount</th>
+                  <th scope="col" class="px-3 py-3.5 text-left text-sm font-semibold text-gray-900">Status</th>
+                  <th scope="col" class="relative py-3.5 pl-3 pr-4 sm:pr-6">
+                    <span class="sr-only">Edit</span>
+                  </th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-gray-200 bg-white">
+                {bundles && bundles.length > 0 ? bundles.map((bundle: any) => (
+                  <tr>
+                    <td class="whitespace-nowrap py-4 pl-4 pr-3 text-sm font-medium text-gray-900 sm:pl-6">
+                      {bundle.title}
+                    </td>
+                    <td class="whitespace-nowrap px-3 py-4 text-sm text-gray-500">
+                      {bundle.primary?.title || bundle.primary_product_id}
+                    </td>
+                    <td class="whitespace-nowrap px-3 py-4 text-sm text-gray-500 flex items-center gap-2">
+                      <img src={bundle.bundle_product?.image_url} alt="" class="w-8 h-8 rounded object-cover" />
+                      {bundle.bundle_product?.title || bundle.bundle_product_id}
+                    </td>
+                    <td class="whitespace-nowrap px-3 py-4 text-sm text-gray-500">
+                      <span class="inline-flex items-center rounded-md bg-green-50 px-2 py-1 text-xs font-medium text-green-700 ring-1 ring-inset ring-green-600/20">
+                        {bundle.discount_percentage}% OFF
+                      </span>
+                    </td>
+                    <td class="whitespace-nowrap px-3 py-4 text-sm text-gray-500">
+                      {bundle.active ? (
+                        <span class="inline-flex rounded-full bg-green-100 px-2 text-xs font-semibold leading-5 text-green-800">Active</span>
+                      ) : (
+                        <span class="inline-flex rounded-full bg-gray-100 px-2 text-xs font-semibold leading-5 text-gray-800">Inactive</span>
+                      )}
+                    </td>
+                    <td class="relative whitespace-nowrap py-4 pl-3 pr-4 text-right text-sm font-medium sm:pr-6">
+                      <a href="#" class="text-brand-forest hover:text-brand-gold">Edit<span class="sr-only">, {bundle.title}</span></a>
+                    </td>
+                  </tr>
+                )) : (
+                  <tr>
+                    <td colspan="6" class="py-10 text-center text-sm text-gray-500">
+                      No bundles found. Create one to start upselling!
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</AdminLayout>

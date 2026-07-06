@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { motion } from 'framer-motion';
 import { useStore } from '@nanostores/react';
 import { wishlistItems, toggleWishlistItem } from '../store/wishlistStore';
 import { addCartItem } from '../store/cartStore';
@@ -62,7 +63,14 @@ export default function ProductCardInteractive({ id, title, price, imageUrl, tag
   ).map(img => getOptimizedImage(img, 600));
 
   return (
-    <a href={productUrl} className="group block relative overflow-hidden bg-white/50 backdrop-blur-sm shadow-sm hover:shadow-xl transition-all duration-500 rounded-sm h-full w-full">
+    <motion.div
+      initial={{ opacity: 0, y: 30 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true, margin: "-50px" }}
+      transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
+      className="h-full w-full"
+    >
+      <a href={productUrl} className="group block relative overflow-hidden bg-white/50 backdrop-blur-sm shadow-sm hover:shadow-xl transition-all duration-500 rounded-sm h-full w-full">
       {/* Badges */}
       {tag && (
         <div className="absolute top-4 left-4 z-30 bg-brand-forest text-brand-cream text-[10px] font-bold tracking-wider uppercase px-2 py-1">
@@ -148,5 +156,6 @@ export default function ProductCardInteractive({ id, title, price, imageUrl, tag
         <p className="mt-2 text-sm text-brand-forest font-semibold">{formatCurrency(price, currency)}</p>
       </div>
     </a>
+    </motion.div>
   );
 }

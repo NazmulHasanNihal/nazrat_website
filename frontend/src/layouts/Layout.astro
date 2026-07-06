@@ -1,9 +1,14 @@
 ---
 import '../styles/global.css';
+// @ts-ignore
 import '@fontsource/inter';
+// @ts-ignore
 import '@fontsource/outfit';
+// @ts-ignore
 import '@fontsource/playfair-display';
+// @ts-ignore
 import '@fontsource/hind-siliguri';
+// @ts-ignore
 import '@fontsource/great-vibes';
 import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
@@ -13,6 +18,7 @@ import LiveSearch from '../components/LiveSearch.jsx';
 import MobileMenuDrawer from '../components/MobileMenuDrawer.jsx';
 import FloatingCartWidget from '../components/FloatingCartWidget.jsx';
 import SmoothScroll from '../components/SmoothScroll.jsx';
+import PostHog from '../components/PostHog.astro';
 import { Toaster } from 'sonner';
 import { SEO } from 'astro-seo';
 import { ClientRouter } from 'astro:transitions';
@@ -24,6 +30,7 @@ interface Props {
 	ogType?: string;
 	priceAmount?: number;
 	priceCurrency?: string;
+	structuredData?: any;
 }
 
 const { 
@@ -32,7 +39,8 @@ const {
 	ogImage = "/logo.png",
 	ogType = "website",
 	priceAmount,
-	priceCurrency = "BDT"
+	priceCurrency = "BDT",
+	structuredData
 } = Astro.props;
 
 const metaExtensions = [
@@ -41,16 +49,20 @@ const metaExtensions = [
 ];
 
 if (priceAmount !== undefined) {
-	metaExtensions.push({ property: "product:price:amount", content: priceAmount.toString() });
-	metaExtensions.push({ property: "product:price:currency", content: priceCurrency });
+	metaExtensions.push({ property: "product:price:amount", content: priceAmount.toString() } as any);
+	metaExtensions.push({ property: "product:price:currency", content: priceCurrency } as any);
 }
+
+const csrfToken = Astro.locals.csrfToken;
 ---
 <!doctype html>
 <html lang="en">
 	<head>
 		<meta charset="UTF-8" />
+		{csrfToken && <meta name="csrf-token" content={csrfToken} />}
+		<PostHog />
 		<!-- Google Tag Manager -->
-		<script type="text/partytown">(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+		<script is:inline type="text/partytown">(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
 		new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
 		j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
 		'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
@@ -58,8 +70,8 @@ if (priceAmount !== undefined) {
 		<!-- End Google Tag Manager -->
 
 		<!-- Klaviyo Onsite Tracking -->
-		<script type="text/partytown" src="https://static.klaviyo.com/onsite/js/XAwUqY/klaviyo.js?company_id=XAwUqY"></script>
-		<script type="text/partytown"> 
+		<script is:inline type="text/partytown" src="https://static.klaviyo.com/onsite/js/XAwUqY/klaviyo.js?company_id=XAwUqY"></script>
+		<script is:inline type="text/partytown"> 
 		//Initialize Klaviyo object on page load
 		!function(){if(!window.klaviyo){window._klOnsite=window._klOnsite||[];try{window.klaviyo=new Proxy({},{get:function(n,i){return"push"===i?function(){var n;(n=window._klOnsite).push.apply(n,arguments)}:function(){for(var n=arguments.length,o=new Array(n),w=0;w<n;w++)o[w]=arguments[w];var t="function"==typeof o[o.length-1]?o.pop():void 0,e=new Promise((function(n){window._klOnsite.push([i].concat(o,[function(i){t&&t(i),n(i)}]))}));return e}}})}catch(n){window.klaviyo=window.klaviyo||[],window.klaviyo.push=function(){var n;(n=window._klOnsite).push.apply(n,arguments)}}}}(); 
 		</script>
@@ -87,6 +99,9 @@ if (priceAmount !== undefined) {
 				meta: metaExtensions
 			}}
 		/>
+		{structuredData && (
+			<script is:inline type="application/ld+json" set:html={JSON.stringify(structuredData)} />
+		)}
 		<ClientRouter />
 	</head>
 	<body class="flex flex-col min-h-screen">

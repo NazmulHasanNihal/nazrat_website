@@ -1,6 +1,7 @@
 ---
 import AdminLayout from '../../layouts/AdminLayout.astro';
 import { supabase, getServerSession } from '../../lib/supabase';
+import DashboardCharts from '../../components/admin/DashboardCharts.tsx';
 
 const { user, profile } = await getServerSession(Astro.cookies);
 if (!user || profile?.role !== 'admin') {
@@ -26,7 +27,7 @@ const [
   supabase.from('orders')
     .select('*', { count: 'exact', head: true })
     .in('status', ['pending', 'processing']),
-  supabase.from('orders').select('total_amount').eq('status', 'Delivered'),
+  supabase.from('orders').select('id, total_amount, status, created_at'),
   supabase.from('profiles').select('*', { count: 'exact', head: true }),
   supabase.from('reviews').select('*', { count: 'exact', head: true }).eq('status', 'pending')
 ]);
@@ -39,8 +40,8 @@ const allOrders = allOrdersResult.data;
 const customerCount = customerCountResult.count;
 const pendingReviews = pendingReviewsResult.count;
 
-// Calculate total revenue
-const totalRevenue = allOrders?.reduce((sum, o) => sum + Number(o.total_amount), 0) || 0;
+// Calculate total revenue (only delivered orders)
+const totalRevenue = allOrders?.filter(o => o.status === 'Delivered').reduce((sum, o) => sum + Number(o.total_amount), 0) || 0;
 
 const statusColors = {
   Pending: 'bg-yellow-500/10 text-yellow-400',
@@ -81,6 +82,9 @@ const stats = [
     ))}
   </div>
 
+  <!-- Analytics Charts -->
+  <DashboardCharts client:load orders={allOrders || []} />
+
   <!-- Recent Orders -->
   <div class="bg-gray-900 border border-gray-800 rounded-lg overflow-hidden">
     <div class="p-5 border-b border-gray-800 flex items-center justify-between">
@@ -115,7 +119,7 @@ const stats = [
                 <td class="py-3 px-5 text-sm text-gray-300">{order.full_name || 'N/A'}</td>
                 <td class="py-3 px-5 text-sm font-medium text-gray-200">৳ {Number(order.total_amount).toLocaleString()}</td>
                 <td class="py-3 px-5">
-                  <span class={`text-[10px] font-bold tracking-wider uppercase px-2.5 py-1 rounded ${statusColors[order.status] || 'bg-gray-800 text-gray-400'}`}>
+                  <span class={`text-[10px] font-bold tracking-wider uppercase px-2.5 py-1 rounded ${statusColors[order.status as keyof typeof statusColors] || 'bg-gray-800 text-gray-400'}`}>
                     {order.status}
                   </span>
                 </td>
@@ -159,7 +163,7 @@ const stats = [
       </div>
     </a>
     <a href="/admin/reviews" class="bg-gray-900 border border-gray-800 rounded-lg p-6 hover:border-brand-gold/30 transition-all group relative">
-      {pendingReviews > 0 && (
+      {(pendingReviews || 0) > 0 && (
         <span class="absolute top-2 right-2 bg-red-500 text-white text-[10px] font-bold px-2 py-0.5 rounded-full">
           {pendingReviews} New
         </span>

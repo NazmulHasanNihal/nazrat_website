@@ -138,26 +138,37 @@ export default function ProductForm({ product }) {
 
       {/* Action Buttons */}
       <div className="flex flex-col gap-4">
-        <div className="flex gap-4">
+        {product.stock <= 0 && !product.allow_preorder ? (
           <button 
-            onClick={handleAddToCart}
-            className="flex-1 bg-white border border-brand-forest text-brand-forest py-4 font-semibold tracking-widest uppercase text-xs hover:bg-brand-forest hover:text-white transition-all duration-300 shadow-sm hover:shadow-md cursor-pointer"
+            disabled
+            className="w-full bg-gray-200 text-gray-500 py-4 font-semibold tracking-widest uppercase text-xs cursor-not-allowed"
           >
-            Add To Cart
+            Sold Out
           </button>
-          <button
-            onClick={() => toggleWishlistItem({ id: product.id, title: product.title, price: product.price, imageUrl: product.imageUrl })}
-            className={`w-14 flex items-center justify-center border transition-colors duration-300 ${isWishlisted ? 'border-red-500 bg-red-50 text-red-500' : 'border-gray-200 text-gray-400 hover:border-gray-300'}`}
-          >
-            <Heart className={`h-5 w-5 ${isWishlisted ? 'fill-current' : ''}`} />
-          </button>
-        </div>
-        <button 
-          onClick={handleBuyNow}
-          className="w-full bg-brand-gold text-brand-forest py-4 font-semibold tracking-widest uppercase text-xs hover:bg-neutral-900 hover:text-white transition-all duration-300 shadow-md hover:shadow-lg text-center cursor-pointer"
-        >
-          Express Checkout
-        </button>
+        ) : (
+          <>
+            <div className="flex gap-4">
+              <button 
+                onClick={handleAddToCart}
+                className="flex-1 bg-white border border-brand-forest text-brand-forest py-4 font-semibold tracking-widest uppercase text-xs hover:bg-brand-forest hover:text-white transition-all duration-300 shadow-sm hover:shadow-md cursor-pointer"
+              >
+                {product.stock <= 0 ? 'Pre-Order Now' : 'Add To Cart'}
+              </button>
+              <button
+                onClick={() => toggleWishlistItem({ id: product.id, title: product.title, price: product.price, imageUrl: product.imageUrl })}
+                className={`w-14 flex items-center justify-center border transition-colors duration-300 ${isWishlisted ? 'border-red-500 bg-red-50 text-red-500' : 'border-gray-200 text-gray-400 hover:border-gray-300'}`}
+              >
+                <Heart className={`h-5 w-5 ${isWishlisted ? 'fill-current' : ''}`} />
+              </button>
+            </div>
+            <button 
+              onClick={handleBuyNow}
+              className="w-full bg-brand-gold text-brand-forest py-4 font-semibold tracking-widest uppercase text-xs hover:bg-neutral-900 hover:text-white transition-all duration-300 shadow-md hover:shadow-lg text-center cursor-pointer"
+            >
+              {product.stock <= 0 ? 'Pre-Order Checkout' : 'Express Checkout'}
+            </button>
+          </>
+        )}
       </div>
 
       <SizeCalculator 

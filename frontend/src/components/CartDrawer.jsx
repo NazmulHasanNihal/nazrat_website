@@ -19,7 +19,11 @@ export default function CartDrawer() {
   const totalItems = items.reduce((sum, item) => sum + (item?.quantity || 0), 0);
   
   const subtotal = items.reduce((sum, item) => {
-    return sum + (parsePrice(item?.price) * (item?.quantity || 0));
+    const rawPrice = parsePrice(item?.price);
+    const itemPrice = item?.discountPercentage 
+      ? rawPrice - (rawPrice * (item.discountPercentage / 100)) 
+      : rawPrice;
+    return sum + (itemPrice * (item?.quantity || 0));
   }, 0);
 
   const freeShippingThreshold = 5000;
@@ -178,8 +182,20 @@ export default function CartDrawer() {
                               +
                             </button>
                           </div>
-                          <p className="text-sm font-bold text-brand-forest drop-shadow-md ml-2 truncate">
-                            ৳ {(itemPrice * itemQty).toLocaleString()}
+                          <p className="text-sm font-bold text-brand-forest drop-shadow-md ml-2 truncate text-right">
+                            {item.discountPercentage ? (
+                              <>
+                                <span className="line-through text-xs text-brand-forest/50 mr-2">
+                                  ৳ {(parsePrice(item.price) * itemQty).toLocaleString()}
+                                </span>
+                                ৳ {((itemPrice - (itemPrice * (item.discountPercentage / 100))) * itemQty).toLocaleString()}
+                                <span className="block text-[9px] text-brand-gold uppercase tracking-wider mt-0.5">
+                                  Bundle Discount
+                                </span>
+                              </>
+                            ) : (
+                              `৳ ${(itemPrice * itemQty).toLocaleString()}`
+                            )}
                           </p>
                         </div>
                       </div>

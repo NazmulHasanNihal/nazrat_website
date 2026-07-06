@@ -1,4 +1,4 @@
-import { atom, map } from 'nanostores';
+import { map } from 'nanostores';
 
 export type CartItem = {
   id: string; // This is now the cartKey
@@ -8,6 +8,8 @@ export type CartItem = {
   imageUrl: string;
   quantity: number;
   variant?: string;
+  isBundleItem?: boolean;
+  discountPercentage?: number;
 };
 
 function getInitialCart(): Record<string, CartItem> {
@@ -30,7 +32,9 @@ if (typeof window !== 'undefined') {
 
 export function addCartItem(item: Omit<CartItem, 'quantity' | 'productId'> & { productId?: string }) {
   const realProductId = item.productId || item.id;
-  const cartKey = item.variant ? `${realProductId}|${item.variant}` : realProductId;
+  // If it's a bundle item, append a bundle flag to the cart key so it doesn't merge with a non-bundle purchase
+  const bundleSuffix = item.isBundleItem ? '|bundle' : '';
+  const cartKey = item.variant ? `${realProductId}|${item.variant}${bundleSuffix}` : `${realProductId}${bundleSuffix}`;
   const existing = cartItems.get()[cartKey];
   
   if (existing) {

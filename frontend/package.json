@@ -9,7 +9,8 @@
     "dev": "astro dev",
     "build": "astro build",
     "preview": "astro preview",
-    "astro": "astro"
+    "astro": "astro",
+    "test": "vitest"
   },
   "dependencies": {
     "@astrojs/node": "^10.1.4",
@@ -38,6 +39,7 @@
     "embla-carousel-autoplay": "^8.6.0",
     "embla-carousel-react": "^8.6.0",
     "framer-motion": "^12.42.2",
+    "lenis": "^1.3.25",
     "lucide-react": "^1.23.0",
     "marked": "^18.0.5",
     "nanostores": "^1.3.0",
@@ -45,6 +47,7 @@
     "react-dom": "^19.2.7",
     "react-hook-form": "^7.81.0",
     "react-instantsearch": "^7.38.0",
+    "recharts": "^3.9.2",
     "resend": "^6.14.0",
     "sonner": "^2.0.7",
     "tailwind-merge": "^3.6.0",
@@ -55,6 +58,9 @@
     "vite": "^7"
   },
   "devDependencies": {
-    "@playwright/test": "^1.61.1"
+    "@playwright/test": "^1.61.1",
+    "@types/node": "^26.1.0",
+    "@vitest/ui": "^4.1.10",
+    "vitest": "^4.1.10"
   }
 }

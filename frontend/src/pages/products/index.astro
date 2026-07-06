@@ -2,55 +2,62 @@
 import Layout from '../../layouts/Layout.astro';
 import CatalogGrid from '../../components/CatalogGrid.jsx';
 import { supabase, getOptimizedImage } from '../../lib/supabase';
-import { products as staticProducts } from '../../store/productData';
+import { getCachedData } from '../../lib/redisCache';
+
 
 const search = Astro.url.searchParams.get('search');
 const category = Astro.url.searchParams.get('category');
 const subCategory = Astro.url.searchParams.get('sub_category');
 
-let query = supabase.from('products').select('*').order('created_at', { ascending: false });
-
-if (search) {
-  // Use ilike for case-insensitive search on title or description
-  query = query.or(`title.ilike.%${search}%,description.ilike.%${search}%,category.ilike.%${search}%`);
-}
-
-const isSelfCare = category && (category.toLowerCase() === 'self-care' || category.toLowerCase() === 'selfcare');
-
-if (category && category.toLowerCase() !== 'all') {
-  if (isSelfCare) {
-    query = query.in('category', ['self-care', 'selfcare', 'selfCare']);
-  } else {
-    query = query.eq('category', category.toLowerCase());
-  }
-}
-
-let availableSubcategories = [];
-
-// Prepare parallel promises
-let catDataPromise = Promise.resolve({ data: null });
-if (category && category.toLowerCase() !== 'all') {
-  const slugQuery = isSelfCare ? ['self-care', 'selfcare', 'selfCare'] : [category.toLowerCase()];
-  catDataPromise = supabase
-    .from('categories')
-    .select('is_mega, menu_data')
-    .in('slug', slugQuery)
-    .maybeSingle();
-}
+// We create a unique cache key based on the URL parameters
+const cacheKey = `products_list:${search || ''}:${category || ''}:${subCategory || ''}`;
 
 const [productsResult, catDataResult, categoriesResult] = await Promise.all([
-  query,
-  catDataPromise,
-  supabase
-    .from('categories')
-    .select('id, title, slug')
-    .order('order_index', { ascending: true })
+  getCachedData(`query_${cacheKey}`, async () => {
+    let query = supabase.from('products').select('*').order('created_at', { ascending: false });
+
+    if (search) {
+      // Use ilike for case-insensitive search on title or description
+      query = query.or(`title.ilike.%${search}%,description.ilike.%${search}%,category.ilike.%${search}%`);
+    }
+
+    const isSelfCare = category && (category.toLowerCase() === 'self-care' || category.toLowerCase() === 'selfcare');
+
+    if (category && category.toLowerCase() !== 'all') {
+      if (isSelfCare) {
+        query = query.in('category', ['self-care', 'selfcare', 'selfCare']);
+      } else {
+        query = query.eq('category', category.toLowerCase());
+      }
+    }
+    
+    return await query;
+  }, 120), // 2 mins cache
+  getCachedData(`catData_${category || 'all'}`, async () => {
+    if (category && category.toLowerCase() !== 'all') {
+      const isSelfCare = category && (category.toLowerCase() === 'self-care' || category.toLowerCase() === 'selfcare');
+      const slugQuery = isSelfCare ? ['self-care', 'selfcare', 'selfCare'] : [category.toLowerCase()];
+      return await supabase
+        .from('categories')
+        .select('is_mega, menu_data')
+        .in('slug', slugQuery)
+        .maybeSingle();
+    }
+    return { data: null };
+  }, 300),
+  getCachedData('global_categories_basic', async () => {
+    return await supabase
+      .from('categories')
+      .select('id, title, slug')
+      .order('order_index', { ascending: true });
+  }, 300)
 ]);
 
 const dbProducts = productsResult.data;
 const catData = catDataResult.data;
 const dbCategories = categoriesResult.data;
 
+const availableSubcategories: any[] = [];
 if (catData) {
   let menuData = catData.menu_data;
   if (typeof menuData === 'string') {
@@ -58,7 +65,7 @@ if (catData) {
   }
   if (menuData) {
     if (menuData.is_mega || catData.is_mega) {
-      menuData.groups?.forEach(g => {
+      menuData.groups?.forEach((g: any) => {
         if (g.items) availableSubcategories.push(...g.items);
       });
     } else if (menuData.items) {
@@ -67,41 +74,8 @@ if (catData) {
   }
 }
 
-let displayedProducts = dbProducts || [];
+let displayedProducts: any[] = dbProducts || [];
 
-// Merge static products if they are missing from the DB results
-staticProducts.forEach(sp => {
-  if (!displayedProducts.some(p => p.id === sp.id)) {
-    const matchesCategory = !category || category.toLowerCase() === 'all' ||
-      (isSelfCare && ['self-care', 'selfcare', 'selfCare'].includes(sp.category)) ||
-      (!isSelfCare && sp.category.toLowerCase() === category.toLowerCase());
-
-    const matchesSubcategory = !subCategory || (sp.subCategory && sp.subCategory.toLowerCase() === subCategory.toLowerCase());
-
-    const matchesSearch = !search ||
-      sp.title.toLowerCase().includes(search.toLowerCase()) ||
-      sp.description.toLowerCase().includes(search.toLowerCase()) ||
-      sp.category.toLowerCase().includes(search.toLowerCase());
-
-    if (matchesCategory && matchesSubcategory && matchesSearch) {
-      displayedProducts.push({
-        id: sp.id,
-        title: sp.title,
-        price: sp.price,
-        description: sp.description,
-        image_url: sp.imageUrl,
-        sku: sp.sku,
-        category: sp.category,
-        sub_category: sp.subCategory,
-        is_new: sp.isNew,
-        colors: sp.colors || [],
-        tag: sp.tag,
-        material: sp.material,
-        images: sp.images
-      });
-    }
-  }
-});
 
 // Map schema to frontend expectations
 
@@ -120,9 +94,21 @@ const formattedProducts = displayedProducts.map(p => ({
   material: p.material,
   images: p.images
 }));
+
+const itemListSchema = {
+  "@context": "https://schema.org",
+  "@type": "ItemList",
+  "itemListElement": formattedProducts.slice(0, 20).map((p, index) => ({
+    "@type": "ListItem",
+    "position": index + 1,
+    "url": Astro.url ? new URL(`/products/${p.id}`, Astro.url).href : ''
+  }))
+};
+
+const pageTitle = category && category !== 'all' ? `${category.charAt(0).toUpperCase() + category.slice(1)} Collections | NAZRAT` : "All Collections | NAZRAT";
 ---
 
-<Layout title="All Collections | NAZRAT">
+<Layout title={pageTitle} structuredData={itemListSchema}>
   <div class="bg-brand-forest text-white py-16 px-4 text-center">
     <h1 class="text-4xl font-serif mb-4 capitalize">{category && category !== 'all' ? category : 'All Collections'}</h1>
     <p class="text-brand-gold tracking-widest uppercase text-sm">Discover your next masterpiece</p>
@@ -131,11 +117,11 @@ const formattedProducts = displayedProducts.map(p => ({
   <div class="container mx-auto px-4 py-12">
     <CatalogGrid 
       client:load 
-      initialProducts={formattedProducts} 
-      subCategories={availableSubcategories}
-      currentCategory={category}
-      initialSubCategory={subCategory}
-      categories={dbCategories || []}
+      initialProducts={formattedProducts as never[]} 
+      subCategories={availableSubcategories as never[]}
+      currentCategory={category || undefined}
+      initialSubCategory={subCategory || undefined}
+      categories={(dbCategories as any) as never[]}
     />
   </div>
 </Layout>

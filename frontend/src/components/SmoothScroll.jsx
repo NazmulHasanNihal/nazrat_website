@@ -1,7 +1,7 @@
 import React, { useEffect } from 'react';
-import Lenis from '@studio-freight/lenis';
+import Lenis from 'lenis';
 
-export default function SmoothScroll({ children }) {
+export default function SmoothScroll({ children = null }) {
   useEffect(() => {
     const lenis = new Lenis({
       duration: 1.2,

@@ -2,13 +2,37 @@ import React, { useState, useEffect } from 'react';
 import { supabase } from '../lib/supabase';
 import ProfileForm from './ProfileForm';
 
+interface UserProfile {
+  id?: string;
+  full_name?: string;
+  loyalty_points?: number;
+  role?: string;
+  address?: string;
+  city?: string;
+}
+
+interface Order {
+  id: string;
+  total_amount: number;
+  status: string;
+  created_at: string;
+  tracking_number?: string;
+  address?: string;
+  payment_method?: string;
+}
+
+interface UserDashboardProps {
+  initialUser?: any;
+  initialProfile?: UserProfile;
+}
+
 // 5-Tier Gamification Logic
 const TIERS = [
   {
     name: 'Member',
     min: 0,
     max: 500,
-    icon: (props) => (
+    icon: (props: any) => (
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" {...props}>
         <path d="M12 2a3 3 0 0 0-3 3h6a3 3 0 0 0-3-3z"/>
         <path d="m21 16-9-7-9 7a2 2 0 0 0 1 3h16a2 2 0 0 0 1-3z"/>
@@ -25,7 +49,7 @@ const TIERS = [
     name: 'Silver',
     min: 501,
     max: 1000,
-    icon: (props) => (
+    icon: (props: any) => (
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" {...props}>
         <path d="m12 3-1.912 5.886L4.2 9.174l4.988 3.624L7.276 18.68 12 15l4.724 3.68-1.912-5.882 4.988-3.624-5.888-.288z"/>
         <path d="m5 3 1 2.5L8.5 6 6 7 5 9.5 4 7 1.5 6 4 5.5z"/>
@@ -43,7 +67,7 @@ const TIERS = [
     name: 'Gold',
     min: 1001,
     max: 2000,
-    icon: (props) => (
+    icon: (props: any) => (
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" {...props}>
         <path d="M2 4 5 12h14l3-8-5 4-5-6-5 6-5-4z"/>
         <path d="M5 16h14a2 2 0 0 1 2 2v2a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-2a2 2 0 0 1 2-2z"/>
@@ -60,7 +84,7 @@ const TIERS = [
     name: 'Platinum',
     min: 2001,
     max: 4000,
-    icon: (props) => (
+    icon: (props: any) => (
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" {...props}>
         <circle cx="12" cy="8" r="6"/>
         <path d="M15.477 12.89 17 22l-5-3-5 3 1.523-9.11"/>
@@ -77,7 +101,7 @@ const TIERS = [
     name: 'Diamond',
     min: 4001,
     max: Infinity,
-    icon: (props) => (
+    icon: (props: any) => (
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" {...props}>
         <path d="M6 3h12l4 6-10 12L2 9z"/>
         <path d="M11 3 8 9l4 12 4-12-3-6"/>
@@ -93,19 +117,19 @@ const TIERS = [
   }
 ];
 
-export default function UserDashboard({ initialUser, initialProfile }) {
+export default function UserDashboard({ initialUser, initialProfile }: UserDashboardProps) {
   const [activeTab, setActiveTab] = useState('dashboard');
   const [userData, setUserData] = useState({
     name: initialProfile?.full_name || 'User',
     email: initialUser?.email || '',
     points: initialProfile?.loyalty_points || 0,
-    orders: [],
-    addresses: []
+    orders: [] as Order[],
+    addresses: [] as any[]
   });
-  const [posts, setPosts] = useState([]);
+  const [posts, setPosts] = useState<any[]>([]);
   const [loading, setLoading] = useState(!initialUser);
-  const [user, setUser] = useState(initialUser || null);
-  const [profile, setProfile] = useState(initialProfile || null);
+  const [user, setUser] = useState<any>(initialUser || null);
+  const [profile, setProfile] = useState<UserProfile | null>(initialProfile || null);
 
   useEffect(() => {
     async function loadDashboardData() {

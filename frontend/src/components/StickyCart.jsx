@@ -33,12 +33,21 @@ export default function StickyCart({ product }) {
         </div>
         
         <div className="flex items-center gap-4 w-full md:w-auto">
-          <button 
-            onClick={() => addCartItem({ id: product.id, title: product.title, price: product.price, imageUrl: product.imageUrl })}
-            className="flex-1 md:w-64 bg-brand-forest text-brand-cream py-3 font-semibold tracking-widest uppercase text-sm hover:bg-brand-gold transition-colors duration-300"
-          >
-            Add To Cart
-          </button>
+          {product.stock <= 0 && !product.allow_preorder ? (
+            <button 
+              disabled
+              className="flex-1 md:w-64 bg-gray-200 text-gray-500 py-3 font-semibold tracking-widest uppercase text-sm cursor-not-allowed"
+            >
+              Sold Out
+            </button>
+          ) : (
+            <button 
+              onClick={() => addCartItem({ id: product.id, title: product.title, price: product.price, imageUrl: product.imageUrl })}
+              className="flex-1 md:w-64 bg-brand-forest text-brand-cream py-3 font-semibold tracking-widest uppercase text-sm hover:bg-brand-gold transition-colors duration-300"
+            >
+              {product.stock <= 0 ? 'Pre-Order Now' : 'Add To Cart'}
+            </button>
+          )}
         </div>
       </div>
     </div>

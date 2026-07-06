@@ -71,7 +71,7 @@ export const POST = async ({ request }) => {
 
     // Send the email
     const { data: resendData, error } = await resend.emails.send({
-      from: 'NAZRAT <orders@nazrat.com>', // Note: In production, you must use a verified domain
+      from: 'NAZRAT <onboarding@resend.dev>', // Note: In production, you must use a verified domain
       to: [email],
       subject: `Order Confirmation #${orderId.slice(0,8).toUpperCase()}`,
       html: emailHtml,

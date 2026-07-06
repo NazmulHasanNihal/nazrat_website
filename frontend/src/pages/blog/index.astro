@@ -1,9 +1,10 @@
 ---
 import Layout from '../../layouts/Layout.astro';
 import { supabase } from '../../lib/supabase';
+import { Image } from 'astro:assets';
 
 // Fetch published posts
-const { data: posts, error } = await supabase
+const { data: posts } = await supabase
   .from('posts')
   .select('*')
   .eq('status', 'Published')
@@ -30,9 +31,12 @@ const publishedPosts = posts || [];
           <article class="group cursor-pointer">
             <a href={`/blog/${post.id}`} class="block overflow-hidden bg-gray-100 aspect-[4/3] mb-6 relative">
               {post.image_url ? (
-                <img 
-                  src={post.image_url} 
+                <Image 
+                  src={post.image_url.split('?')[0] + '?q=80'} 
                   alt={post.title} 
+                  width={800}
+                  height={600}
+                  format="avif"
                   class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-1000 ease-out" 
                 />
               ) : (

@@ -5,23 +5,31 @@ import WhatsNewSlider from '../components/WhatsNewSlider.jsx';
 import StyledByYou from '../components/StyledByYou.jsx';
 import ShoppableFeed from '../components/ShoppableFeed.jsx';
 import { supabase, getOptimizedImage } from '../lib/supabase';
+import { getCachedData } from '../lib/redisCache';
+import { Image } from 'astro:assets';
 
-// Fetch Categories for the grid and Store Settings in parallel
+// Fetch Categories for the grid and Store Settings in parallel with Redis Caching
 const [categoriesResult, settingsResult] = await Promise.all([
-  supabase
-    .from('categories')
-    .select('*')
-    .order('order_index', { ascending: true })
-    .limit(6),
-  supabase
-    .from('store_settings')
-    .select('show_whats_new, maintenance_mode, hero_sliders')
-    .eq('id', 1)
-    .single()
+  getCachedData('homepage:categories', async () => {
+    const { data } = await supabase
+      .from('categories')
+      .select('*')
+      .order('order_index', { ascending: true })
+      .limit(6);
+    return data;
+  }, 300), // Cache for 5 minutes
+  getCachedData('homepage:settings', async () => {
+    const { data } = await supabase
+      .from('store_settings')
+      .select('show_whats_new, maintenance_mode, hero_sliders')
+      .eq('id', 1)
+      .single();
+    return data;
+  }, 300)
 ]);
 
-const dbCategories = categoriesResult.data;
-const settings = settingsResult.data;
+const dbCategories = categoriesResult;
+const settings = settingsResult;
 
 const defaultCategoryImages = {
   'clothing': 'https://images.unsplash.com/photo-1483985988355-763728e1935b?q=80&w=600&auto=format&fit=crop',
@@ -36,7 +44,7 @@ const defaultCategoryImages = {
 const featuredCategories = dbCategories && dbCategories.length > 0 
   ? dbCategories.map(cat => ({
       ...cat,
-      image_url: cat.image_url || defaultCategoryImages[cat.slug.toLowerCase()] || 'https://images.unsplash.com/photo-1441984904996-e0b6ba687e04?q=80&w=600&auto=format&fit=crop'
+      image_url: cat.image_url || defaultCategoryImages[(cat.slug.toLowerCase()) as keyof typeof defaultCategoryImages] || 'https://images.unsplash.com/photo-1441984904996-e0b6ba687e04?q=80&w=600&auto=format&fit=crop'
     }))
   : [
       { title: 'CLOTHING', image_url: defaultCategoryImages.clothing, slug: 'clothing' },
@@ -52,9 +60,35 @@ const showWhatsNew = settings ? settings.show_whats_new : true;
 const heroImageUrl = settings?.hero_sliders?.[0]?.image_url
   ? getOptimizedImage(settings.hero_sliders[0].image_url, 800)
   : getOptimizedImage('https://images.unsplash.com/photo-1550614000-4b9e782a20b0?q=80&w=2000&auto=format&fit=crop', 800);
+
+const structuredData = {
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Organization",
+      "@id": "https://nazrat.com/#organization",
+      "name": "NAZRAT",
+      "url": "https://nazrat.com",
+      "logo": "https://nazrat.com/logo.png",
+      "sameAs": [
+        "https://www.facebook.com/nazrat",
+        "https://www.instagram.com/nazrat"
+      ]
+    },
+    {
+      "@type": "WebSite",
+      "@id": "https://nazrat.com/#website",
+      "url": "https://nazrat.com",
+      "name": "NAZRAT",
+      "publisher": {
+        "@id": "https://nazrat.com/#organization"
+      }
+    }
+  ]
+};
 ---
 
-<Layout title="NAZRAT | Premium Unstitched Fashion">
+<Layout title="NAZRAT | Premium Unstitched Fashion" structuredData={structuredData}>
   <Fragment slot="head">
     {/* LCP Request Preload for Hero Image (Mobile first) */}
     <link rel="preload" as="image" href={heroImageUrl} />
@@ -69,7 +103,14 @@ const heroImageUrl = settings?.hero_sliders?.[0]?.image_url
       <div class="grid grid-cols-2 md:grid-cols-3 gap-4 md:gap-6">
         {featuredCategories.map(cat => (
           <a href={`/collections/${cat.slug}`} class="group relative w-full aspect-[4/5] md:aspect-square overflow-hidden rounded-3xl shadow-md hover:shadow-2xl hover:-translate-y-1 transition-all duration-500 flex flex-col items-center justify-center border border-black/5 bg-gray-200">
-            <img src={getOptimizedImage(cat.image_url, 600)} alt={cat.title} class="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-700 ease-out" />
+            <Image 
+              src={cat.image_url.split('?')[0] + '?q=80'} 
+              alt={cat.title} 
+              width={600} 
+              height={750} 
+              format="avif"
+              class="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-700 ease-out" 
+            />
             
             {/* Logo color theme themed gradient overlays */}
             <div class="absolute inset-0 bg-gradient-to-t from-black/70 via-black/25 to-black/5 group-hover:from-[#2A5C38]/85 group-hover:via-black/45 group-hover:to-black/15 transition-all duration-500"></div>

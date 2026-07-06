@@ -14,6 +14,8 @@ export default function ProductForm({ product = null, onSuccess }) {
     tag: product?.tag || '',
     material: product?.material || 'Cotton',
     in_stock: product?.in_stock ?? true,
+    stock: product?.stock ?? 10,
+    allow_preorder: product?.allow_preorder ?? false,
   });
   
   const [loading, setLoading] = useState(false);
@@ -65,6 +67,7 @@ export default function ProductForm({ product = null, onSuccess }) {
         setFormData({
           title: '', slug: '', price: '', description: '',
           image_url: '', sku: '', tag: '', material: 'Cotton', in_stock: true,
+          stock: 10, allow_preorder: false
         });
       }
 
@@ -194,8 +197,8 @@ export default function ProductForm({ product = null, onSuccess }) {
             <option value="Sale">Sale</option>
           </select>
         </div>
-        <div className="flex items-end">
-          <label className="flex items-center gap-3 cursor-pointer py-2.5">
+        <div className="flex items-end gap-6">
+          <label className="flex items-center gap-2 cursor-pointer py-2.5">
             <input
               type="checkbox"
               name="in_stock"
@@ -205,6 +208,29 @@ export default function ProductForm({ product = null, onSuccess }) {
             />
             <span className="text-sm text-gray-300">In Stock</span>
           </label>
+          <label className="flex items-center gap-2 cursor-pointer py-2.5">
+            <input
+              type="checkbox"
+              name="allow_preorder"
+              checked={formData.allow_preorder}
+              onChange={handleChange}
+              className="w-4 h-4 accent-brand-gold rounded"
+            />
+            <span className="text-sm text-gray-300">Allow Pre-Order</span>
+          </label>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+        <div>
+          <label className="block text-xs font-medium text-gray-400 uppercase tracking-wider mb-1.5">Stock Quantity</label>
+          <input
+            type="number"
+            name="stock"
+            value={formData.stock}
+            onChange={handleChange}
+            className="w-full px-3 py-2.5 bg-gray-800 border border-gray-700 text-gray-200 text-sm rounded-md focus:outline-none focus:border-brand-gold focus:ring-1 focus:ring-brand-gold/20"
+          />
         </div>
       </div>
 

@@ -10,7 +10,10 @@ import partytown from '@astrojs/partytown';
 // https://astro.build/config
 export default defineConfig({
   output: 'server',
-  adapter: vercel(),
+  adapter: vercel({ isr: true }),
+  image: {
+    domains: ['images.unsplash.com', 'hnehrjejdpnmbhsjkhot.supabase.co'],
+  },
   vite: {
     plugins: [tailwindcss()]
   },

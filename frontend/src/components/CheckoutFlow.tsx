@@ -4,8 +4,44 @@ import { cartItems, clearCart } from '../store/cartStore';
 import { supabase } from '../lib/supabase';
 import { activeCurrency, formatCurrency } from '../store/currencyStore';
 
+declare global {
+  interface Window {
+    _klOnsite: any;
+    __klaviyoProductData: any;
+  }
+}
+
+interface CartItem {
+  productId: string;
+  title: string;
+  price: string | number;
+  quantity: number;
+  imageUrl: string;
+  variant?: string;
+  isBundleItem?: boolean;
+  discountPercentage?: number;
+}
+
+interface FormData {
+  fullName: string;
+  phone: string;
+  email: string;
+  address: string;
+  city: string;
+  notes?: string;
+  postalCode?: string;
+}
+
+interface Coupon {
+  id: string;
+  code: string;
+  discount_type: 'percentage' | 'fixed';
+  discount_value: number;
+  used_count?: number;
+}
+
 // Helper to safely parse price (removes currency symbols, commas)
-const parsePrice = (price) => {
+const parsePrice = (price: string | number): number => {
   if (!price) return 0;
   const priceStr = price.toString().replace(/[^\d]/g, '');
   return parseInt(priceStr, 10) || 0;
@@ -16,13 +52,14 @@ export default function CheckoutFlow() {
   const currency = useStore(activeCurrency);
   const [isClient, setIsClient] = useState(false);
   
-  const [formData, setFormData] = useState({
+  const [formData, setFormData] = useState<FormData>({
     fullName: '',
     phone: '',
     email: '',
     address: '',
     city: 'Dhaka',
-    notes: ''
+    notes: '',
+    postalCode: ''
   });
   
   const [paymentMethod, setPaymentMethod] = useState('cod');
@@ -71,18 +108,50 @@ export default function CheckoutFlow() {
     fetchPoints();
   }, []);
 
-  const handleInputChange = (e) => {
+  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
     const { name, value } = e.target;
     setFormData(prev => ({ ...prev, [name]: value }));
   };
 
+  const handleEmailBlur = async () => {
+    if (!formData.email || !formData.email.includes('@')) return;
+    
+    try {
+      const cartItemsArray = Object.values(cart);
+      const subtotalVal = cartItemsArray.reduce((sum, item) => {
+        const rawPrice = parsePrice(item.price);
+        const itemPrice = item.discountPercentage 
+          ? rawPrice - (rawPrice * (item.discountPercentage / 100)) 
+          : rawPrice;
+        return sum + (itemPrice * item.quantity);
+      }, 0);
+
+      await supabase
+        .from('abandoned_carts')
+        .upsert({ 
+          email: formData.email, 
+          cart_data: cartItemsArray,
+          subtotal: subtotalVal
+        }, { onConflict: 'email' });
+    } catch (e) {
+      // Silently fail for cart tracking
+      console.error("Cart track error:", e);
+    }
+  };
+
   const cartArray = Object.values(cart);
-  const subtotal = cartArray.reduce((sum, item) => sum + (parsePrice(item.price) * item.quantity), 0);
+  const subtotal = cartArray.reduce((sum, item) => {
+    const rawPrice = parsePrice(item.price);
+    const itemPrice = item.discountPercentage 
+      ? rawPrice - (rawPrice * (item.discountPercentage / 100)) 
+      : rawPrice;
+    return sum + (itemPrice * item.quantity);
+  }, 0);
   
   const shippingFee = formData.city === 'Dhaka' ? 80 : 150;
   
-  const [couponCode, setCouponCode] = useState('');
-  const [appliedCoupon, setAppliedCoupon] = useState(null);
+  const [couponCode, setCouponCode] = useState<string>('');
+  const [appliedCoupon, setAppliedCoupon] = useState<Coupon | null>(null);
   const [couponMessage, setCouponMessage] = useState('');
 
   const handleApplyCoupon = async () => {
@@ -112,15 +181,15 @@ export default function CheckoutFlow() {
 
   const discountAmount = appliedCoupon 
     ? (appliedCoupon.discount_type === 'percentage' 
-        ? (subtotal * (appliedCoupon.discount_amount / 100)) 
-        : appliedCoupon.discount_amount)
+        ? (subtotal * (appliedCoupon.discount_value / 100)) 
+        : appliedCoupon.discount_value)
     : 0;
 
   const total = Math.max(0, subtotal - discountAmount) + shippingFee;
 
-  const [orderId, setOrderId] = useState(null);
+  const [orderId, setOrderId] = useState<string | null>(null);
 
-  const handleSubmit = async (e) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsSubmitting(true);
 
@@ -129,57 +198,27 @@ export default function CheckoutFlow() {
       const { data: { session } } = await supabase.auth.getSession();
       const userId = session?.user?.id || null;
 
-      const pointsEarned = Math.floor(total / 100);
+      // 1. Send all data to secure Edge Function for validation and insertion
+      const response = await supabase.functions.invoke('create-order', {
+        body: {
+          cartItems: cartArray,
+          formData,
+          couponCode: appliedCoupon ? appliedCoupon.code : couponCode,
+          userId,
+          currency
+        }
+      });
 
-      // 2. Insert into orders table
-      const orderPayload = {
-        user_id: userId,
-        full_name: formData.fullName,
-        phone: formData.phone,
-        email: formData.email,
-        address: formData.address,
-        city: formData.city,
-        payment_method: paymentMethod,
-        status: 'Pending',
-        subtotal: subtotal,
-        shipping_fee: shippingFee,
-        discount_amount: discountAmount,
-        total_amount: total,
-        points_earned: pointsEarned
-      };
+      if (response.error) throw response.error;
+      const { orderId: newOrderId } = response.data;
 
-      const { data: newOrder, error: orderError } = await supabase
-        .from('orders')
-        .insert([orderPayload])
-        .select('id')
-        .single();
-
-      if (orderError) throw orderError;
-
-      // 3. Insert order items
-      const orderItemsPayload = cartArray.map(item => ({
-        order_id: newOrder.id,
-        product_id: item.productId,
-        title: item.title,
-        price: parsePrice(item.price),
-        quantity: item.quantity,
-        image_url: item.imageUrl,
-        variant: item.variant || null
-      }));
-
-      const { error: itemsError } = await supabase
-        .from('order_items')
-        .insert(orderItemsPayload);
-
-      if (itemsError) throw itemsError;
-
-      // 4. Trigger Email Receipt (Fire and forget)
-      if (formData.email) {
+      // 2. Trigger Email Receipt (Fire and forget, since edge function handles DB but email might still be separated)
+      if (formData.email && newOrderId) {
         fetch('/api/send-receipt', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
-            orderId: newOrder.id,
+            orderId: newOrderId,
             email: formData.email,
             fullName: formData.fullName,
             subtotal: subtotal.toLocaleString(),
@@ -189,40 +228,23 @@ export default function CheckoutFlow() {
         }).catch(err => console.error("Email send failed:", err));
       }
 
-      // 5. Update Coupon Usage if applied
-      if (appliedCoupon) {
+      // 3. Mark Abandoned Cart as Recovered if applicable
+      if (formData.email) {
         supabase
-          .from('coupons')
-          .update({ used_count: (appliedCoupon.used_count || 0) + 1 })
-          .eq('id', appliedCoupon.id)
-          .then(({ error }) => {
-            if (error) console.error("Failed to update coupon count:", error);
-          });
+          .from('abandoned_carts')
+          .update({ recovered: true })
+          .eq('email', formData.email)
+          .then()
+          .catch(e => console.error("Failed to recover cart:", e));
       }
 
-      // 6. Award Loyalty Points
-      if (userId && pointsEarned > 0) {
-        const { data: profile } = await supabase
-          .from('profiles')
-          .select('loyalty_points')
-          .eq('id', userId)
-          .single();
-          
-        if (profile) {
-          await supabase
-            .from('profiles')
-            .update({ loyalty_points: (profile.loyalty_points || 0) + pointsEarned })
-            .eq('id', userId);
-        }
-      }
-
-      // 7. Success! Clear cart and show confirmation
-      setOrderId(newOrder.id);
+      // 4. Success! Clear cart and show confirmation
+      setOrderId(newOrderId);
       setOrderSuccess(true);
       clearCart();
-    } catch (error) {
+    } catch (error: any) {
       console.error("Checkout failed:", error);
-      alert("Failed to place order: " + error.message);
+      alert("Failed to place order: " + (error.message || 'Unknown error'));
     } finally {
       setIsSubmitting(false);
     }
@@ -279,8 +301,8 @@ export default function CheckoutFlow() {
           </div>
 
           <div>
-            <label className="block text-xs font-semibold tracking-widest uppercase text-gray-500 mb-2">Email Address (Optional)</label>
-            <input type="email" name="email" value={formData.email} onChange={handleInputChange} className="w-full border-b border-gray-300 py-2 focus:outline-none focus:border-brand-gold bg-transparent transition-colors" placeholder="jane@example.com" />
+            <label className="block text-xs font-semibold tracking-widest uppercase text-gray-500 mb-2">Email Address (Optional but recommended for receipts)</label>
+            <input type="email" name="email" value={formData.email} onChange={handleInputChange} onBlur={handleEmailBlur} className="w-full border-b border-gray-300 py-2 focus:outline-none focus:border-brand-gold bg-transparent transition-colors" placeholder="jane@example.com" />
           </div>
 
           <div>
@@ -361,10 +383,22 @@ export default function CheckoutFlow() {
                 <div className="flex-1 flex flex-col justify-center">
                   <h4 className="text-sm font-medium text-gray-900 line-clamp-1">{item.title}</h4>
                   {item.variant && <p className="text-[10px] text-gray-500 mt-0.5">{item.variant}</p>}
+                  {item.discountPercentage && <p className="text-[10px] text-brand-gold font-bold mt-0.5">Bundle Discount (-{item.discountPercentage}%)</p>}
                   <p className="text-xs text-gray-500 mt-1">Qty: {item.quantity}</p>
                 </div>
-                <div className="flex items-center justify-end">
-                  <span className="text-sm font-semibold text-brand-forest">{formatCurrency(parsePrice(item.price) * item.quantity, currency)}</span>
+                <div className="flex items-center justify-end text-right">
+                  <span className="text-sm font-semibold text-brand-forest">
+                    {item.discountPercentage ? (
+                      <>
+                        <span className="line-through text-xs text-gray-400 mr-2">
+                          {formatCurrency(parsePrice(item.price) * item.quantity, currency)}
+                        </span>
+                        {formatCurrency((parsePrice(item.price) - (parsePrice(item.price) * (item.discountPercentage / 100))) * item.quantity, currency)}
+                      </>
+                    ) : (
+                      formatCurrency(parsePrice(item.price) * item.quantity, currency)
+                    )}
+                  </span>
                 </div>
               </div>
             ))}

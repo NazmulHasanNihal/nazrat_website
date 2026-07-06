@@ -1,7 +1,12 @@
 import React, { useState } from 'react';
 import { supabase } from '../lib/supabase';
+import type { Provider } from '@supabase/supabase-js';
 
-export default function AuthForm({ mode = 'login' }) {
+interface AuthFormProps {
+  mode?: 'login' | 'register';
+}
+
+export default function AuthForm({ mode = 'login' }: AuthFormProps) {
   const [isLogin, setIsLogin] = useState(mode === 'login');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -12,7 +17,7 @@ export default function AuthForm({ mode = 'login' }) {
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
 
-  const handleSocialLogin = async (provider) => {
+  const handleSocialLogin = async (provider: Provider) => {
     setSocialLoading(provider);
     setError('');
     try {
@@ -23,13 +28,13 @@ export default function AuthForm({ mode = 'login' }) {
         },
       });
       if (authError) throw authError;
-    } catch (err) {
+    } catch (err: any) {
       setError(err.message || `Failed to sign in with ${provider}`);
       setSocialLoading('');
     }
   };
 
-  const handleSubmit = async (e) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
     setError('');
@@ -72,7 +77,7 @@ export default function AuthForm({ mode = 'login' }) {
         setSuccess('✨ Registration successful! Please check your email to verify your account before logging in.');
         setEmail(''); setPassword(''); setFullName(''); setPhone('');
       }
-    } catch (err) {
+    } catch (err: any) {
       setError(err.message || 'Something went wrong. Please try again.');
     } finally {
       setLoading(false);

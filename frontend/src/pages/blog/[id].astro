@@ -2,6 +2,7 @@
 import Layout from '../../layouts/Layout.astro';
 import { supabase } from '../../lib/supabase';
 import { marked } from 'marked';
+import { Image } from 'astro:assets';
 
 const { id } = Astro.params;
 
@@ -19,16 +20,31 @@ if (error || !post) {
 
 // Convert markdown to HTML safely
 const htmlContent = marked.parse(post.content);
+
+const structuredData = {
+  "@context": "https://schema.org",
+  "@type": "Article",
+  "headline": post.title,
+  "image": post.image_url ? [post.image_url.split('?')[0]] : [],
+  "datePublished": post.created_at,
+  "author": [{
+      "@type": "Person",
+      "name": post.author || "NAZRAT Editorial"
+  }]
+};
 ---
 
-<Layout title={`${post.title} | NAZRAT Editorial`}>
+<Layout title={`${post.title} | NAZRAT Editorial`} structuredData={structuredData}>
   <article class="min-h-screen bg-gray-50 pb-24">
     {/* Hero Section */}
     {post.image_url ? (
       <div class="w-full h-[60vh] relative overflow-hidden">
-        <img 
-          src={post.image_url} 
+        <Image 
+          src={post.image_url.split('?')[0] + '?q=80'} 
           alt={post.title} 
+          width={1920}
+          height={1080}
+          format="avif"
           class="w-full h-full object-cover" 
         />
         <div class="absolute inset-0 bg-black/40"></div>

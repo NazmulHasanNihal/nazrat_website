@@ -41,12 +41,15 @@ if (typeof window !== 'undefined') {
         .eq('user_id', currentUserId);
         
       if (data) {
-        const dbItems = data.map(row => ({
-          id: row.product_id,
-          title: row.products?.title || '',
-          price: row.products?.price || 0,
-          imageUrl: row.products?.image_url || ''
-        }));
+        const dbItems = data.map(row => {
+          const product = (Array.isArray(row.products) ? row.products[0] : row.products) as any;
+          return {
+            id: row.product_id,
+            title: product?.title || '',
+            price: product?.price || 0,
+            imageUrl: product?.image_url || ''
+          };
+        });
         
         // Merge local and DB (prefer DB)
         const local = wishlistItems.get();

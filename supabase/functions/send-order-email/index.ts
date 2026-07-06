@@ -30,8 +30,16 @@ serve(async (req) => {
             ` : ''}
           `;
         } else if (newRecord.status === 'Delivered') {
-          subject = `Your Order has been Delivered! 🎁`;
-          html = `<h2>Enjoy your luxury pieces, ${newRecord.full_name}!</h2><p>Your order has been delivered.</p>`;
+          subject = `How was your NAZRAT experience? 🎁`;
+          html = `
+            <div style="font-family: sans-serif; padding: 20px;">
+              <h2>Hi ${newRecord.full_name},</h2>
+              <p>Your order #${newRecord.id.split('-')[0]} was recently delivered!</p>
+              <p>We hope you love your new pieces. If you could take a moment to leave a review on our website, we would greatly appreciate it.</p>
+              <p><strong>Leave a photo review and get 10% off your next purchase!</strong></p>
+              <a href="https://yourwebsite.com/products" style="display:inline-block; padding:10px 20px; background:#000; color:#fff; text-decoration:none; margin-top: 10px;">Review Now</a>
+            </div>
+          `;
         }
 
         // Send email via Resend
@@ -43,7 +51,7 @@ serve(async (req) => {
               Authorization: `Bearer ${RESEND_API_KEY}`,
             },
             body: JSON.stringify({
-              from: "NAZRAT <updates@your-domain.com>", // Update this when configuring Resend
+              from: "NAZRAT <onboarding@resend.dev>", 
               to: [newRecord.email],
               subject: subject,
               html: html,

@@ -101,12 +101,14 @@ if (!user) {
   import { supabase } from '../../lib/supabase';
   
   document.getElementById('reset-password-btn')?.addEventListener('click', async () => {
-    const btn = document.getElementById('reset-password-btn');
+    const btn = document.getElementById('reset-password-btn') as HTMLButtonElement | null;
     const successEl = document.getElementById('reset-success');
     const errorEl = document.getElementById('reset-error');
     
-    btn.disabled = true;
-    btn.textContent = 'Sending...';
+    if (btn) {
+      btn.disabled = true;
+      btn.textContent = 'Sending...';
+    }
     successEl?.classList.add('hidden');
     errorEl?.classList.add('hidden');
 
@@ -118,12 +120,16 @@ if (!user) {
     });
 
     if (error) {
-      errorEl.textContent = error.message;
-      errorEl?.classList.remove('hidden');
+      if (errorEl) {
+        errorEl.textContent = error.message;
+        errorEl.classList.remove('hidden');
+      }
     } else {
       successEl?.classList.remove('hidden');
     }
-    btn.disabled = false;
-    btn.textContent = 'Send Password Reset Email';
+    if (btn) {
+      btn.disabled = false;
+      btn.textContent = 'Send Password Reset Email';
+    }
   });
 </script>

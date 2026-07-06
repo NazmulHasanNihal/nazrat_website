@@ -17,8 +17,35 @@ const ratelimit = redis ? new Ratelimit({
   analytics: true,
 }) : null;
 
-export async function onRequest(context, next) {
+export const onRequest = async (context: any, next: any) => {
   const requestUrl = new URL(context.request.url);
+  const isApiV1 = requestUrl.pathname.startsWith('/api/v1/');
+
+  // CSRF Protection
+  let csrfToken = context.cookies.get('csrf_token')?.value;
+  if (!csrfToken) {
+    csrfToken = crypto.randomUUID();
+    context.cookies.set('csrf_token', csrfToken, {
+      path: '/',
+      httpOnly: true,
+      secure: import.meta.env.PROD,
+      sameSite: 'lax',
+    });
+  }
+  context.locals.csrfToken = csrfToken;
+
+  if (['POST', 'PUT', 'PATCH', 'DELETE'].includes(context.request.method)) {
+    if (!isApiV1) {
+      const headerToken = context.request.headers.get('x-csrf-token');
+      if (!headerToken || headerToken !== csrfToken) {
+        return new Response(JSON.stringify({ error: "Invalid CSRF Token" }), {
+          status: 403,
+          headers: { "Content-Type": "application/json" }
+        });
+      }
+    }
+  }
+
   
   // Apply rate limiting to sensitive routes (e.g., auth, checkout)
   if (ratelimit && (requestUrl.pathname.startsWith('/api/auth') || requestUrl.pathname.includes('/checkout'))) {

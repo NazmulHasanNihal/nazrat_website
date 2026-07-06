@@ -1,5 +1,6 @@
 ---
 import { getOptimizedImage } from '../lib/supabase';
+import { Image } from 'astro:assets';
 
 interface Props {
   id: string;
@@ -20,9 +21,12 @@ const productUrl = `/products/${id}`;
     </div>
   )}
   <div class="aspect-[3/4] overflow-hidden bg-gray-100 relative">
-    <img 
-      src={getOptimizedImage(imageUrl, 600)} 
+    <Image 
+      src={imageUrl.split('?')[0] + '?q=80'} 
       alt={title}
+      width={600}
+      height={800}
+      format="avif"
       class="object-cover w-full h-full transform group-hover:scale-105 transition-transform duration-700 ease-in-out"
       loading="lazy"
     />

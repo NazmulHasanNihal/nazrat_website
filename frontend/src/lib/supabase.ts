@@ -2,6 +2,7 @@ import { createClient } from '@supabase/supabase-js';
 
 const supabaseUrl = import.meta.env.PUBLIC_SUPABASE_URL;
 const supabaseAnonKey = import.meta.env.PUBLIC_SUPABASE_ANON_KEY;
+const cloudinaryCloudName = import.meta.env.PUBLIC_CLOUDINARY_CLOUD_NAME;
 
 // Check if credentials are missing or are just the placeholder text
 const isInvalidUrl = !supabaseUrl || supabaseUrl === 'YOUR_SUPABASE_PROJECT_URL' || !supabaseUrl.startsWith('http');
@@ -89,20 +90,32 @@ export function getOptimizedImageUrl(bucket: string, path: string, width: number
 
 /**
  * Helper to get a sized and format-optimized image URL.
- * Works for both Unsplash mock images and Supabase storage URLs.
+ * Routes through Cloudinary if configured, otherwise falls back to Supabase/Unsplash params.
  */
 export function getOptimizedImage(url: string | null | undefined, width = 600) {
   if (!url) {
-    return 'https://images.unsplash.com/photo-1441984904996-e0b6ba687e04?q=80&w=600&auto=format&fit=crop';
+    url = 'https://images.unsplash.com/photo-1441984904996-e0b6ba687e04?q=80&w=600&auto=format&fit=crop';
   }
+
+  // If Cloudinary is configured, use its powerful fetch API for ALL images
+  if (cloudinaryCloudName && cloudinaryCloudName !== 'YOUR_CLOUDINARY_CLOUD_NAME_HERE') {
+    // f_auto: auto format (avif/webp), q_auto: auto quality, w_: width, c_fill: cover
+    const cloudinaryBase = `https://res.cloudinary.com/${cloudinaryCloudName}/image/fetch/f_auto,q_auto,w_${width},c_fill/`;
+    return `${cloudinaryBase}${url}`;
+  }
+
+  // --- Fallbacks if Cloudinary is not configured ---
 
   // Unsplash Optimization
   if (url.includes('images.unsplash.com')) {
     const baseUrl = url.split('?')[0];
-    return `${baseUrl}?q=80&w=${width}&auto=format&fit=crop`;
+    // Re-attach sig if it exists so caching works
+    const sigMatch = url.match(/sig=\d+/);
+    const sigStr = sigMatch ? `&${sigMatch[0]}` : '';
+    return `${baseUrl}?q=80&w=${width}&auto=format&fit=crop${sigStr}`;
   }
 
-  // Supabase Storage Image Transformation (rewrites /object/public/ to /render/image/public/)
+  // Supabase Storage Image Transformation
   if (url.includes('/storage/v1/object/public/')) {
     return url.replace('/storage/v1/object/public/', '/storage/v1/render/image/public/') + 
       `?width=${width}&resize=cover&quality=80&format=avif`;
