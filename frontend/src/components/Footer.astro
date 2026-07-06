@@ -1,19 +1,28 @@
 ---
 import { supabase } from '../lib/supabase';
 
-// Fetch social links from store_settings
 const { data: settings } = await supabase
   .from('store_settings')
   .select('social_links')
   .eq('id', 1)
   .maybeSingle();
 
-const socialLinks = settings?.social_links || {
-  facebook: '',
-  instagram: '',
-  threads: '',
-  tiktok: '',
-  email: ''
+const defaultSocials = {
+  facebook: 'https://www.facebook.com/nazratshop',
+  instagram: 'https://www.instagram.com/nazratshop',
+  threads: 'https://www.threads.com/@nazratshop',
+  tiktok: 'https://www.tiktok.com/@nazratshop',
+  email: 'nazratshop@gmail.com'
+};
+
+const dbSocials = settings?.social_links || {};
+
+const socialLinks = {
+  facebook: dbSocials.facebook || defaultSocials.facebook,
+  instagram: dbSocials.instagram || defaultSocials.instagram,
+  threads: dbSocials.threads || defaultSocials.threads,
+  tiktok: dbSocials.tiktok || defaultSocials.tiktok,
+  email: dbSocials.email || defaultSocials.email
 };
 ---
 

@@ -5,7 +5,7 @@ import ProfileForm from './ProfileForm';
 // 5-Tier Gamification Logic
 const TIERS = [
   {
-    name: 'Stylist',
+    name: 'Member',
     min: 0,
     max: 500,
     icon: (props) => (
@@ -22,7 +22,7 @@ const TIERS = [
     perks: ['1x Points Earning']
   },
   {
-    name: 'Trendsetter',
+    name: 'Silver',
     min: 501,
     max: 1000,
     icon: (props) => (
@@ -32,15 +32,15 @@ const TIERS = [
         <path d="m19 17 1 2.5 2.5.5-2.5 1-1 2.5-1-2.5-2.5-1 2.5-1z"/>
       </svg>
     ),
-    bgGradient: 'from-[#8C5A3C] to-[#5A3825]',
-    textColor: 'text-amber-100',
-    borderColor: 'border-amber-500/30',
-    glowColor: 'group-hover:shadow-[0_0_15px_rgba(140,90,60,0.3)]',
+    bgGradient: 'from-gray-300 to-gray-500',
+    textColor: 'text-gray-100',
+    borderColor: 'border-gray-400/50',
+    glowColor: 'group-hover:shadow-[0_0_15px_rgba(156,163,175,0.4)]',
     hoverAnimation: 'group-hover:scale-110 group-hover:rotate-6',
     perks: ['1.2x Points Earning']
   },
   {
-    name: 'Style Icon',
+    name: 'Gold',
     min: 1001,
     max: 2000,
     icon: (props) => (
@@ -49,15 +49,15 @@ const TIERS = [
         <path d="M5 16h14a2 2 0 0 1 2 2v2a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-2a2 2 0 0 1 2-2z"/>
       </svg>
     ),
-    bgGradient: 'from-gray-600 to-gray-800',
-    textColor: 'text-slate-100',
-    borderColor: 'border-slate-400/30',
-    glowColor: 'group-hover:shadow-[0_0_15px_rgba(112,128,144,0.3)]',
+    bgGradient: 'from-[#D4AF37] to-[#AA8C2C]',
+    textColor: 'text-yellow-50',
+    borderColor: 'border-yellow-300/50',
+    glowColor: 'group-hover:shadow-[0_0_15px_rgba(212,175,55,0.4)]',
     hoverAnimation: 'group-hover:-translate-y-1.5 group-hover:scale-105',
     perks: ['1.5x Points Earning', 'Early Access']
   },
   {
-    name: 'Ambassador',
+    name: 'Platinum',
     min: 2001,
     max: 4000,
     icon: (props) => (
@@ -66,15 +66,15 @@ const TIERS = [
         <path d="M15.477 12.89 17 22l-5-3-5 3 1.523-9.11"/>
       </svg>
     ),
-    bgGradient: 'from-[#C29B4A] to-[#8C6B30]',
-    textColor: 'text-yellow-100',
-    borderColor: 'border-brand-gold/30',
-    glowColor: 'group-hover:shadow-[0_0_15px_rgba(194,155,74,0.4)]',
+    bgGradient: 'from-slate-700 to-slate-900',
+    textColor: 'text-slate-200',
+    borderColor: 'border-slate-500/50',
+    glowColor: 'group-hover:shadow-[0_0_15px_rgba(100,116,139,0.5)]',
     hoverAnimation: 'group-hover:-rotate-6 group-hover:scale-105',
-    perks: ['2x Points Earning', 'Early Access', 'Free Shipping']
+    perks: ['2x Points Earning', 'Early Access']
   },
   {
-    name: 'Luxe',
+    name: 'Diamond',
     min: 4001,
     max: Infinity,
     icon: (props) => (
@@ -84,12 +84,12 @@ const TIERS = [
         <path d="M2 9h20"/>
       </svg>
     ),
-    bgGradient: 'from-gray-950 to-gray-800',
-    textColor: 'text-brand-gold',
-    borderColor: 'border-brand-gold/50',
-    glowColor: 'group-hover:shadow-[0_0_20px_rgba(194,155,74,0.5)]',
+    bgGradient: 'from-gray-950 via-gray-900 to-black',
+    textColor: 'text-cyan-200',
+    borderColor: 'border-cyan-500/50',
+    glowColor: 'group-hover:shadow-[0_0_20px_rgba(34,211,238,0.4)]',
     hoverAnimation: 'group-hover:rotate-[360deg] group-hover:scale-110 duration-700',
-    perks: ['3x Points Earning', 'Early Access', 'Free Shipping', 'Dedicated VIP Support']
+    perks: ['3x Points Earning', 'Early Access', 'Dedicated VIP Support']
   }
 ];
 
@@ -98,7 +98,7 @@ export default function UserDashboard({ initialUser, initialProfile }) {
   const [userData, setUserData] = useState({
     name: initialProfile?.full_name || 'User',
     email: initialUser?.email || '',
-    points: initialProfile?.points || 0,
+    points: initialProfile?.loyalty_points || 0,
     orders: [],
     addresses: []
   });
@@ -148,7 +148,7 @@ export default function UserDashboard({ initialUser, initialProfile }) {
           setUserData({
             name: activeProfile?.full_name || 'User',
             email: activeUser.email,
-            points: activeProfile?.points || 0,
+            points: activeProfile?.loyalty_points || 0,
             orders: realOrders,
             addresses: []
           });

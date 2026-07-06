@@ -11,11 +11,11 @@ export default function StoreControls() {
     show_whats_new: true,
     hero_sliders: [],
     social_links: {
-      facebook: '',
-      instagram: '',
-      threads: '',
-      tiktok: '',
-      email: ''
+      facebook: 'https://www.facebook.com/nazratshop',
+      instagram: 'https://www.instagram.com/nazratshop',
+      threads: 'https://www.threads.com/@nazratshop',
+      tiktok: 'https://www.tiktok.com/@nazratshop',
+      email: 'nazratshop@gmail.com'
     }
   });
 
@@ -71,11 +71,11 @@ export default function StoreControls() {
         setSettings({
           ...data,
           social_links: data.social_links || {
-            facebook: '',
-            instagram: '',
-            threads: '',
-            tiktok: '',
-            email: ''
+            facebook: 'https://www.facebook.com/nazratshop',
+            instagram: 'https://www.instagram.com/nazratshop',
+            threads: 'https://www.threads.com/@nazratshop',
+            tiktok: 'https://www.tiktok.com/@nazratshop',
+            email: 'nazratshop@gmail.com'
           }
         });
       }

@@ -6,6 +6,8 @@ import ProductAccordions from '../../components/ProductAccordions.jsx';
 import ProductForm from '../../components/ProductForm.jsx';
 import ProductCardInteractive from '../../components/ProductCardInteractive.jsx';
 import ProductReviews from '../../components/ProductReviews.jsx';
+import PriceDisplay from '../../components/PriceDisplay.jsx';
+import ImageMagnifier from '../../components/ImageMagnifier.jsx';
 import { supabase } from '../../lib/supabase';
 import { products as staticProducts } from '../../store/productData';
 
@@ -42,21 +44,41 @@ if (!productData) {
   return Astro.redirect('/404');
 }
 
-// Fetch related products (same category, excluding current)
-const { data: relatedDb } = await supabase
-  .from('products')
-  .select('*')
-  .eq('category', productData.category)
-  .neq('id', productData.id)
-  .limit(4);
+// Fetch related products
+let relatedProducts = [];
 
-const relatedProducts = (relatedDb || []).map(p => ({
-  id: p.id,
-  title: p.title,
-  price: `৳ ${parseInt(p.price).toLocaleString()}`,
-  imageUrl: p.image_url,
-  tag: p.category
-}));
+if (productData.related_product_ids && productData.related_product_ids.length > 0) {
+  // Explicitly defined related products (e.g. from ERP)
+  const { data: explicitRelated } = await supabase
+    .from('products')
+    .select('*')
+    .in('id', productData.related_product_ids)
+    .limit(4);
+    
+  relatedProducts = (explicitRelated || []).map(p => ({
+    id: p.id,
+    title: p.title,
+    price: `৳ ${parseInt(p.price).toLocaleString()}`,
+    imageUrl: p.image_url,
+    tag: p.category
+  }));
+} else {
+  // Fallback: same category, excluding current
+  const { data: relatedDb } = await supabase
+    .from('products')
+    .select('*')
+    .eq('category', productData.category)
+    .neq('id', productData.id)
+    .limit(4);
+
+  relatedProducts = (relatedDb || []).map(p => ({
+    id: p.id,
+    title: p.title,
+    price: `৳ ${parseInt(p.price).toLocaleString()}`,
+    imageUrl: p.image_url,
+    tag: p.category
+  }));
+}
 
 // If related products are less than 4, fill with static products of same category
 if (relatedProducts.length < 4) {
@@ -99,7 +121,25 @@ const displayImages = product.images && product.images.length > 0
       "https://images.unsplash.com/photo-1589810635657-232948472d98?q=80&w=1200&auto=format&fit=crop"
     ];
 
-const schemaJson = JSON.stringify({
+// Fetch reviews for rating calculation
+const { data: reviews } = await supabase
+  .from('reviews')
+  .select('rating')
+  .eq('product_id', product.id)
+  .eq('status', 'approved');
+
+let reviewCount = 0;
+let averageRating = 0;
+
+if (reviews && reviews.length > 0) {
+  reviewCount = reviews.length;
+  const sum = reviews.reduce((acc, r) => acc + r.rating, 0);
+  averageRating = (sum / reviewCount).toFixed(1);
+}
+
+const priceAmount = parseFloat(product.price.toString().replace(/[^0-9.]/g, '')) || 0;
+
+const schemaObj = {
   "@context": "https://schema.org",
   "@type": "Product",
   "name": product.title,
@@ -108,13 +148,23 @@ const schemaJson = JSON.stringify({
   "sku": product.sku || 'N/A',
   "offers": {
     "@type": "Offer",
-    "url": Astro.url.href,
+    "url": Astro.url ? Astro.url.href : '',
     "priceCurrency": "BDT",
-    "price": parseFloat(product.price.toString().replace(/[^0-9.]/g, '')) || 0,
+    "price": priceAmount,
     "availability": "https://schema.org/InStock",
     "itemCondition": "https://schema.org/NewCondition"
   }
-});
+};
+
+if (reviewCount > 0) {
+  schemaObj.aggregateRating = {
+    "@type": "AggregateRating",
+    "ratingValue": averageRating,
+    "reviewCount": reviewCount
+  };
+}
+
+const schemaJson = JSON.stringify(schemaObj);
 const pageTitle = `${product.title} - NAZRAT`;
 // Strip html tags from description if any, and truncate
 const cleanDescription = product.description.replace(/<[^>]*>?/gm, '').substring(0, 160) + '...';
@@ -124,6 +174,9 @@ const cleanDescription = product.description.replace(/<[^>]*>?/gm, '').substring
   title={pageTitle} 
   description={cleanDescription}
   ogImage={product.imageUrl}
+  ogType="product"
+  priceAmount={priceAmount}
+  priceCurrency="BDT"
 >
   <!-- JSON-LD Structured Data for Google Shopping/Rich Snippets -->
   <script is:inline type="application/ld+json" set:html={schemaJson} />
@@ -143,28 +196,24 @@ const cleanDescription = product.description.replace(/<[^>]*>?/gm, '').substring
       <div class="hidden lg:flex w-full lg:w-[55%] flex-col gap-4">
         {/* Main Product Image */}
         <div class="w-full aspect-[3/4] md:aspect-[4/5] bg-gray-50 overflow-hidden relative group">
-          <img 
+          <ImageMagnifier 
+            client:visible 
             src={displayImages[0]} 
             alt={product.title} 
-            width="1200"
-            height="1600"
-            class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-1000 ease-out" 
-            fetchpriority="high"
-            loading="eager"
+            width={1200} 
+            height={1600} 
           />
         </div>
         
         {/* Mock Texture/Detail Image 1 */}
         {displayImages[1] && (
           <div class="w-full aspect-[3/4] md:aspect-[4/5] bg-gray-50 overflow-hidden relative group">
-            <img 
+            <ImageMagnifier 
+              client:visible 
               src={displayImages[1]} 
-              alt={`${product.title} Texture`}
-              width="1200"
-              height="1600"
-              class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-1000 ease-out" 
-              loading="lazy"
-              decoding="async"
+              alt={`${product.title} Texture`} 
+              width={1200} 
+              height={1600} 
             />
           </div>
         )}
@@ -243,7 +292,7 @@ const cleanDescription = product.description.replace(/<[^>]*>?/gm, '').substring
       <div class="w-full lg:w-[45%]">
         <div class="sticky top-28">
           <h1 class="text-3xl md:text-4xl lg:text-5xl font-serif text-gray-900 mb-4 leading-tight">{product.title}</h1>
-          <p class="text-xl md:text-2xl font-medium text-brand-forest mb-8">৳ {parseInt(product.price).toLocaleString()}</p>
+          <PriceDisplay client:load amount={product.price} className="text-xl md:text-2xl font-medium text-brand-forest mb-8 block" />
           
           <div class="prose prose-sm text-gray-600 leading-relaxed mb-10 font-light">
             <p>{product.description}</p>
@@ -277,20 +326,20 @@ const cleanDescription = product.description.replace(/<[^>]*>?/gm, '').substring
         </div>
         <div class="grid grid-cols-2 md:grid-cols-4 gap-4 md:gap-6">
           {relatedProducts.map(p => (
-            <ProductCardInteractive client:load {...p} />
+            <ProductCardInteractive client:visible {...p} />
           ))}
         </div>
       </div>
     )}
 
     <!-- Customer Reviews Section -->
-    <ProductReviews client:load productId={product.id} />
+    <ProductReviews client:visible productId={product.id} />
   </div>
 
   <RecentlyViewed client:visible />
   
   {/* The StickyCart shows on mobile when scrolling past the main buttons */}
-  <StickyCart client:load product={product} />
+  <StickyCart client:idle product={product} />
 
   <!-- Klaviyo Viewed Product Tracking via Partytown -->
   <script is:inline define:vars={{

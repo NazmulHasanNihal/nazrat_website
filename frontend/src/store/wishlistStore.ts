@@ -1,4 +1,5 @@
 import { atom } from 'nanostores';
+import { supabase } from '../lib/supabase';
 
 export type WishlistProduct = {
   id: string;
@@ -8,7 +9,6 @@ export type WishlistProduct = {
   material?: string;
 };
 
-// Initialize from localStorage
 function getInitialWishlist(): WishlistProduct[] {
   if (typeof window === 'undefined') return [];
   try {
@@ -21,14 +21,52 @@ function getInitialWishlist(): WishlistProduct[] {
 
 export const wishlistItems = atom<WishlistProduct[]>(getInitialWishlist());
 
-// Persist to localStorage on change
+let currentUserId: string | null = null;
+
 if (typeof window !== 'undefined') {
+  // Persist to local storage
   wishlistItems.listen((items) => {
     localStorage.setItem('nazrat-wishlist', JSON.stringify(items));
   });
+
+  // Setup Supabase Auth Listener
+  supabase.auth.onAuthStateChange(async (event, session) => {
+    currentUserId = session?.user?.id || null;
+    
+    if (currentUserId && event === 'SIGNED_IN') {
+      // Sync DB to Local
+      const { data } = await supabase
+        .from('wishlists')
+        .select('product_id, products(title, price, image_url)')
+        .eq('user_id', currentUserId);
+        
+      if (data) {
+        const dbItems = data.map(row => ({
+          id: row.product_id,
+          title: row.products?.title || '',
+          price: row.products?.price || 0,
+          imageUrl: row.products?.image_url || ''
+        }));
+        
+        // Merge local and DB (prefer DB)
+        const local = wishlistItems.get();
+        const merged = [...dbItems];
+        local.forEach(localItem => {
+          if (!merged.some(m => m.id === localItem.id)) {
+            merged.push(localItem);
+            // Push local to DB
+            supabase.from('wishlists').insert({ user_id: currentUserId, product_id: localItem.id }).then();
+          }
+        });
+        wishlistItems.set(merged);
+      }
+    } else if (event === 'SIGNED_OUT') {
+      wishlistItems.set([]);
+      localStorage.removeItem('nazrat-wishlist');
+    }
+  });
 }
 
-// Legacy: expose just the IDs for backward compat with ProductCardInteractive
 export function getWishlistIds(): string[] {
   return wishlistItems.get().map(item => item.id);
 }
@@ -37,26 +75,35 @@ export function isInWishlist(id: string): boolean {
   return wishlistItems.get().some(item => item.id === id);
 }
 
-export function toggleWishlistItem(product: WishlistProduct | string) {
+export async function toggleWishlistItem(product: WishlistProduct | string) {
   const current = wishlistItems.get();
-  
-  // Support both full product object and just ID (backward compat)
   const id = typeof product === 'string' ? product : product.id;
-  
-  if (current.some(item => item.id === id)) {
+  const isWishlisted = current.some(item => item.id === id);
+
+  if (isWishlisted) {
     wishlistItems.set(current.filter(i => i.id !== id));
-  } else if (typeof product === 'object') {
-    wishlistItems.set([...current, product]);
+    if (currentUserId) {
+      await supabase.from('wishlists').delete().match({ user_id: currentUserId, product_id: id });
+    }
   } else {
-    // If only ID is provided, add with minimal info
-    wishlistItems.set([...current, { id, title: '', price: 0, imageUrl: '' }]);
+    const newItem = typeof product === 'object' ? product : { id, title: '', price: 0, imageUrl: '' };
+    wishlistItems.set([...current, newItem]);
+    if (currentUserId) {
+      await supabase.from('wishlists').insert({ user_id: currentUserId, product_id: id });
+    }
   }
 }
 
-export function removeWishlistItem(id: string) {
+export async function removeWishlistItem(id: string) {
   wishlistItems.set(wishlistItems.get().filter(i => i.id !== id));
+  if (currentUserId) {
+    await supabase.from('wishlists').delete().match({ user_id: currentUserId, product_id: id });
+  }
 }
 
-export function clearWishlist() {
+export async function clearWishlist() {
   wishlistItems.set([]);
+  if (currentUserId) {
+    await supabase.from('wishlists').delete().eq('user_id', currentUserId);
+  }
 }

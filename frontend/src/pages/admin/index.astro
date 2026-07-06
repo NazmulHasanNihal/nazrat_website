@@ -13,7 +13,9 @@ const [
   orderCountResult,
   recentOrdersResult,
   pendingOrdersResult,
-  allOrdersResult
+  allOrdersResult,
+  customerCountResult,
+  pendingReviewsResult
 ] = await Promise.all([
   supabase.from('products').select('*', { count: 'exact', head: true }),
   supabase.from('orders').select('*', { count: 'exact', head: true }),
@@ -24,14 +26,18 @@ const [
   supabase.from('orders')
     .select('*', { count: 'exact', head: true })
     .in('status', ['pending', 'processing']),
-  supabase.from('orders').select('total_amount').eq('status', 'Delivered')
+  supabase.from('orders').select('total_amount').eq('status', 'Delivered'),
+  supabase.from('profiles').select('*', { count: 'exact', head: true }),
+  supabase.from('reviews').select('*', { count: 'exact', head: true }).eq('status', 'pending')
 ]);
 
 const productCount = productCountResult.count;
 const orderCount = orderCountResult.count;
 const recentOrders = recentOrdersResult.data;
-const pendingOrders = pendingOrdersResult.data;
+const pendingOrders = pendingOrdersResult.count;
 const allOrders = allOrdersResult.data;
+const customerCount = customerCountResult.count;
+const pendingReviews = pendingReviewsResult.count;
 
 // Calculate total revenue
 const totalRevenue = allOrders?.reduce((sum, o) => sum + Number(o.total_amount), 0) || 0;
@@ -47,8 +53,10 @@ const statusColors = {
 const stats = [
   { label: 'Total Products', value: productCount || 0, icon: 'M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4', color: 'from-brand-forest to-emerald-700' },
   { label: 'Total Orders', value: orderCount || 0, icon: 'M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2', color: 'from-blue-600 to-blue-800' },
-  { label: 'Pending Orders', value: pendingOrders?.length || 0, icon: 'M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z', color: 'from-yellow-600 to-orange-700' },
+  { label: 'Pending Orders', value: pendingOrders || 0, icon: 'M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z', color: 'from-yellow-600 to-orange-700' },
   { label: 'Revenue', value: `৳ ${totalRevenue.toLocaleString()}`, icon: 'M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z', color: 'from-brand-gold to-amber-700' },
+  { label: 'Customers', value: customerCount || 0, icon: 'M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z', color: 'from-indigo-600 to-purple-700' },
+  { label: 'Pending Reviews', value: pendingReviews || 0, icon: 'M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z', color: 'from-pink-600 to-rose-700' },
 ];
 ---
 
@@ -123,7 +131,7 @@ const stats = [
   </div>
 
   <!-- Quick Actions -->
-  <div class="mt-8 grid grid-cols-1 sm:grid-cols-2 gap-5">
+  <div class="mt-8 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
     <a href="/admin/products" class="bg-gray-900 border border-gray-800 rounded-lg p-6 hover:border-brand-gold/30 transition-all group">
       <div class="flex items-center gap-4">
         <div class="w-12 h-12 bg-brand-forest/20 rounded-lg flex items-center justify-center group-hover:bg-brand-forest/30 transition-colors">
@@ -147,6 +155,24 @@ const stats = [
         <div>
           <p class="text-sm font-medium text-gray-200">Manage Orders</p>
           <p class="text-xs text-gray-500 mt-0.5">Track and update order statuses</p>
+        </div>
+      </div>
+    </a>
+    <a href="/admin/reviews" class="bg-gray-900 border border-gray-800 rounded-lg p-6 hover:border-brand-gold/30 transition-all group relative">
+      {pendingReviews > 0 && (
+        <span class="absolute top-2 right-2 bg-red-500 text-white text-[10px] font-bold px-2 py-0.5 rounded-full">
+          {pendingReviews} New
+        </span>
+      )}
+      <div class="flex items-center gap-4">
+        <div class="w-12 h-12 bg-pink-500/10 rounded-lg flex items-center justify-center group-hover:bg-pink-500/20 transition-colors">
+          <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 text-pink-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z" />
+          </svg>
+        </div>
+        <div>
+          <p class="text-sm font-medium text-gray-200">Moderate Reviews</p>
+          <p class="text-xs text-gray-500 mt-0.5">Approve or reject customer reviews</p>
         </div>
       </div>
     </a>

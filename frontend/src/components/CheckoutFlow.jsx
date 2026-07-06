@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useStore } from '@nanostores/react';
 import { cartItems, clearCart } from '../store/cartStore';
 import { supabase } from '../lib/supabase';
+import { activeCurrency, formatCurrency } from '../store/currencyStore';
 
 // Helper to safely parse price (removes currency symbols, commas)
 const parsePrice = (price) => {
@@ -12,6 +13,7 @@ const parsePrice = (price) => {
 
 export default function CheckoutFlow() {
   const cart = useStore(cartItems);
+  const currency = useStore(activeCurrency);
   const [isClient, setIsClient] = useState(false);
   
   const [formData, setFormData] = useState({
@@ -26,9 +28,47 @@ export default function CheckoutFlow() {
   const [paymentMethod, setPaymentMethod] = useState('cod');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [orderSuccess, setOrderSuccess] = useState(false);
+  const [userPoints, setUserPoints] = useState(0);
 
   useEffect(() => {
     setIsClient(true);
+    
+    // Trigger Klaviyo Checkout Started Event
+    if (typeof window !== 'undefined' && window._klOnsite && Object.keys(cart).length > 0) {
+      const cartItemsArray = Object.values(cart);
+      const cartValue = cartItemsArray.reduce((sum, item) => sum + (parsePrice(item.price) * item.quantity), 0);
+      
+      window._klOnsite.push(['track', 'Checkout Started', {
+        '$value': cartValue,
+        'ItemNames': cartItemsArray.map(item => item.title),
+        'Items': cartItemsArray.map(item => ({
+          'ProductID': item.productId,
+          'SKU': item.productId,
+          'ProductName': item.title,
+          'Quantity': item.quantity,
+          'ItemPrice': parsePrice(item.price),
+          'RowTotal': parsePrice(item.price) * item.quantity,
+          'ProductURL': window.location.origin + `/products/${item.productId}`,
+          'ImageURL': item.imageUrl
+        }))
+      }]);
+    }
+    
+    // Fetch user points for VIP Free Shipping
+    const fetchPoints = async () => {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (session?.user?.id) {
+        const { data: profile } = await supabase
+          .from('profiles')
+          .select('loyalty_points')
+          .eq('id', session.user.id)
+          .single();
+        if (profile) {
+          setUserPoints(profile.loyalty_points || 0);
+        }
+      }
+    };
+    fetchPoints();
   }, []);
 
   const handleInputChange = (e) => {
@@ -38,6 +78,7 @@ export default function CheckoutFlow() {
 
   const cartArray = Object.values(cart);
   const subtotal = cartArray.reduce((sum, item) => sum + (parsePrice(item.price) * item.quantity), 0);
+  
   const shippingFee = formData.city === 'Dhaka' ? 80 : 150;
   
   const [couponCode, setCouponCode] = useState('');
@@ -88,6 +129,8 @@ export default function CheckoutFlow() {
       const { data: { session } } = await supabase.auth.getSession();
       const userId = session?.user?.id || null;
 
+      const pointsEarned = Math.floor(total / 100);
+
       // 2. Insert into orders table
       const orderPayload = {
         user_id: userId,
@@ -101,7 +144,8 @@ export default function CheckoutFlow() {
         subtotal: subtotal,
         shipping_fee: shippingFee,
         discount_amount: discountAmount,
-        total_amount: total
+        total_amount: total,
+        points_earned: pointsEarned
       };
 
       const { data: newOrder, error: orderError } = await supabase
@@ -145,7 +189,34 @@ export default function CheckoutFlow() {
         }).catch(err => console.error("Email send failed:", err));
       }
 
-      // 5. Success! Clear cart and show confirmation
+      // 5. Update Coupon Usage if applied
+      if (appliedCoupon) {
+        supabase
+          .from('coupons')
+          .update({ used_count: (appliedCoupon.used_count || 0) + 1 })
+          .eq('id', appliedCoupon.id)
+          .then(({ error }) => {
+            if (error) console.error("Failed to update coupon count:", error);
+          });
+      }
+
+      // 6. Award Loyalty Points
+      if (userId && pointsEarned > 0) {
+        const { data: profile } = await supabase
+          .from('profiles')
+          .select('loyalty_points')
+          .eq('id', userId)
+          .single();
+          
+        if (profile) {
+          await supabase
+            .from('profiles')
+            .update({ loyalty_points: (profile.loyalty_points || 0) + pointsEarned })
+            .eq('id', userId);
+        }
+      }
+
+      // 7. Success! Clear cart and show confirmation
       setOrderId(newOrder.id);
       setOrderSuccess(true);
       clearCart();
@@ -270,7 +341,7 @@ export default function CheckoutFlow() {
                 Processing...
               </>
             ) : (
-              `Complete Order • ৳${total.toLocaleString()}`
+              `Complete Order • ${formatCurrency(total, currency)}`
             )}
           </button>
         </form>
@@ -293,7 +364,7 @@ export default function CheckoutFlow() {
                   <p className="text-xs text-gray-500 mt-1">Qty: {item.quantity}</p>
                 </div>
                 <div className="flex items-center justify-end">
-                  <span className="text-sm font-semibold text-brand-forest">৳ {(parsePrice(item.price) * item.quantity).toLocaleString()}</span>
+                  <span className="text-sm font-semibold text-brand-forest">{formatCurrency(parsePrice(item.price) * item.quantity, currency)}</span>
                 </div>
               </div>
             ))}
@@ -302,17 +373,17 @@ export default function CheckoutFlow() {
           <div className="border-t border-gray-200 pt-4 space-y-3 text-sm">
             <div className="flex justify-between text-gray-600">
               <span>Subtotal</span>
-              <span>৳ {subtotal.toLocaleString()}</span>
+              <span>{formatCurrency(subtotal, currency)}</span>
             </div>
             {appliedCoupon && (
               <div className="flex justify-between text-brand-forest font-medium">
                 <span>Discount ({appliedCoupon.code})</span>
-                <span>- ৳ {discountAmount.toLocaleString()}</span>
+                <span>- {formatCurrency(discountAmount, currency)}</span>
               </div>
             )}
             <div className="flex justify-between text-gray-600">
               <span>Shipping ({formData.city})</span>
-              <span>৳ {shippingFee}</span>
+              <span>{formatCurrency(shippingFee, currency)}</span>
             </div>
           </div>
           
@@ -338,7 +409,10 @@ export default function CheckoutFlow() {
           
           <div className="border-t border-gray-200 mt-4 pt-4 flex justify-between items-center">
             <span className="text-base font-semibold tracking-widest uppercase text-gray-900">Total</span>
-            <span className="text-xl font-bold text-brand-forest">৳ {total.toLocaleString()}</span>
+            <span className="text-xl font-bold text-brand-forest">{formatCurrency(total, currency)}</span>
+          </div>
+          <div className="mt-2 text-right">
+             <span className="text-[10px] text-brand-gold uppercase tracking-widest font-bold">✨ Earn {Math.floor(total / 100)} Loyalty Points</span>
           </div>
         </div>
       </div>

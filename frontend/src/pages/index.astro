@@ -3,6 +3,7 @@ import Layout from '../layouts/Layout.astro';
 import HeroSlider from '../components/HeroSlider.jsx';
 import WhatsNewSlider from '../components/WhatsNewSlider.jsx';
 import StyledByYou from '../components/StyledByYou.jsx';
+import ShoppableFeed from '../components/ShoppableFeed.jsx';
 import { supabase, getOptimizedImage } from '../lib/supabase';
 
 // Fetch Categories for the grid and Store Settings in parallel
@@ -88,6 +89,9 @@ const heroImageUrl = settings?.hero_sliders?.[0]?.image_url
 
   <!-- What's New Slider Section -->
   {showWhatsNew && <WhatsNewSlider client:visible />}
+
+  <!-- Spotted In NAZRAT Shoppable Feed -->
+  <ShoppableFeed client:visible />
 
   <!-- Styled By You Section -->
   <StyledByYou client:visible />

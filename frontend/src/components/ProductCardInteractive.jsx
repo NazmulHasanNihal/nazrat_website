@@ -7,9 +7,11 @@ import { products as staticProducts } from '../store/productData';
 import { getOptimizedImage } from '../lib/supabase';
 import { toast } from 'sonner';
 import { Heart, Eye } from 'lucide-react';
+import { activeCurrency, formatCurrency } from '../store/currencyStore';
 
 export default function ProductCardInteractive({ id, title, price, imageUrl, tag, material, images }) {
   const wishlist = useStore(wishlistItems);
+  const currency = useStore(activeCurrency);
   const isWishlisted = wishlist.some(item => item.id === id);
   const [activeIndex, setActiveIndex] = useState(0);
 
@@ -143,7 +145,7 @@ export default function ProductCardInteractive({ id, title, price, imageUrl, tag
       {/* Info Area */}
       <div className="p-5 pt-3 text-center flex-1 bg-white">
         <h3 className="text-sm font-medium text-gray-900 tracking-wide line-clamp-1">{title}</h3>
-        <p className="mt-2 text-sm text-brand-forest font-semibold">{price}</p>
+        <p className="mt-2 text-sm text-brand-forest font-semibold">{formatCurrency(price, currency)}</p>
       </div>
     </a>
   );

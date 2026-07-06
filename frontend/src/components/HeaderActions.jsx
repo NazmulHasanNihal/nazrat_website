@@ -4,7 +4,8 @@ import { cartItems } from '../store/cartStore';
 import { wishlistItems } from '../store/wishlistStore';
 import { openCart, openSearch, closeSearch, isSearchOpen } from '../store/uiStore';
 import { supabase } from '../lib/supabase';
-import { Search, Heart, User, ShoppingBag, Settings, LogOut } from 'lucide-react';
+import { Search, Heart, User, ShoppingBag, Settings, LogOut, ChevronDown } from 'lucide-react';
+import { activeCurrency } from '../store/currencyStore';
 
 export default function HeaderActions() {
   const searchOpen = useStore(isSearchOpen);
@@ -13,7 +14,11 @@ export default function HeaderActions() {
   const [user, setUser] = useState(null);
   const [profile, setProfile] = useState(null);
   const [dropdownOpen, setDropdownOpen] = useState(false);
+  const [currencyDropdownOpen, setCurrencyDropdownOpen] = useState(false);
   const dropdownRef = useRef(null);
+  const currencyRef = useRef(null);
+  
+  const currency = useStore(activeCurrency);
 
   const totalCartItems = Object.values(cart).reduce((sum, item) => sum + item.quantity, 0);
   const totalWishlistItems = wishlist.length;
@@ -77,6 +82,9 @@ export default function HeaderActions() {
       if (dropdownRef.current && !dropdownRef.current.contains(e.target)) {
         setDropdownOpen(false);
       }
+      if (currencyRef.current && !currencyRef.current.contains(e.target)) {
+        setCurrencyDropdownOpen(false);
+      }
     };
     document.addEventListener('mousedown', handleClick);
     return () => document.removeEventListener('mousedown', handleClick);
@@ -94,7 +102,6 @@ export default function HeaderActions() {
 
   return (
     <div className="flex items-center gap-5 relative">
-      {/* Dynamic Search Container */}
       <div className="flex items-center justify-end h-10 min-w-[24px]">
         <button
           onClick={openSearch}
@@ -103,6 +110,38 @@ export default function HeaderActions() {
         >
           <Search className="h-5 w-5" strokeWidth={1.5} />
         </button>
+      </div>
+
+      {/* Currency Switcher */}
+      <div 
+        className={`relative transition-all duration-300 ${searchOpen ? 'opacity-0 scale-95 pointer-events-none lg:opacity-100 lg:scale-100 lg:pointer-events-auto' : 'opacity-100 scale-100'}`}
+        ref={currencyRef}
+      >
+        <button 
+          onClick={() => setCurrencyDropdownOpen(!currencyDropdownOpen)}
+          className="flex items-center gap-1 text-[11px] font-semibold tracking-wider text-neutral-800 hover:text-brand-forest uppercase"
+        >
+          {currency} <ChevronDown className="w-3 h-3" />
+        </button>
+        
+        {currencyDropdownOpen && (
+          <div className="absolute right-0 mt-3 w-20 bg-white border border-gray-200 shadow-xl rounded-sm z-50 animate-fadeIn">
+            <div className="py-1 flex flex-col">
+              {['BDT', 'USD', 'GBP', 'AED'].map(cur => (
+                <button 
+                  key={cur}
+                  onClick={() => {
+                    activeCurrency.set(cur);
+                    setCurrencyDropdownOpen(false);
+                  }}
+                  className={`text-xs text-left px-4 py-2 hover:bg-brand-forest/5 hover:text-brand-forest transition-colors ${currency === cur ? 'font-bold text-brand-forest bg-brand-forest/5' : 'text-gray-600'}`}
+                >
+                  {cur}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
       </div>
 
       {/* Wishlist Icon */}

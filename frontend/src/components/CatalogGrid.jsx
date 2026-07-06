@@ -12,6 +12,13 @@ export default function CatalogGrid({
   const [selectedSub, setSelectedSub] = useState(initialSubCategory || 'All');
   const [sortOrder, setSortOrder] = useState('recommended');
   const [filtersOpen, setFiltersOpen] = useState(false);
+  const [maxPrice, setMaxPrice] = useState(10000);
+  const [selectedColors, setSelectedColors] = useState([]);
+  const [selectedMaterials, setSelectedMaterials] = useState([]);
+
+  // Extract unique colors and materials
+  const allColors = [...new Set(initialProducts.flatMap(p => p.colors || []))];
+  const allMaterials = [...new Set(initialProducts.map(p => p.material).filter(Boolean))];
 
   const parsePrice = (priceStr) => {
     if (typeof priceStr === 'number') return priceStr;
@@ -20,7 +27,13 @@ export default function CatalogGrid({
     return parseInt(cleaned) || 0;
   };
 
-  let filtered = initialProducts.filter(p => selectedSub === 'All' || p.subCategory === selectedSub);
+  let filtered = initialProducts.filter(p => {
+    const matchSub = selectedSub === 'All' || p.subCategory === selectedSub;
+    const matchPrice = parsePrice(p.price) <= maxPrice;
+    const matchColor = selectedColors.length === 0 || (p.colors && p.colors.some(c => selectedColors.includes(c)));
+    const matchMaterial = selectedMaterials.length === 0 || selectedMaterials.includes(p.material);
+    return matchSub && matchPrice && matchColor && matchMaterial;
+  });
   
   if (sortOrder === 'price-low') {
     filtered.sort((a, b) => parsePrice(a.price) - parsePrice(b.price));
@@ -136,6 +149,81 @@ export default function CatalogGrid({
                         }}
                       /> 
                       {sub}
+                    </label>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+
+          {/* Price Range Filter */}
+          <div className="mb-8">
+            <h4 className="text-sm font-semibold mb-3 text-gray-800 tracking-wide uppercase border-b border-gray-100 pb-1 flex justify-between">
+              <span>Price</span>
+              <span className="text-brand-forest font-bold">Up to ৳{maxPrice}</span>
+            </h4>
+            <input 
+              type="range" 
+              min="0" 
+              max="20000" 
+              step="500" 
+              value={maxPrice} 
+              onChange={(e) => setMaxPrice(parseInt(e.target.value))}
+              className="w-full accent-brand-forest h-1 bg-gray-200 rounded-lg appearance-none cursor-pointer"
+            />
+          </div>
+
+          {/* Color Filter */}
+          {allColors.length > 0 && (
+            <div className="mb-8">
+              <h4 className="text-sm font-semibold mb-3 text-gray-800 tracking-wide uppercase border-b border-gray-100 pb-1">Colors</h4>
+              <div className="flex flex-wrap gap-3">
+                {allColors.map(color => {
+                  const isSelected = selectedColors.includes(color);
+                  return (
+                    <button
+                      key={color}
+                      onClick={() => {
+                        if (isSelected) setSelectedColors(selectedColors.filter(c => c !== color));
+                        else setSelectedColors([...selectedColors, color]);
+                      }}
+                      className={`w-8 h-8 rounded-full border-2 transition-all duration-300 relative
+                        ${isSelected ? 'border-brand-forest scale-110 shadow-md' : 'border-transparent hover:scale-105 shadow-sm'}`}
+                      title={color.replace('bg-', '')}
+                    >
+                      <span className={`block w-full h-full rounded-full ${color.startsWith('bg-') ? color : 'bg-gray-800'}`}></span>
+                      {isSelected && (
+                        <span className="absolute inset-0 flex items-center justify-center">
+                          <svg className="w-4 h-4 text-white drop-shadow-md" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" />
+                          </svg>
+                        </span>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          {/* Material Filter */}
+          {allMaterials.length > 0 && (
+            <div className="mb-8">
+              <h4 className="text-sm font-semibold mb-3 text-gray-800 tracking-wide uppercase border-b border-gray-100 pb-1">Fabric / Material</h4>
+              <ul className="space-y-2 text-sm text-gray-600">
+                {allMaterials.map(material => (
+                  <li key={material}>
+                    <label className="flex items-center cursor-pointer hover:text-brand-forest transition-colors py-1">
+                      <input 
+                        type="checkbox" 
+                        className="mr-2 accent-brand-forest h-4 w-4 cursor-pointer" 
+                        checked={selectedMaterials.includes(material)}
+                        onChange={(e) => {
+                          if (e.target.checked) setSelectedMaterials([...selectedMaterials, material]);
+                          else setSelectedMaterials(selectedMaterials.filter(m => m !== material));
+                        }}
+                      /> 
+                      {material}
                     </label>
                   </li>
                 ))}

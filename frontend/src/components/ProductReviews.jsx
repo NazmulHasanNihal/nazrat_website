@@ -108,7 +108,7 @@ export default function ProductReviews({ productId }) {
 
       if (error) throw error;
 
-      toast.success("Review submitted successfully!");
+      toast.success("Review submitted! It will appear after moderation.");
       reset(); // clear form
       fetchReviews(); // refresh list
     } catch (err) {
@@ -155,9 +155,16 @@ export default function ProductReviews({ productId }) {
                 <div key={review.id} className="border-b border-gray-100 pb-8 last:border-0 last:pb-0">
                   <div className="flex items-center justify-between mb-2">
                     {renderStars(review.rating)}
-                    <span className="text-xs text-gray-400 font-medium tracking-wider">
-                      {new Date(review.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
-                    </span>
+                    <div className="flex items-center gap-3">
+                      {review.status !== 'approved' && (
+                        <span className="text-[10px] uppercase tracking-wider font-bold text-yellow-600 bg-yellow-50 px-2 py-0.5 rounded">
+                          {review.status || 'Pending'}
+                        </span>
+                      )}
+                      <span className="text-xs text-gray-400 font-medium tracking-wider">
+                        {new Date(review.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
+                      </span>
+                    </div>
                   </div>
                   <h4 className="font-medium text-gray-900 mb-2">{review.title}</h4>
                   <p className="text-gray-600 text-sm leading-relaxed mb-3">{review.content}</p>

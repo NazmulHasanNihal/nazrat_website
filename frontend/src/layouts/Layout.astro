@@ -15,18 +15,35 @@ import FloatingCartWidget from '../components/FloatingCartWidget.jsx';
 import SmoothScroll from '../components/SmoothScroll.jsx';
 import { Toaster } from 'sonner';
 import { SEO } from 'astro-seo';
+import { ClientRouter } from 'astro:transitions';
 
 interface Props {
 	title?: string;
 	description?: string;
 	ogImage?: string;
+	ogType?: string;
+	priceAmount?: number;
+	priceCurrency?: string;
 }
 
 const { 
 	title = "NAZRAT | Vision Of Beauty",
 	description = "NAZRAT is a premium fashion boutique offering luxury unstitched fabrics, exquisite jewellery, footwear, and elegant fragrances.",
-	ogImage = "/logo.png"
+	ogImage = "/logo.png",
+	ogType = "website",
+	priceAmount,
+	priceCurrency = "BDT"
 } = Astro.props;
+
+const metaExtensions = [
+	{ name: "viewport", content: "width=device-width, initial-scale=1.0" },
+	{ name: "generator", content: Astro.generator }
+];
+
+if (priceAmount !== undefined) {
+	metaExtensions.push({ property: "product:price:amount", content: priceAmount.toString() });
+	metaExtensions.push({ property: "product:price:currency", content: priceCurrency });
+}
 ---
 <!doctype html>
 <html lang="en">
@@ -53,7 +70,7 @@ const {
 			openGraph={{
 				basic: {
 					title: title,
-					type: "website",
+					type: ogType,
 					image: ogImage,
 					url: Astro.url ? Astro.url.href : undefined,
 				}
@@ -67,12 +84,10 @@ const {
 			}}
 			extend={{
 				link: [{ rel: "icon", href: "/favicon.ico" }, { rel: "icon", type: "image/svg+xml", href: "/favicon.svg" }, { rel: "preconnect", href: "https://hnehrjejdpnmbhsjkhot.supabase.co", crossorigin: "anonymous" }],
-				meta: [
-					{ name: "viewport", content: "width=device-width, initial-scale=1.0" },
-					{ name: "generator", content: Astro.generator }
-				]
+				meta: metaExtensions
 			}}
 		/>
+		<ClientRouter />
 	</head>
 	<body class="flex flex-col min-h-screen">
 		<!-- Google Tag Manager (noscript) -->
