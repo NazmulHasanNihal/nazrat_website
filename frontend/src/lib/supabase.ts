@@ -80,6 +80,7 @@ export function getOptimizedImageUrl(bucket: string, path: string, width: number
       height,
       resize: 'cover',
       quality: 80,
+      // @ts-ignore - Supabase JS types only accept 'origin' even though the API accepts 'avif'/'webp'
       format: 'avif',
     },
   });

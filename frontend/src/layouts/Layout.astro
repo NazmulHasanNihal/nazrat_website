@@ -14,6 +14,7 @@ import MobileMenuDrawer from '../components/MobileMenuDrawer.jsx';
 import FloatingCartWidget from '../components/FloatingCartWidget.jsx';
 import SmoothScroll from '../components/SmoothScroll.jsx';
 import { Toaster } from 'sonner';
+import { SEO } from 'astro-seo';
 
 interface Props {
 	title?: string;
@@ -46,28 +47,32 @@ const {
 		!function(){if(!window.klaviyo){window._klOnsite=window._klOnsite||[];try{window.klaviyo=new Proxy({},{get:function(n,i){return"push"===i?function(){var n;(n=window._klOnsite).push.apply(n,arguments)}:function(){for(var n=arguments.length,o=new Array(n),w=0;w<n;w++)o[w]=arguments[w];var t="function"==typeof o[o.length-1]?o.pop():void 0,e=new Promise((function(n){window._klOnsite.push([i].concat(o,[function(i){t&&t(i),n(i)}]))}));return e}}})}catch(n){window.klaviyo=window.klaviyo||[],window.klaviyo.push=function(){var n;(n=window._klOnsite).push.apply(n,arguments)}}}}(); 
 		</script>
 		<!-- End Klaviyo -->
-		<meta name="viewport" content="width=device-width, initial-scale=1.0" />
-		<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-		<link rel="icon" href="/favicon.ico" />
-		<meta name="generator" content={Astro.generator} />
-		<meta name="description" content={description} />
-		
-		<!-- Open Graph / Facebook -->
-		<meta property="og:type" content="website" />
-		<meta property="og:title" content={title} />
-		<meta property="og:description" content={description} />
-		<meta property="og:image" content={ogImage} />
-		{Astro.url && <meta property="og:url" content={Astro.url.href} />}
-
-		<!-- Twitter -->
-		<meta name="twitter:card" content="summary_large_image" />
-		<meta name="twitter:title" content={title} />
-		<meta name="twitter:description" content={description} />
-		<meta name="twitter:image" content={ogImage} />
-
-		<!-- Resource Hints -->
-		<link rel="preconnect" href="https://hnehrjejdpnmbhsjkhot.supabase.co" crossorigin />
-		<title>{title}</title>
+		<SEO
+			title={title}
+			description={description}
+			openGraph={{
+				basic: {
+					title: title,
+					type: "website",
+					image: ogImage,
+					url: Astro.url ? Astro.url.href : undefined,
+				}
+			}}
+			twitter={{
+				card: "summary_large_image",
+				site: "@nazrat",
+				title: title,
+				description: description,
+				image: ogImage,
+			}}
+			extend={{
+				link: [{ rel: "icon", href: "/favicon.ico" }, { rel: "icon", type: "image/svg+xml", href: "/favicon.svg" }, { rel: "preconnect", href: "https://hnehrjejdpnmbhsjkhot.supabase.co", crossorigin: "anonymous" }],
+				meta: [
+					{ name: "viewport", content: "width=device-width, initial-scale=1.0" },
+					{ name: "generator", content: Astro.generator }
+				]
+			}}
+		/>
 	</head>
 	<body class="flex flex-col min-h-screen">
 		<!-- Google Tag Manager (noscript) -->
