@@ -15,16 +15,22 @@ import FloatingCartWidget from '../components/FloatingCartWidget.jsx';
 
 interface Props {
 	title?: string;
+	description?: string;
+	ogImage?: string;
 }
 
-const { title = "NAZRAT | Vision Of Beauty" } = Astro.props;
+const { 
+	title = "NAZRAT | Vision Of Beauty",
+	description = "NAZRAT is a premium fashion boutique offering luxury unstitched fabrics, exquisite jewellery, footwear, and elegant fragrances.",
+	ogImage = "/logo.png"
+} = Astro.props;
 ---
 <!doctype html>
 <html lang="en">
 	<head>
 		<meta charset="UTF-8" />
 		<!-- Google Tag Manager -->
-		<script is:inline>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+		<script type="text/partytown">(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
 		new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
 		j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
 		'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
@@ -32,8 +38,8 @@ const { title = "NAZRAT | Vision Of Beauty" } = Astro.props;
 		<!-- End Google Tag Manager -->
 
 		<!-- Klaviyo Onsite Tracking -->
-		<script async type="text/javascript" src="https://static.klaviyo.com/onsite/js/XAwUqY/klaviyo.js?company_id=XAwUqY"></script>
-		<script is:inline type="text/javascript"> 
+		<script type="text/partytown" src="https://static.klaviyo.com/onsite/js/XAwUqY/klaviyo.js?company_id=XAwUqY"></script>
+		<script type="text/partytown"> 
 		//Initialize Klaviyo object on page load
 		!function(){if(!window.klaviyo){window._klOnsite=window._klOnsite||[];try{window.klaviyo=new Proxy({},{get:function(n,i){return"push"===i?function(){var n;(n=window._klOnsite).push.apply(n,arguments)}:function(){for(var n=arguments.length,o=new Array(n),w=0;w<n;w++)o[w]=arguments[w];var t="function"==typeof o[o.length-1]?o.pop():void 0,e=new Promise((function(n){window._klOnsite.push([i].concat(o,[function(i){t&&t(i),n(i)}]))}));return e}}})}catch(n){window.klaviyo=window.klaviyo||[],window.klaviyo.push=function(){var n;(n=window._klOnsite).push.apply(n,arguments)}}}}(); 
 		</script>
@@ -42,19 +48,20 @@ const { title = "NAZRAT | Vision Of Beauty" } = Astro.props;
 		<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
 		<link rel="icon" href="/favicon.ico" />
 		<meta name="generator" content={Astro.generator} />
-		<meta name="description" content="NAZRAT is a premium fashion boutique offering luxury unstitched fabrics, exquisite jewellery, footwear, and elegant fragrances." />
+		<meta name="description" content={description} />
 		
 		<!-- Open Graph / Facebook -->
 		<meta property="og:type" content="website" />
 		<meta property="og:title" content={title} />
-		<meta property="og:description" content="NAZRAT is a premium fashion boutique offering luxury unstitched fabrics, exquisite jewellery, footwear, and elegant fragrances." />
-		<meta property="og:image" content="/logo.png" />
+		<meta property="og:description" content={description} />
+		<meta property="og:image" content={ogImage} />
+		{Astro.url && <meta property="og:url" content={Astro.url.href} />}
 
 		<!-- Twitter -->
 		<meta name="twitter:card" content="summary_large_image" />
 		<meta name="twitter:title" content={title} />
-		<meta name="twitter:description" content="NAZRAT is a premium fashion boutique offering luxury unstitched fabrics, exquisite jewellery, footwear, and elegant fragrances." />
-		<meta name="twitter:image" content="/logo.png" />
+		<meta name="twitter:description" content={description} />
+		<meta name="twitter:image" content={ogImage} />
 
 		<!-- Resource Hints -->
 		<link rel="preconnect" href="https://hnehrjejdpnmbhsjkhot.supabase.co" crossorigin />

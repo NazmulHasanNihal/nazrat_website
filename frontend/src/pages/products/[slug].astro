@@ -5,6 +5,7 @@ import RecentlyViewed from '../../components/RecentlyViewed.jsx';
 import ProductAccordions from '../../components/ProductAccordions.jsx';
 import ProductForm from '../../components/ProductForm.jsx';
 import ProductCardInteractive from '../../components/ProductCardInteractive.jsx';
+import ProductReviews from '../../components/ProductReviews.jsx';
 import { supabase } from '../../lib/supabase';
 import { products as staticProducts } from '../../store/productData';
 
@@ -114,10 +115,18 @@ const schemaJson = JSON.stringify({
     "itemCondition": "https://schema.org/NewCondition"
   }
 });
+const pageTitle = `${product.title} - NAZRAT`;
+// Strip html tags from description if any, and truncate
+const cleanDescription = product.description.replace(/<[^>]*>?/gm, '').substring(0, 160) + '...';
 ---
 
-<Layout title={`${product.title} | NAZRAT`}>
-  <script type="application/ld+json" set:html={schemaJson} />
+<Layout 
+  title={pageTitle} 
+  description={cleanDescription}
+  ogImage={product.imageUrl}
+>
+  <!-- JSON-LD Structured Data for Google Shopping/Rich Snippets -->
+  <script is:inline type="application/ld+json" set:html={schemaJson} />
   <div class="container mx-auto px-4 py-8 md:py-16">
     <!-- Breadcrumbs -->
     <nav class="text-[10px] md:text-xs text-gray-400 tracking-widest mb-10 uppercase font-medium">
@@ -263,6 +272,9 @@ const schemaJson = JSON.stringify({
         </div>
       </div>
     )}
+
+    <!-- Customer Reviews Section -->
+    <ProductReviews client:load productId={product.id} />
   </div>
 
   <RecentlyViewed client:visible />
@@ -270,24 +282,27 @@ const schemaJson = JSON.stringify({
   {/* The StickyCart shows on mobile when scrolling past the main buttons */}
   <StickyCart client:load product={product} />
 
-  <!-- Klaviyo Viewed Product Tracking -->
+  <!-- Klaviyo Viewed Product Tracking via Partytown -->
   <script is:inline define:vars={{
-    productName: product.title,
-    productId: product.id,
-    productImage: product.imageUrl,
-    productPrice: parseFloat(product.price.toString().replace(/[^0-9.]/g, '')) || 0,
-    productCategory: product.category || 'Shop'
-  }}>
-    window._klOnsite = window._klOnsite || [];
-    window._klOnsite.push(['track', 'Viewed Product', {
-      "ProductName": productName,
-      "ProductID": productId,
-      "Categories": [productCategory],
-      "ImageURL": productImage,
-      "URL": window.location.href,
+    productData: {
+      "ProductName": product.title,
+      "ProductID": product.id,
+      "Categories": [product.category || 'Shop'],
+      "ImageURL": product.imageUrl,
+      "URL": Astro.url ? Astro.url.href : '',
       "Brand": "NAZRAT",
-      "Price": productPrice
-    }]);
+      "Price": parseFloat(product.price.toString().replace(/[^0-9.]/g, '')) || 0
+    }
+  }}>
+    window.__klaviyoProductData = productData;
+    // Fallback if URL wasn't available server-side
+    if (!window.__klaviyoProductData.URL) {
+      window.__klaviyoProductData.URL = window.location.href;
+    }
+  </script>
+  <script type="text/partytown">
+    window._klOnsite = window._klOnsite || [];
+    window._klOnsite.push(['track', 'Viewed Product', window.__klaviyoProductData]);
   </script>
 </Layout>
 

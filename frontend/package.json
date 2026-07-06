@@ -13,6 +13,7 @@
   },
   "dependencies": {
     "@astrojs/node": "^10.1.4",
+    "@astrojs/partytown": "^2.1.7",
     "@astrojs/react": "^5.0.7",
     "@astrojs/vercel": "^10.0.8",
     "@fontsource/great-vibes": "^5.2.8",
@@ -40,5 +41,8 @@
   },
   "overrides": {
     "vite": "^7"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.61.1"
   }
 }
