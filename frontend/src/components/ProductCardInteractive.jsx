@@ -9,6 +9,7 @@ import { getOptimizedImage } from '../lib/supabase';
 import { toast } from 'sonner';
 import { Heart, Eye } from 'lucide-react';
 import { activeCurrency, formatCurrency } from '../store/currencyStore';
+import ProgressiveImage from './ProgressiveImage';
 
 export default function ProductCardInteractive({ id, title, price, imageUrl, tag, material, images }) {
   const wishlist = useStore(wishlistItems);
@@ -90,16 +91,14 @@ export default function ProductCardInteractive({ id, title, price, imageUrl, tag
       <div className="relative w-full aspect-[3/4] bg-gray-100 overflow-hidden">
         {/* ZARA-style Smooth Opacity Fade between pre-rendered images */}
         {displayImages.map((img, idx) => (
-          <img 
+          <ProgressiveImage
             key={idx}
             src={img} 
             alt={`${title} - View ${idx + 1}`}
-            width="600"
-            height="800"
             className={`absolute inset-0 object-cover w-full h-full transform transition-all duration-700 ease-in-out bg-white ${
               activeIndex === idx ? 'opacity-100 scale-100 z-0' : 'opacity-0 scale-95 pointer-events-none'
             }`}
-            loading="lazy"
+            containerClassName="absolute inset-0 w-full h-full"
           />
         ))}
         

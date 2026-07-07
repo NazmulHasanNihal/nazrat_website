@@ -188,12 +188,16 @@ const structuredData = [schemaObj, breadcrumbSchema];
 const pageTitle = `${product.title} - NAZRAT`;
 // Strip html tags from description if any, and truncate
 const cleanDescription = product.description.replace(/<[^>]*>?/gm, '').substring(0, 160) + '...';
+
+const dynamicOgImage = Astro.url 
+  ? new URL(`/api/og.png?title=${encodeURIComponent(product.title)}&price=${encodeURIComponent(product.price.toString())}&image=${encodeURIComponent(product.imageUrl || '')}`, Astro.url).href 
+  : product.imageUrl;
 ---
 
 <Layout 
   title={pageTitle} 
   description={cleanDescription}
-  ogImage={product.imageUrl}
+  ogImage={dynamicOgImage}
   ogType="product"
   priceAmount={priceAmount}
   priceCurrency="BDT"

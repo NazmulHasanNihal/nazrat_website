@@ -234,8 +234,9 @@ export default function CheckoutFlow() {
           .from('abandoned_carts')
           .update({ recovered: true })
           .eq('email', formData.email)
-          .then()
-          .catch(e => console.error("Failed to recover cart:", e));
+          .then(({ error }) => {
+            if (error) console.error("Failed to recover cart:", error);
+          });
       }
 
       // 4. Success! Clear cart and show confirmation

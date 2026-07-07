@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import ProgressiveImage from './ProgressiveImage';
 
 export default function ImageMagnifier({ 
   src, 
@@ -36,7 +37,7 @@ export default function ImageMagnifier({
         setXY([mouseX, mouseY]);
       }}
     >
-      <img
+      <ProgressiveImage
         src={src}
         alt={alt}
         width={width}
