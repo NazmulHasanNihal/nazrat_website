@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { supabase } from '../../lib/supabase';
+import { getBrowserAuthClient } from '../../lib/supabase';
+const sb = getBrowserAuthClient();
 
 export default function ReviewManager() {
   const [reviews, setReviews] = useState([]);
@@ -12,7 +13,7 @@ export default function ReviewManager() {
   const fetchReviews = async () => {
     setLoading(true);
     try {
-      const { data, error } = await supabase
+      const { data, error } = await sb
         .from('reviews')
         .select(`
           *,
@@ -32,7 +33,7 @@ export default function ReviewManager() {
 
   const updateStatus = async (id, newStatus) => {
     try {
-      const { error } = await supabase
+      const { error } = await sb
         .from('reviews')
         .update({ status: newStatus })
         .eq('id', id);

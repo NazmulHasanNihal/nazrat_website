@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { supabase } from '../../lib/supabase';
+import { getBrowserAuthClient } from '../../lib/supabase';
+const sb = getBrowserAuthClient();
 
 export default function OrderManager() {
   const [orders, setOrders] = useState([]);
@@ -24,7 +25,7 @@ export default function OrderManager() {
   const fetchOrders = async () => {
     try {
       setLoading(true);
-      const { data, error } = await supabase
+      const { data, error } = await sb
         .from('orders')
         .select('*, order_items(*)')
         .order('created_at', { ascending: false });
@@ -41,7 +42,7 @@ export default function OrderManager() {
   const handleUpdateStatus = async (orderId, newStatus) => {
     try {
       setStatusUpdating(true);
-      const { error } = await supabase
+      const { error } = await sb
         .from('orders')
         .update({ status: newStatus })
         .eq('id', orderId);

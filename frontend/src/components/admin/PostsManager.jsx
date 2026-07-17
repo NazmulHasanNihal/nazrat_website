@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { supabase } from '../../lib/supabase';
+import { getBrowserAuthClient } from '../../lib/supabase';
+const sb = getBrowserAuthClient();
 
 export default function PostsManager() {
   const [posts, setPosts] = useState([]);
@@ -23,7 +24,7 @@ export default function PostsManager() {
   const fetchPosts = async () => {
     try {
       setLoading(true);
-      const { data, error } = await supabase
+      const { data, error } = await sb
         .from('posts')
         .select('*')
         .order('created_at', { ascending: false });
@@ -63,7 +64,7 @@ export default function PostsManager() {
         payload.id = formData.id;
       }
 
-      const { error } = await supabase.from('posts').upsert([payload]);
+      const { error } = await sb.from('posts').upsert([payload]);
       
       if (error) throw error;
       
@@ -92,7 +93,7 @@ export default function PostsManager() {
   const handleDelete = async (id) => {
     if (!confirm('Are you sure you want to delete this post?')) return;
     try {
-      const { error } = await supabase.from('posts').delete().eq('id', id);
+      const { error } = await sb.from('posts').delete().eq('id', id);
       if (error) throw error;
       setPosts(posts.filter(p => p.id !== id));
     } catch (err) {

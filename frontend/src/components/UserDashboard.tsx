@@ -117,6 +117,35 @@ const TIERS = [
   }
 ];
 
+// Visual styling keyed by tier name. Admin manages tier *data* (name, min_points,
+// perks, badge_color) in the `loyalty_tiers` table; the rich icon/gradient UI
+// stays here so the dashboard keeps its premium look.
+const TIER_STYLES: Record<string, any> = {
+  Member: TIERS[0],
+  Silver: TIERS[1],
+  Gold: TIERS[2],
+  Platinum: TIERS[3],
+  Diamond: TIERS[4],
+};
+
+// Normalize a DB loyalty_tiers row into the shape the UI expects, falling back
+// to the hardcoded defaults if the table is empty or a field is missing.
+function normalizeTier(row: any, fallback: any) {
+  const style = TIER_STYLES[row?.name] || fallback;
+  return {
+    name: row?.name || fallback.name,
+    min: typeof row?.min_points === 'number' ? row.min_points : fallback.min,
+    max: fallback.max, // ranges are derived from neighbours below
+    icon: style.icon,
+    bgGradient: style.bgGradient,
+    textColor: style.textColor,
+    borderColor: style.borderColor,
+    glowColor: style.glowColor,
+    hoverAnimation: style.hoverAnimation,
+    perks: Array.isArray(row?.perks) ? row.perks : (fallback.perks || []),
+  };
+}
+
 export default function UserDashboard({ initialUser, initialProfile }: UserDashboardProps) {
   const [activeTab, setActiveTab] = useState('dashboard');
   const [userData, setUserData] = useState({
@@ -130,6 +159,7 @@ export default function UserDashboard({ initialUser, initialProfile }: UserDashb
   const [loading, setLoading] = useState(!initialUser);
   const [user, setUser] = useState<any>(initialUser || null);
   const [profile, setProfile] = useState<UserProfile | null>(initialProfile || null);
+  const [tiers, setTiers] = useState<any[]>(TIERS);
 
   useEffect(() => {
     async function loadDashboardData() {
@@ -180,6 +210,27 @@ export default function UserDashboard({ initialUser, initialProfile }: UserDashb
           if (latestPosts.length > 0) {
             setPosts(latestPosts);
           }
+
+          // Load admin-managed loyalty tiers (public read). Falls back to the
+          // hardcoded TIERS if the table is empty or the request fails.
+          try {
+            const { data: tierRows, error: tierErr } = await supabase
+              .from('loyalty_tiers')
+              .select('*')
+              .order('order_index', { ascending: true });
+            if (!tierErr && tierRows && tierRows.length > 0) {
+              const normalized = tierRows.map((r: any, i: number) =>
+                normalizeTier(r, TIERS[i] || TIERS[TIERS.length - 1])
+              );
+              // Derive max as the next tier's min (last tier = Infinity)
+              normalized.forEach((t: any, i: number) => {
+                t.max = i < normalized.length - 1 ? normalized[i + 1].min - 1 : Infinity;
+              });
+              setTiers(normalized);
+            }
+          } catch (tierErr) {
+            console.warn('Loyalty tiers load failed, using defaults', tierErr);
+          }
         }
       } catch (err) {
         console.error("Error loading dashboard data:", err);
@@ -190,9 +241,9 @@ export default function UserDashboard({ initialUser, initialProfile }: UserDashb
     loadDashboardData();
   }, [initialUser, initialProfile]);
 
-  const currentTierIndex = TIERS.findIndex(t => userData.points >= t.min && userData.points <= t.max);
-  const currentTier = currentTierIndex >= 0 ? TIERS[currentTierIndex] : TIERS[0];
-  const nextTier = TIERS[currentTierIndex + 1];
+  const currentTierIndex = tiers.findIndex(t => userData.points >= t.min && userData.points <= t.max);
+  const currentTier = currentTierIndex >= 0 ? tiers[currentTierIndex] : tiers[0];
+  const nextTier = tiers[currentTierIndex + 1];
   const progressPercentage = nextTier 
     ? ((userData.points - currentTier.min) / (nextTier.min - currentTier.min)) * 100 
     : 100;
@@ -389,7 +440,7 @@ export default function UserDashboard({ initialUser, initialProfile }: UserDashb
                 </div>
                 
                 <div className="grid grid-cols-1 md:grid-cols-5 gap-6">
-                  {TIERS.map((tier, index) => {
+                  {tiers.map((tier, index) => {
                     const isAchieved = userData.points >= tier.min;
                     const isCurrent = currentTier.name === tier.name;
                     return (
@@ -432,7 +483,7 @@ export default function UserDashboard({ initialUser, initialProfile }: UserDashb
                         
                         {/* Perks List */}
                         <ul className="mt-5 space-y-2.5 w-full border-t border-gray-100 pt-5 text-left">
-                          {tier.perks.map((perk, pIdx) => (
+                          {tier.perks.map((perk: any, pIdx: number) => (
                             <li key={pIdx} className="flex items-center gap-2 text-[11px] text-gray-600 font-medium">
                               <svg className={`w-3.5 h-3.5 shrink-0 ${isAchieved ? 'text-brand-forest' : 'text-gray-400'}`} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.5">
                                 <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />

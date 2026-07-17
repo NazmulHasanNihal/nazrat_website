@@ -3,6 +3,11 @@ import Layout from '../../layouts/Layout.astro';
 import { supabase } from '../../lib/supabase';
 import { Image } from 'astro:assets';
 
+// Editorial content is CMS-driven but cacheable — prerender to static HTML.
+// ISR keeps it fresh without a full rebuild.
+export const prerender = false;
+export const isr = { expiration: 300 };
+
 // Fetch published posts
 const { data: posts } = await supabase
   .from('posts')

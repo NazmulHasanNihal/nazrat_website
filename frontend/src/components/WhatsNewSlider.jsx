@@ -1,46 +1,36 @@
 import React, { useRef, useEffect, useState } from 'react';
-import { supabase } from '../lib/supabase';
 import { quickViewProductId } from '../store/uiStore';
 import { products as staticProducts } from '../store/productData';
 
-export default function WhatsNewSlider() {
+export default function WhatsNewSlider({ initialProducts }) {
   const scrollRef = useRef(null);
   const [sliderProducts, setSliderProducts] = useState([]);
   const [isPaused, setIsPaused] = useState(false);
 
   useEffect(() => {
-    const fetchNewProducts = async () => {
-      const { data } = await supabase
-        .from('products')
-        .select('*')
-        .eq('is_new', true)
-        .limit(6);
-      
-      let merged = data || [];
-      
-      // Merge static products with isNew: true
-      staticProducts
-        .filter(sp => sp.isNew)
-        .forEach(sp => {
-          if (!merged.some(p => p.id === sp.id)) {
-            merged.push({
-              id: sp.id,
-              title: sp.title,
-              price: sp.price,
-              description: sp.description,
-              image_url: sp.imageUrl,
-              sku: sp.sku,
-              category: sp.category,
-              is_new: sp.isNew,
-              colors: sp.colors || []
-            });
-          }
-        });
+    let merged = (initialProducts && initialProducts.length > 0) ? initialProducts : [];
+    
+    // Merge static products with isNew: true
+    staticProducts
+      .filter(sp => sp.isNew)
+      .forEach(sp => {
+        if (!merged.some(p => p.id === sp.id)) {
+          merged.push({
+            id: sp.id,
+            title: sp.title,
+            price: sp.price,
+            description: sp.description,
+            image_url: sp.imageUrl,
+            sku: sp.sku,
+            category: sp.category,
+            is_new: sp.isNew,
+            colors: sp.colors || []
+          });
+        }
+      });
 
-      setSliderProducts(merged.slice(0, 8)); // Limit to 8 products for slider
-    };
-    fetchNewProducts();
-  }, []);
+    setSliderProducts(merged.slice(0, 8)); // Limit to 8 products for slider
+  }, [initialProducts]);
 
   const scrollLeft = () => {
     if (scrollRef.current) {

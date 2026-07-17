@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { supabase } from '../../lib/supabase';
+import { getBrowserAuthClient } from '../../lib/supabase';
+const sb = getBrowserAuthClient();
 
 export default function CouponsManager() {
   const [coupons, setCoupons] = useState([]);
@@ -23,7 +24,7 @@ export default function CouponsManager() {
   const fetchCoupons = async () => {
     try {
       setLoading(true);
-      const { data, error } = await supabase
+      const { data, error } = await sb
         .from('coupons')
         .select('*')
         .order('created_at', { ascending: false });
@@ -66,7 +67,7 @@ export default function CouponsManager() {
         payload.id = formData.id;
       }
 
-      const { error } = await supabase.from('coupons').upsert([payload]);
+      const { error } = await sb.from('coupons').upsert([payload]);
       
       if (error) throw error;
       
@@ -95,7 +96,7 @@ export default function CouponsManager() {
   const handleDelete = async (id) => {
     if (!confirm('Are you sure you want to delete this coupon?')) return;
     try {
-      const { error } = await supabase.from('coupons').delete().eq('id', id);
+      const { error } = await sb.from('coupons').delete().eq('id', id);
       if (error) throw error;
       setCoupons(coupons.filter(c => c.id !== id));
     } catch (err) {

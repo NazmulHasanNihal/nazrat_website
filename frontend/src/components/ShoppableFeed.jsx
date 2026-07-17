@@ -58,11 +58,68 @@ const SOCIAL_POSTS = [
   }
 ];
 
-export default function ShoppableFeed() {
+export default function ShoppableFeed({ /** @type {any[]|null} */ initialPosts = null }) {
+  // Use admin-managed feed from the DB when available, else the built-in demo posts.
+  const SOCIAL_POSTS = initialPosts && initialPosts.length > 0 ? initialPosts : [
+    {
+      id: 1,
+      imageUrl: 'https://images.unsplash.com/photo-1605763240000-7e93b172d754?q=80&w=800&auto=format&fit=crop',
+      username: '@tasnia_style',
+      product: {
+        id: 'saree-midnight',
+        title: 'Midnight Elegance Saree',
+        price: 4500,
+        imageUrl: 'https://images.unsplash.com/photo-1605763240000-7e93b172d754?q=80&w=800&auto=format&fit=crop'
+      },
+      colSpan: 'col-span-1 md:col-span-2',
+      rowSpan: 'row-span-2'
+    },
+    {
+      id: 2,
+      imageUrl: 'https://images.unsplash.com/photo-1583391733956-3750e0ff4e8b?q=80&w=800&auto=format&fit=crop',
+      username: '@nusrat_fashion',
+      product: {
+        id: 'saree-emerald',
+        title: 'Emerald Green Silk Saree',
+        price: 5200,
+        imageUrl: 'https://images.unsplash.com/photo-1583391733956-3750e0ff4e8b?q=80&w=800&auto=format&fit=crop'
+      },
+      colSpan: 'col-span-1',
+      rowSpan: 'row-span-1'
+    },
+    {
+      id: 3,
+      imageUrl: 'https://images.unsplash.com/photo-1617627143750-d86bc21e42bb?q=80&w=800&auto=format&fit=crop',
+      username: '@zara_daily',
+      product: {
+        id: 'kurtis-floral',
+        title: 'Floral Summer Kurti',
+        price: 2100,
+        imageUrl: 'https://images.unsplash.com/photo-1561414927-6d86591d0c4f?q=80&w=800&auto=format&fit=crop'
+      },
+      colSpan: 'col-span-1',
+      rowSpan: 'row-span-1'
+    },
+    {
+      id: 4,
+      imageUrl: 'https://images.unsplash.com/photo-1599839619722-39751411ea63?q=80&w=800&auto=format&fit=crop',
+      username: '@mim_vibes',
+      product: {
+        id: 'saree-crimson',
+        title: 'Crimson Red Wedding Saree',
+        price: 12000,
+        imageUrl: 'https://images.unsplash.com/photo-1599839619722-39751411ea63?q=80&w=800&auto=format&fit=crop'
+      },
+      colSpan: 'col-span-1 md:col-span-2',
+      rowSpan: 'row-span-1'
+    }
+  ];
+
   const [hoveredId, setHoveredId] = useState(null);
 
   const handleQuickAdd = (e, product) => {
     e.stopPropagation();
+    if (!product) return;
     addCartItem({
       id: product.id,
       title: product.title,

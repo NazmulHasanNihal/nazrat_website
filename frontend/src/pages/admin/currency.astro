@@ -1,0 +1,28 @@
+---
+import AdminLayout from '../../layouts/AdminLayout.astro';
+import CrudManager from '../../components/admin/CrudManager.jsx';
+import { getServerSession, createAuthClient } from '../../lib/supabase';
+
+const { user, profile } = await getServerSession(Astro.cookies);
+if (!user || profile?.role !== 'admin') return Astro.redirect('/account/login');
+
+const authClient = createAuthClient(Astro.cookies.get('sb-access-token')?.value || '');
+const { data: rows } = await authClient.from('currency_rates').select('*').order('code', { ascending: true });
+---
+
+<AdminLayout title="Currency Rates - NAZRAT Admin">
+  <CrudManager
+    client:load
+    table="currency_rates"
+    orderBy="code"
+    title="Currency Exchange Rates"
+    description="Set conversion rates to BDT. Used by the storefront currency switcher."
+    initialRows={(rows || []) as any}
+    columns={[
+      { key: 'code', label: 'Code (USD, GBP…)', type: 'text' },
+      { key: 'symbol', label: 'Symbol', type: 'text' },
+      { key: 'rate_to_bdt', label: 'Rate → BDT', type: 'number' },
+      { key: 'is_active', label: 'Active', type: 'checkbox' },
+    ]}
+  />
+</AdminLayout>

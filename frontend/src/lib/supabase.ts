@@ -2,7 +2,6 @@ import { createClient } from '@supabase/supabase-js';
 
 const supabaseUrl = import.meta.env.PUBLIC_SUPABASE_URL;
 const supabaseAnonKey = import.meta.env.PUBLIC_SUPABASE_ANON_KEY;
-const cloudinaryCloudName = import.meta.env.PUBLIC_CLOUDINARY_CLOUD_NAME;
 
 // Check if credentials are missing or are just the placeholder text
 const isInvalidUrl = !supabaseUrl || supabaseUrl === 'YOUR_SUPABASE_PROJECT_URL' || !supabaseUrl.startsWith('http');
@@ -17,6 +16,10 @@ const finalKey = isInvalidKey ? "placeholder-key" : supabaseAnonKey;
 
 export const supabase = createClient(finalUrl, finalKey);
 
+// Re-export the pure helpers so existing server-side callers keep working.
+// (These do NOT pull the SDK into clients — the SDK import lives only above.)
+export { getOptimizedImage, getOptimizedImageUrl } from './image';
+
 /**
  * Create a Supabase client authenticated with a user's access token.
  * This client will pass RLS policies as that user.
@@ -29,6 +32,28 @@ export function createAuthClient(accessToken: string) {
       },
     },
   });
+}
+
+/**
+ * Create a Supabase client authenticated with the current user's access token
+ * from the browser (read out of the non-httpOnly `sb-access-token` cookie).
+ * This client passes RLS policies as the logged-in user, so admin writes
+ * succeed via is_admin() while customer writes are scoped to auth.uid().
+ *
+ * Use this inside client-side admin components instead of the anon `supabase`
+ * export, which cannot pass RLS admin checks.
+ */
+export function getBrowserAuthClient() {
+  if (typeof document === 'undefined') {
+    // SSR fallback: anon client (read-only public policies still apply).
+    return supabase;
+  }
+  const match = document.cookie
+    .split('; ')
+    .find((c) => c.startsWith('sb-access-token='));
+  const token = match ? decodeURIComponent(match.split('=')[1]) : '';
+  if (!token) return supabase;
+  return createAuthClient(token);
 }
 
 /**
@@ -69,57 +94,4 @@ export async function getServerSession(cookies: any) {
     session: { access_token: accessToken, refresh_token: refreshToken },
     profile: profile || null,
   };
-}
-
-/**
- * Helper to get an optimized image URL using Supabase Image Transformations.
- */
-export function getOptimizedImageUrl(bucket: string, path: string, width: number, height?: number) {
-  const { data } = supabase.storage.from(bucket).getPublicUrl(path, {
-    transform: {
-      width,
-      height,
-      resize: 'cover',
-      quality: 80,
-      // @ts-ignore - Supabase JS types only accept 'origin' even though the API accepts 'avif'/'webp'
-      format: 'avif',
-    },
-  });
-  return data.publicUrl;
-}
-
-/**
- * Helper to get a sized and format-optimized image URL.
- * Routes through Cloudinary if configured, otherwise falls back to Supabase/Unsplash params.
- */
-export function getOptimizedImage(url: string | null | undefined, width = 600) {
-  if (!url) {
-    url = 'https://images.unsplash.com/photo-1441984904996-e0b6ba687e04?q=80&w=600&auto=format&fit=crop';
-  }
-
-  // If Cloudinary is configured, use its powerful fetch API for ALL images
-  if (cloudinaryCloudName && cloudinaryCloudName !== 'YOUR_CLOUDINARY_CLOUD_NAME_HERE') {
-    // f_auto: auto format (avif/webp), q_auto: auto quality, w_: width, c_fill: cover
-    const cloudinaryBase = `https://res.cloudinary.com/${cloudinaryCloudName}/image/fetch/f_auto,q_auto,w_${width},c_fill/`;
-    return `${cloudinaryBase}${url}`;
-  }
-
-  // --- Fallbacks if Cloudinary is not configured ---
-
-  // Unsplash Optimization
-  if (url.includes('images.unsplash.com')) {
-    const baseUrl = url.split('?')[0];
-    // Re-attach sig if it exists so caching works
-    const sigMatch = url.match(/sig=\d+/);
-    const sigStr = sigMatch ? `&${sigMatch[0]}` : '';
-    return `${baseUrl}?q=80&w=${width}&auto=format&fit=crop${sigStr}`;
-  }
-
-  // Supabase Storage Image Transformation
-  if (url.includes('/storage/v1/object/public/')) {
-    return url.replace('/storage/v1/object/public/', '/storage/v1/render/image/public/') + 
-      `?width=${width}&resize=cover&quality=80&format=avif`;
-  }
-
-  return url;
 }

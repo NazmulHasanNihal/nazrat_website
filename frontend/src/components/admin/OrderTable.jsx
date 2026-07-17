@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { supabase } from '../../lib/supabase';
+import { getBrowserAuthClient } from '../../lib/supabase';
+const sb = getBrowserAuthClient();
 
 const statusColors = {
   pending: 'bg-yellow-500/10 text-yellow-400 border-yellow-500/20',
@@ -18,7 +19,7 @@ export default function OrderTable({ orders: initialOrders = [] }) {
   const updateStatus = async (orderId, newStatus) => {
     setUpdatingId(orderId);
     try {
-      const { error } = await supabase
+      const { error } = await sb
         .from('orders')
         .update({ status: newStatus })
         .eq('id', orderId);

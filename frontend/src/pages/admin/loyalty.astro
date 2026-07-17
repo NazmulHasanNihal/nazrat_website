@@ -1,0 +1,29 @@
+---
+import AdminLayout from '../../layouts/AdminLayout.astro';
+import CrudManager from '../../components/admin/CrudManager.jsx';
+import { getServerSession, createAuthClient } from '../../lib/supabase';
+
+const { user, profile } = await getServerSession(Astro.cookies);
+if (!user || profile?.role !== 'admin') return Astro.redirect('/account/login');
+
+const authClient = createAuthClient(Astro.cookies.get('sb-access-token')?.value || '');
+const { data: rows } = await authClient.from('loyalty_tiers').select('*').order('order_index', { ascending: true });
+---
+
+<AdminLayout title="Loyalty Tiers - NAZRAT Admin">
+  <CrudManager
+    client:load
+    table="loyalty_tiers"
+    orderBy="order_index"
+    title="Loyalty Tiers"
+    description="Define tier names, minimum points, perks, and badge color. Shown on the customer dashboard."
+    initialRows={(rows || []) as any}
+    columns={[
+      { key: 'name', label: 'Tier Name' },
+      { key: 'min_points', label: 'Min Points', type: 'number' },
+      { key: 'perks', label: 'Perks (JSON array)', type: 'json' },
+      { key: 'badge_color', label: 'Badge Color', type: 'text' },
+      { key: 'order_index', label: 'Order', type: 'number' },
+    ]}
+  />
+</AdminLayout>

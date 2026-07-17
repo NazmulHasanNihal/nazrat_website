@@ -11,7 +11,8 @@ if (!user) {
 }
 ---
 
-<Layout title="Edit Profile | NAZRAT">
+<Layout title="Edit Profile | NAZRAT" noindex={true}>
+  <meta slot="head" name="csrf-token" content={Astro.locals.csrfToken} />
   <!-- Hero Banner -->
   <div class="bg-brand-forest text-white py-10 px-4 text-center">
     <h1 class="text-3xl font-serif mb-2">Edit Profile</h1>

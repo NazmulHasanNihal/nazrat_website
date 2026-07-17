@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { supabase } from '../../lib/supabase';
+import { getBrowserAuthClient } from '../../lib/supabase';
+const sb = getBrowserAuthClient();
 
 export default function CustomerManager() {
   const [customers, setCustomers] = useState([]);
@@ -7,7 +8,7 @@ export default function CustomerManager() {
   const [currentUser, setCurrentUser] = useState(null);
 
   useEffect(() => {
-    supabase.auth.getUser().then(({ data }) => {
+    sb.auth.getUser().then(({ data }) => {
       if (data?.user) setCurrentUser(data.user);
     });
     fetchCustomers();
@@ -17,7 +18,7 @@ export default function CustomerManager() {
     try {
       setLoading(true);
       // Fetch profiles
-      const { data, error } = await supabase
+      const { data, error } = await sb
         .from('profiles')
         .select('*')
         .order('created_at', { ascending: false });
@@ -34,7 +35,7 @@ export default function CustomerManager() {
   const handlePointsChange = async (id, currentPoints, amount) => {
     try {
       const newPoints = Math.max(0, currentPoints + amount);
-      const { error } = await supabase
+      const { error } = await sb
         .from('profiles')
         .update({ points: newPoints })
         .eq('id', id);
@@ -55,7 +56,7 @@ export default function CustomerManager() {
     if (!window.confirm(confirmMsg)) return;
 
     try {
-      const { error } = await supabase
+      const { error } = await sb
         .from('profiles')
         .update({ role: newRole })
         .eq('id', id);

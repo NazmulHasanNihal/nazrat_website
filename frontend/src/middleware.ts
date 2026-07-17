@@ -1,5 +1,6 @@
 import { Ratelimit } from "@upstash/ratelimit";
 import { Redis } from "@upstash/redis";
+import { getServerSession } from "./lib/supabase";
 
 // Initialize Redis only if env vars are present (to avoid crashing if user hasn't set them yet)
 const redisUrl = import.meta.env.UPSTASH_REDIS_REST_URL;
@@ -20,6 +21,23 @@ const ratelimit = redis ? new Ratelimit({
 export const onRequest = async (context: any, next: any) => {
   const requestUrl = new URL(context.request.url);
   const isApiV1 = requestUrl.pathname.startsWith('/api/v1/');
+
+  // --- Admin route protection (server-side, authoritative) ---
+  // Every /admin/* request must have a valid session AND an admin role.
+  // Component-level redirects in AdminLayout remain as defense-in-depth.
+  if (requestUrl.pathname.startsWith('/admin')) {
+    const session = await getServerSession(context.cookies);
+    if (!session.user || session.profile?.role !== 'admin') {
+      // API-style admin endpoints get 403; pages redirect to login.
+      if (requestUrl.pathname.startsWith('/admin/api') || requestUrl.pathname.includes('.')) {
+        return new Response(JSON.stringify({ error: 'Forbidden' }), {
+          status: 403,
+          headers: { 'Content-Type': 'application/json' },
+        });
+      }
+      return context.redirect('/account/login?redirect=' + encodeURIComponent(requestUrl.pathname));
+    }
+  }
 
   // CSRF Protection
   let csrfToken = context.cookies.get('csrf_token')?.value;

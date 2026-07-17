@@ -8,7 +8,7 @@ import { supabase } from '../lib/supabase';
 const [categoriesResult, settingsResult] = await Promise.all([
   supabase
     .from('categories')
-    .select('title, slug, is_mega, order_index')
+    .select('title, slug, is_mega, menu_data, order_index')
     .order('order_index', { ascending: true })
     .limit(6),
   supabase
@@ -21,6 +21,13 @@ const [categoriesResult, settingsResult] = await Promise.all([
 const dbCategories = categoriesResult.data;
 const announcementText = settingsResult.data?.announcement_text || "";
 
+// Attach the mega-menu payload to each category so MegaMenu can render without
+// a client-side Supabase fetch.
+const categoriesWithMenu = (dbCategories || []).map((c) => ({
+  ...c,
+  menuData: { isMega: c.is_mega, ...(c.menu_data || {}) },
+}));
+
 const defaultCategories = [
   { title: 'Clothing', slug: 'clothing' },
   { title: 'Jewellery', slug: 'jewellery' },
@@ -30,7 +37,7 @@ const defaultCategories = [
   { title: 'Self-Care', slug: 'self-care' },
 ];
 
-const categories = dbCategories && dbCategories.length > 0 ? dbCategories : defaultCategories;
+const categories = (dbCategories && dbCategories.length > 0 ? categoriesWithMenu : defaultCategories);
 
 const leftCategories = categories.slice(0, Math.ceil(categories.length / 2));
 const rightCategories = categories.slice(Math.ceil(categories.length / 2));
@@ -61,7 +68,7 @@ const rightCategories = categories.slice(Math.ceil(categories.length / 2));
         </a>
         <nav class="flex items-center h-full gap-6 xl:gap-8">
           {leftCategories.map((cat, idx) => (
-            <MegaMenu client:idle title={cat.title} category={cat.slug} align={idx === 0 ? 'left' : 'center'} />
+            <MegaMenu client:idle title={cat.title} category={cat.slug} align={idx === 0 ? 'left' : 'center'} menuData={(cat as any).menuData} />
           ))}
         </nav>
       </div>
@@ -81,13 +88,13 @@ const rightCategories = categories.slice(Math.ceil(categories.length / 2));
       <div class="hidden lg:flex items-center h-full pl-16 xl:pl-24 mr-auto">
         <nav id="right-nav-categories" class="flex items-center h-full gap-6 xl:gap-8 transition-all duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] origin-left">
           {rightCategories.map((cat, idx) => (
-            <MegaMenu client:idle title={cat.title} category={cat.slug} align={idx === rightCategories.length - 1 ? 'right' : 'center'} />
+            <MegaMenu client:idle title={cat.title} category={cat.slug} align={idx === rightCategories.length - 1 ? 'right' : 'center'} menuData={(cat as any).menuData} />
           ))}
         </nav>
       </div>
 
       <div class="shrink-0">
-        <HeaderActions client:load />
+        <HeaderActions client:idle />
       </div>
     </div>
 

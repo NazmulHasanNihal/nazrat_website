@@ -28,3 +28,8 @@ dist-ssr
 
 # Vercel
 .vercel/
+
+# Local agent/cache artifacts
+.zcode/
+frontend/playwright-report/
+frontend/test-results/

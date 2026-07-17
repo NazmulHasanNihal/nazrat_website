@@ -22,7 +22,7 @@ export default defineConfig({
     }
   ],
   webServer: {
-    command: 'npm run build && npm run start',
+    command: process.env.CI ? 'npm run build && npm run preview' : 'npm run dev',
     url: 'http://localhost:4321',
     reuseExistingServer: !process.env.CI,
     timeout: 120 * 1000,

@@ -10,7 +10,8 @@ if (user) {
 }
 ---
 
-<Layout title="Create Account | NAZRAT">
+<Layout title="Create Account | NAZRAT" noindex={true}>
+  <meta slot="head" name="csrf-token" content={Astro.locals.csrfToken} />
   <!-- Hero Banner -->
   <div class="bg-brand-forest text-white py-12 px-4 text-center">
     <h1 class="text-3xl font-serif mb-2">Join NAZRAT</h1>

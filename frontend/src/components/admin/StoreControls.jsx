@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { supabase } from '../../lib/supabase';
+import { getBrowserAuthClient } from '../../lib/supabase';
+const sb = getBrowserAuthClient();
 
 export default function StoreControls() {
   const [loading, setLoading] = useState(true);
@@ -36,13 +37,13 @@ export default function StoreControls() {
       const fileName = `${Date.now()}-${Math.random().toString(36).substring(2)}.${fileExt}`;
       const filePath = `sliders/${fileName}`;
 
-      const { error: uploadError } = await supabase.storage
+      const { error: uploadError } = await sb.storage
         .from('uploads')
         .upload(filePath, file);
 
       if (uploadError) throw uploadError;
 
-      const { data } = supabase.storage.from('uploads').getPublicUrl(filePath);
+      const { data } = sb.storage.from('uploads').getPublicUrl(filePath);
       
       setNewSlider(prev => ({ ...prev, image_url: data.publicUrl }));
     } catch (error) {
@@ -59,7 +60,7 @@ export default function StoreControls() {
   const fetchSettings = async () => {
     try {
       setLoading(true);
-      const { data, error } = await supabase
+      const { data, error } = await sb
         .from('store_settings')
         .select('*')
         .eq('id', 1)
@@ -89,7 +90,7 @@ export default function StoreControls() {
   const handleUpdate = async (updatedSettings) => {
     try {
       setSaving(true);
-      const { error } = await supabase
+      const { error } = await sb
         .from('store_settings')
         .upsert({ id: 1, ...updatedSettings });
 
@@ -98,7 +99,7 @@ export default function StoreControls() {
       alert('Settings updated successfully!');
     } catch (err) {
       if (err.message && (err.message.includes('social_links') || err.message.includes('column'))) {
-        alert('Failed to save settings: The "social_links" column does not exist in your store_settings table. Please run the SQL migration (supabase/schema_v5_socials.sql) in your Supabase SQL Editor first!');
+        alert('Failed to save settings: The "social_links" column does not exist in your store_settings table. Please run the SQL migration (sb/schema_v5_socials.sql) in your Supabase SQL Editor first!');
       } else {
         alert('Error saving settings: ' + err.message);
       }

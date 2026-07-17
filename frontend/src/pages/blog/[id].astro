@@ -4,6 +4,19 @@ import { supabase } from '../../lib/supabase';
 import { marked } from 'marked';
 import { Image } from 'astro:assets';
 
+// Pre-generate all published posts at build time, then serve via ISR so new
+// posts appear without a full redeploy. getStaticPaths supplies the id params.
+export const prerender = true;
+export const isr = { expiration: 300 };
+
+export async function getStaticPaths() {
+  const { data: posts } = await supabase
+    .from('posts')
+    .select('id')
+    .eq('status', 'Published');
+  return (posts || []).map((p: { id: string }) => ({ params: { id: p.id } }));
+}
+
 const { id } = Astro.params;
 
 // Fetch specific post
@@ -27,14 +40,31 @@ const structuredData = {
   "headline": post.title,
   "image": post.image_url ? [post.image_url.split('?')[0]] : [],
   "datePublished": post.created_at,
+  "dateModified": post.updated_at || post.created_at,
   "author": [{
       "@type": "Person",
       "name": post.author || "NAZRAT Editorial"
-  }]
+  }],
+  "publisher": {
+    "@type": "Organization",
+    "name": "NAZRAT",
+    "logo": {
+      "@type": "ImageObject",
+      "url": "https://nazrat.com/logo.png"
+    }
+  },
+  "mainEntityOfPage": {
+    "@type": "WebPage",
+    "@id": Astro.url ? Astro.url.href : ''
+  }
 };
+
+const dynamicOgImage = Astro.url
+  ? new URL(`/api/og.png?title=${encodeURIComponent(post.title)}&image=${encodeURIComponent(post.image_url || '')}`, Astro.url).href
+  : (post.image_url || '/logo.png');
 ---
 
-<Layout title={`${post.title} | NAZRAT Editorial`} structuredData={structuredData}>
+<Layout title={`${post.title} | NAZRAT Editorial`} structuredData={structuredData} ogImage={dynamicOgImage}>
   <article class="min-h-screen bg-gray-50 pb-24">
     {/* Hero Section */}
     {post.image_url ? (

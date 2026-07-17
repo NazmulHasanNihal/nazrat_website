@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { supabase } from '../../lib/supabase';
+import { getBrowserAuthClient } from '../../lib/supabase';
+const sb = getBrowserAuthClient();
 
 export default function CategoryManager() {
   const [categories, setCategories] = useState([]);
@@ -22,7 +23,7 @@ export default function CategoryManager() {
   const fetchCategories = async () => {
     try {
       setLoading(true);
-      const { data, error } = await supabase
+      const { data, error } = await sb
         .from('categories')
         .select('*')
         .order('order_index', { ascending: true })
@@ -63,7 +64,7 @@ export default function CategoryManager() {
 
     try {
       setSaving(true);
-      const { error } = await supabase.from('categories').insert([{
+      const { error } = await sb.from('categories').insert([{
         title: formData.title,
         slug: formData.slug,
         image_url: formData.image_url,
@@ -85,7 +86,7 @@ export default function CategoryManager() {
   const handleDelete = async (id) => {
     if (!confirm('Are you sure you want to delete this category?')) return;
     try {
-      const { error } = await supabase.from('categories').delete().eq('id', id);
+      const { error } = await sb.from('categories').delete().eq('id', id);
       if (error) throw error;
       setCategories(categories.filter(c => c.id !== id));
     } catch (err) {

@@ -3,6 +3,10 @@ import Layout from '../../layouts/Layout.astro';
 import { supabase } from '../../lib/supabase';
 import { Image } from 'astro:assets';
 
+// Collection landing pages are cacheable content — serve via ISR.
+export const prerender = false;
+export const isr = { expiration: 300 };
+
 const { path } = Astro.params;
 const parts = path ? path.split('/').filter(Boolean) : [];
 const categorySlug = parts[0];
@@ -24,6 +28,24 @@ const { data: catData, error } = await supabase
 
 if (error || !catData) {
   return Astro.redirect('/products');
+}
+
+// Curated collection (admin-managed via admin/collections). If a row matches the
+// top-level slug, we render its title/description/hero image and curated product
+// grid. Otherwise the standard category browsing (below) is used unchanged.
+const { data: curatedCollection } = await supabase
+  .from('collections')
+  .select('*')
+  .eq('slug', categorySlug.toLowerCase())
+  .maybeSingle();
+
+let curatedProducts: any[] = [];
+if (curatedCollection?.product_ids?.length) {
+  const { data: cp } = await supabase
+    .from('products')
+    .select('id, title, price, image_url')
+    .in('id', curatedCollection.product_ids);
+  curatedProducts = cp || [];
 }
 
 const slugify = (text: string) => text.toString().toLowerCase()
@@ -98,14 +120,32 @@ const getHref = (item: string) => {
   }
 };
 
+const collectionSchema = {
+  "@context": "https://schema.org",
+  "@type": "CollectionPage",
+  "name": pageTitle,
+  "url": Astro.url ? Astro.url.href : '',
+  "breadcrumb": {
+    "@type": "BreadcrumbList",
+    "itemListElement": [
+      { "@type": "ListItem", "position": 1, "name": "Home", "item": Astro.url ? new URL("/", Astro.url).href : '' },
+      { "@type": "ListItem", "position": 2, "name": "Collections", "item": Astro.url ? new URL("/products", Astro.url).href : '' },
+      { "@type": "ListItem", "position": 3, "name": pageTitle }
+    ]
+  }
+};
+
+const dynamicOgImage = Astro.url
+  ? new URL(`/api/og.png?title=${encodeURIComponent(pageTitle)}&image=${encodeURIComponent((catData.image_url || getFallbackImage(pageTitle)).split('?')[0])}`, Astro.url).href
+  : (catData.image_url || '/logo.png');
 ---
 
-<Layout title={`${pageTitle} | NAZRAT Collections`}>
+<Layout title={`${pageTitle} | NAZRAT Collections`} structuredData={collectionSchema} ogImage={dynamicOgImage}>
   <!-- Hero Header -->
   <div class="relative bg-brand-forest text-white py-20 px-4 text-center overflow-hidden">
     <div class="absolute inset-0 opacity-20">
       <Image 
-        src={(catData.image_url || getFallbackImage(pageTitle)).split('?')[0] + '?q=80'} 
+        src={((curatedCollection?.image_url || catData.image_url || getFallbackImage(pageTitle)).split('?')[0] + '?q=80')} 
         alt="Background" 
         width={1920}
         height={600}
@@ -122,9 +162,9 @@ const getHref = (item: string) => {
           Back to {catData.title}
         </a>
       )}
-      <h1 class="text-4xl md:text-5xl font-serif mb-4 capitalize">{pageTitle}</h1>
+      <h1 class="text-4xl md:text-5xl font-serif mb-4 capitalize">{curatedCollection ? curatedCollection.title : pageTitle}</h1>
       <p class="text-brand-gold tracking-[0.2em] uppercase text-sm md:text-base font-semibold">
-        {viewMode === 'groups' ? 'Explore by Collection' : 'Discover the Category'}
+        {curatedCollection ? (curatedCollection.description || 'Curated Collection') : (viewMode === 'groups' ? 'Explore by Collection' : 'Discover the Category')}
       </p>
     </div>
   </div>
@@ -167,4 +207,32 @@ const getHref = (item: string) => {
       </div>
     )}
   </div>
+
+  {curatedCollection && curatedProducts.length > 0 && (
+    <div class="container mx-auto px-4 pb-20 max-w-7xl">
+      <h2 class="text-2xl md:text-3xl font-serif text-center mb-10 text-gray-900">Curated Picks</h2>
+      <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 md:gap-6">
+        {curatedProducts.map((p: any) => (
+          <a 
+            href={`/products/${p.id}`}
+            class="group relative aspect-[4/5] overflow-hidden rounded-3xl shadow-md hover:shadow-2xl hover:-translate-y-1 transition-all duration-500 flex flex-col items-center justify-center bg-gray-100 border border-black/5"
+          >
+            <Image 
+              src={(p.image_url || getFallbackImage(p.title)).split('?')[0] + '?q=80'} 
+              alt={p.title} 
+              width={600}
+              height={750}
+              format="avif"
+              class="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-700 ease-out" 
+            />
+            <div class="absolute inset-0 bg-gradient-to-t from-black/70 via-black/25 to-black/5 group-hover:from-[#2A5C38]/80 transition-all duration-500"></div>
+            <div class="relative z-10 w-full flex flex-col items-center justify-center p-6">
+              <h3 class="text-white font-bold text-lg md:text-xl tracking-wide uppercase text-center drop-shadow-lg group-hover:text-brand-gold font-serif">{p.title}</h3>
+              <span class="text-brand-gold mt-2 text-sm font-semibold">৳ {Number(p.price).toLocaleString()}</span>
+            </div>
+          </a>
+        ))}
+      </div>
+    </div>
+  )}
 </Layout>

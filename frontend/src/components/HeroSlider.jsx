@@ -2,7 +2,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import useEmblaCarousel from 'embla-carousel-react';
 import Autoplay from 'embla-carousel-autoplay';
 import { ChevronLeft, ChevronRight, Play, Pause } from 'lucide-react';
-import { supabase, getOptimizedImage } from '../lib/supabase';
+import { getOptimizedImage } from '../lib/image';
 
 const defaultSlides = [
   {
@@ -91,12 +91,9 @@ export default function HeroSlider({ autoPlayInterval = 5000, initialSlides }) {
 
     async function fetchSliders() {
       try {
-        const { data, error } = await supabase
-          .from('store_settings')
-          .select('hero_sliders')
-          .eq('id', 1)
-          .single();
-
+        const res = await fetch('/api/v1/store-settings');
+        if (!res.ok) return;
+        const data = await res.json();
         if (data && data.hero_sliders && data.hero_sliders.length > 0) {
           setSlides(getFormattedSlides(data.hero_sliders));
         }

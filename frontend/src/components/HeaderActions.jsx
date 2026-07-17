@@ -1,11 +1,11 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useStore } from '@nanostores/react';
 import { cartItems } from '../store/cartStore';
-import { wishlistItems } from '../store/wishlistStore';
+import { wishlistItems, initWishlistSync } from '../store/wishlistStore';
 import { openCart, openSearch, closeSearch, isSearchOpen } from '../store/uiStore';
 import { supabase } from '../lib/supabase';
 import { Search, Heart, User, ShoppingBag, Settings, LogOut, ChevronDown } from 'lucide-react';
-import { activeCurrency } from '../store/currencyStore';
+import { activeCurrency, loadCurrencyRates } from '../store/currencyStore';
 
 export default function HeaderActions() {
   const searchOpen = useStore(isSearchOpen);
@@ -24,6 +24,12 @@ export default function HeaderActions() {
   const totalWishlistItems = wishlist.length;
 
   useEffect(() => {
+    // Initialize wishlist DB sync (lazy-loads Supabase only when signed in)
+    initWishlistSync();
+
+    // Load admin-managed currency rates (falls back to hardcoded defaults)
+    loadCurrencyRates();
+
     // Check session on mount
     const checkSession = async () => {
       const { data: { session } } = await supabase.auth.getSession();

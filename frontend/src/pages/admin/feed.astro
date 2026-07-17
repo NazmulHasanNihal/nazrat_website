@@ -1,0 +1,49 @@
+---
+import AdminLayout from '../../layouts/AdminLayout.astro';
+import CrudManager from '../../components/admin/CrudManager.jsx';
+import { getServerSession, createAuthClient } from '../../lib/supabase';
+
+const { user, profile } = await getServerSession(Astro.cookies);
+if (!user || profile?.role !== 'admin') return Astro.redirect('/account/login');
+
+const authClient = createAuthClient(Astro.cookies.get('sb-access-token')?.value || '');
+const [{ data: shoppable }, { data: styled }] = await Promise.all([
+  authClient.from('shoppable_feed').select('*').order('order_index', { ascending: true }),
+  authClient.from('styled_by_you').select('*').order('order_index', { ascending: true }),
+]);
+---
+
+<AdminLayout title="Feeds - NAZRAT Admin">
+  <CrudManager
+    client:load
+    table="shoppable_feed"
+    orderBy="order_index"
+    title="Shoppable Feed"
+    description="Curated shoppable grid driven by product IDs."
+    initialRows={(shoppable || []) as any}
+    columns={[
+      { key: 'title', label: 'Title', type: 'text' },
+      { key: 'image_url', label: 'Image URL', type: 'text' },
+      { key: 'product_ids', label: 'Product IDs (JSON array)', type: 'json' },
+      { key: 'order_index', label: 'Order', type: 'number' },
+      { key: 'active', label: 'Active', type: 'checkbox' },
+    ]}
+  />
+  <div class="mt-12 border-t border-gray-200 pt-8">
+    <CrudManager
+      client:load
+      table="styled_by_you"
+      orderBy="order_index"
+      title="Styled By You"
+      description="User-generated style gallery."
+      initialRows={(styled || []) as any}
+      columns={[
+        { key: 'title', label: 'Title', type: 'text' },
+        { key: 'image_url', label: 'Image URL', type: 'text' },
+        { key: 'product_ids', label: 'Product IDs (JSON array)', type: 'json' },
+        { key: 'order_index', label: 'Order', type: 'number' },
+        { key: 'active', label: 'Active', type: 'checkbox' },
+      ]}
+    />
+  </div>
+</AdminLayout>

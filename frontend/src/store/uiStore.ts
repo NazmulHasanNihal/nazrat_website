@@ -4,6 +4,7 @@ export const isCartOpen = atom(false);
 export const isSearchOpen = atom(false);
 export const quickViewProductId = atom<string | null>(null);
 export const isMobileMenuOpen = atom(false);
+export const isProductReviewsVisible = atom(false);
 
 export function openCart() { isCartOpen.set(true); }
 export function closeCart() { isCartOpen.set(false); }

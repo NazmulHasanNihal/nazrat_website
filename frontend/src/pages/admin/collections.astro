@@ -1,0 +1,30 @@
+---
+import AdminLayout from '../../layouts/AdminLayout.astro';
+import CrudManager from '../../components/admin/CrudManager.jsx';
+import { getServerSession, createAuthClient } from '../../lib/supabase';
+
+const { user, profile } = await getServerSession(Astro.cookies);
+if (!user || profile?.role !== 'admin') return Astro.redirect('/account/login');
+
+const authClient = createAuthClient(Astro.cookies.get('sb-access-token')?.value || '');
+const { data: rows } = await authClient.from('collections').select('*').order('title', { ascending: true });
+---
+
+<AdminLayout title="Collections - NAZRAT Admin">
+  <CrudManager
+    client:load
+    table="collections"
+    orderBy="title"
+    title="Curated Collections"
+    description="Build landing pages from product IDs (comma-separated). Replaces the hardcoded collection data."
+    initialRows={(rows || []) as any}
+    columns={[
+      { key: 'slug', label: 'Slug (URL)', type: 'text' },
+      { key: 'title', label: 'Title', type: 'text' },
+      { key: 'description', label: 'Description', type: 'textarea' },
+      { key: 'image_url', label: 'Image URL', type: 'text' },
+      { key: 'product_ids', label: 'Product IDs (JSON array)', type: 'json' },
+      { key: 'is_featured', label: 'Featured', type: 'checkbox' },
+    ]}
+  />
+</AdminLayout>

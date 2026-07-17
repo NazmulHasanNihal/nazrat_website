@@ -6,7 +6,7 @@ import ProductAccordions from '../../components/ProductAccordions.jsx';
 import ProductForm from '../../components/ProductForm.jsx';
 import ProductBundle from '../../components/ProductBundle.jsx';
 import ProductCardInteractive from '../../components/ProductCardInteractive.jsx';
-import ProductReviews from '../../components/ProductReviews.jsx';
+import ProductReviewsLazy from '../../components/ProductReviewsLazy.jsx';
 import PriceDisplay from '../../components/PriceDisplay.jsx';
 import ImageMagnifier from '../../components/ImageMagnifier.jsx';
 import { supabase } from '../../lib/supabase';
@@ -135,6 +135,12 @@ if (reviews && reviews.length > 0) {
 
 const priceAmount = parseFloat(product.price.toString().replace(/[^0-9.]/g, '')) || 0;
 
+// Reflect real stock state in structured data so Google doesn't show
+// out-of-stock / pre-order items as available for purchase.
+const availability = product.stock > 0
+  ? "https://schema.org/InStock"
+  : (product.allow_preorder ? "https://schema.org/PreOrder" : "https://schema.org/OutOfStock");
+
 const schemaObj: any = {
   "@context": "https://schema.org",
   "@type": "Product",
@@ -147,7 +153,7 @@ const schemaObj: any = {
     "url": Astro.url ? Astro.url.href : '',
     "priceCurrency": "BDT",
     "price": priceAmount,
-    "availability": "https://schema.org/InStock",
+    "availability": availability,
     "itemCondition": "https://schema.org/NewCondition"
   }
 };
@@ -318,22 +324,22 @@ const dynamicOgImage = Astro.url
       <div class="w-full lg:w-[45%]">
         <div class="sticky top-28">
           <h1 class="text-3xl md:text-4xl lg:text-5xl font-serif text-gray-900 mb-4 leading-tight">{product.title}</h1>
-          <PriceDisplay client:load amount={product.price} className="text-xl md:text-2xl font-medium text-brand-forest mb-8 block" />
+          <PriceDisplay client:visible amount={product.price} className="text-xl md:text-2xl font-medium text-brand-forest mb-8 block" />
           
           <div class="prose prose-sm text-gray-600 leading-relaxed mb-10 font-light">
             <p>{product.description}</p>
           </div>
 
           <!-- Product Form (Variants & Add to Cart) -->
-          <ProductForm client:load product={product} />
+          <ProductForm client:visible product={product} />
 
           {/* Dynamic Bundle / Complete the Look */}
           {activeBundle && (
-            <ProductBundle client:load primaryProduct={product} bundle={activeBundle} />
+            <ProductBundle client:visible primaryProduct={product} bundle={activeBundle} />
           )}
 
           <!-- Interactive Accordions -->
-          <ProductAccordions client:load />
+          <ProductAccordions client:visible />
 
           <!-- Meta Data -->
           <div class="mt-8 text-[10px] text-gray-400 uppercase tracking-widest flex items-center justify-between border-t border-gray-100 pt-6">
@@ -365,14 +371,41 @@ const dynamicOgImage = Astro.url
       </div>
     )}
 
-    <!-- Customer Reviews Section -->
-    <ProductReviews client:visible productId={product.id} />
+    <!-- Customer Reviews Section (lazy-loaded on scroll) -->
+    <div id="reviews-section">
+      <ProductReviewsLazy client:visible productId={product.id} />
+    </div>
   </div>
 
   <RecentlyViewed client:visible />
   
   {/* The StickyCart shows on mobile when scrolling past the main buttons */}
   <StickyCart client:idle product={product} />
+
+  <!-- Reveal lazy reviews when scrolled into view -->
+  <script is:inline>
+    (function () {
+      var el = document.getElementById('reviews-section');
+      if (!el) return;
+      if (!('IntersectionObserver' in window)) {
+        document.dispatchEvent(new CustomEvent('reviews:visible'));
+        return;
+      }
+      var io = new IntersectionObserver(function (entries) {
+        entries.forEach(function (e) {
+          if (e.isIntersecting) {
+            document.dispatchEvent(new CustomEvent('reviews:visible'));
+            io.disconnect();
+          }
+        });
+      }, { rootMargin: '200px' });
+      io.observe(el);
+      document.addEventListener('reviews:visible', function () {
+        // set the nanostore flag via a global hook exposed by ProductReviewsLazy
+        if (window.__setReviewsVisible) window.__setReviewsVisible();
+      });
+    })();
+  </script>
 
   <!-- Klaviyo Viewed Product Tracking via Partytown -->
   <script is:inline define:vars={{

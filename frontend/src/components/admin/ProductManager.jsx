@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { supabase } from '../../lib/supabase';
+import { getBrowserAuthClient } from '../../lib/supabase';
+const sb = getBrowserAuthClient();
 
 export default function ProductManager() {
   const [products, setProducts] = useState([]);
@@ -30,7 +31,7 @@ export default function ProductManager() {
     try {
       setLoading(true);
       // Fetch products
-      const { data: prodData, error: prodErr } = await supabase
+      const { data: prodData, error: prodErr } = await sb
         .from('products')
         .select('*')
         .order('created_at', { ascending: false });
@@ -39,7 +40,7 @@ export default function ProductManager() {
       setProducts(prodData || []);
 
       // Fetch categories for dropdown
-      const { data: catData, error: catErr } = await supabase
+      const { data: catData, error: catErr } = await sb
         .from('categories')
         .select('slug, title, menu_data')
         .order('order_index', { ascending: true });
@@ -97,7 +98,7 @@ export default function ProductManager() {
         colors: colorsArray
       };
 
-      const { error } = await supabase.from('products').upsert([payload]);
+      const { error } = await sb.from('products').upsert([payload]);
       
       if (error) throw error;
       
@@ -121,13 +122,13 @@ export default function ProductManager() {
       const fileName = `${Date.now()}-${Math.random().toString(36).substring(2)}.${fileExt}`;
       const filePath = `products/${fileName}`;
 
-      const { error: uploadError } = await supabase.storage
+      const { error: uploadError } = await sb.storage
         .from('uploads')
         .upload(filePath, file);
 
       if (uploadError) throw uploadError;
 
-      const { data } = supabase.storage.from('uploads').getPublicUrl(filePath);
+      const { data } = sb.storage.from('uploads').getPublicUrl(filePath);
       
       setFormData(prev => ({ ...prev, image_url: data.publicUrl }));
     } catch (error) {
@@ -139,7 +140,7 @@ export default function ProductManager() {
 
   const handleImageDelete = async () => {
     if (!formData.image_url) return;
-    if (!formData.image_url.includes('supabase.co/storage/v1/object/public/uploads/')) {
+    if (!formData.image_url.includes('sb.co/storage/v1/object/public/uploads/')) {
       setFormData(prev => ({ ...prev, image_url: '' }));
       return;
     }
@@ -148,7 +149,7 @@ export default function ProductManager() {
       setUploading(true);
       const filePath = formData.image_url.split('/uploads/')[1];
       if (filePath) {
-        const { error } = await supabase.storage.from('uploads').remove([filePath]);
+        const { error } = await sb.storage.from('uploads').remove([filePath]);
         if (error) throw error;
       }
       setFormData(prev => ({ ...prev, image_url: '' }));
@@ -178,7 +179,7 @@ export default function ProductManager() {
   const handleDelete = async (id) => {
     if (!confirm('Are you sure you want to delete this product?')) return;
     try {
-      const { error } = await supabase.from('products').delete().eq('id', id);
+      const { error } = await sb.from('products').delete().eq('id', id);
       if (error) throw error;
       setProducts(products.filter(p => p.id !== id));
     } catch (err) {

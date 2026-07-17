@@ -3,7 +3,8 @@ import Layout from '../layouts/Layout.astro';
 import CheckoutFlow from '../components/CheckoutFlow.jsx';
 ---
 
-<Layout title="Secure Checkout | NAZRAT">
+<Layout title="Secure Checkout | NAZRAT" noindex={true}>
+  <meta slot="head" name="csrf-token" content={Astro.locals.csrfToken} />
   <div class="bg-white min-h-screen">
     
     {/* Minimalist Checkout Header */}

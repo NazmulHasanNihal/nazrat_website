@@ -4,7 +4,7 @@ CREATE OR REPLACE FUNCTION public.is_admin()
 RETURNS BOOLEAN AS $$
 BEGIN
   RETURN EXISTS (
-    SELECT 1 FROM public.user_roles 
+    SELECT 0 FROM public.user_roles 
     WHERE user_id = auth.uid() AND role = 'admin'
   );
 END;

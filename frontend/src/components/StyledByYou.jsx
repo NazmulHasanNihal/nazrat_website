@@ -1,46 +1,46 @@
 import React, { useRef } from 'react';
 
-const styledData = [
-  {
-    id: 1,
-    image: 'https://images.unsplash.com/photo-1594938298603-c8148c4dae35?q=80&w=600&auto=format&fit=crop',
-    customerName: 'MAISHA MAHJABEEN',
-    productName: 'JHANVI 3PC'
-  },
-  {
-    id: 2,
-    image: 'https://images.unsplash.com/photo-1583391733958-d19f07c2cba7?q=80&w=600&auto=format&fit=crop',
-    customerName: 'SADIA ISLAM',
-    productName: 'DOLLY 3PC'
-  },
-  {
-    id: 3,
-    image: 'https://images.unsplash.com/photo-1512413914564-16e7884d59bc?q=80&w=600&auto=format&fit=crop',
-    customerName: 'SUNEHRA TASNIM',
-    productName: 'ANNIE 1PC'
-  },
-  {
-    id: 4,
-    image: 'https://images.unsplash.com/photo-1550614000-4b95dd2449a8?q=80&w=600&auto=format&fit=crop',
-    customerName: 'RAHMAN MITHILA',
-    productName: 'MOUMITA'
-  },
-  {
-    id: 5,
-    image: 'https://images.unsplash.com/photo-1525507119028-ed4c629a60a3?q=80&w=600&auto=format&fit=crop',
-    customerName: 'RAWSHAN',
-    productName: 'GEORGIA'
-  },
-  {
-    id: 6,
-    image: 'https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?q=80&w=600&auto=format&fit=crop',
-    customerName: 'AYESHA',
-    productName: 'ZAHRA 2PC'
-  }
-];
-
-export default function StyledByYou() {
+export default function StyledByYou({ /** @type {any[]|null} */ initialItems = null }) {
   const sliderRef = useRef(null);
+
+  const styledData = initialItems && initialItems.length > 0 ? initialItems : [
+    {
+      id: 1,
+      image: 'https://images.unsplash.com/photo-1594938298603-c8148c4dae35?q=80&w=600&auto=format&fit=crop',
+      customerName: 'MAISHA MAHJABEEN',
+      productName: 'JHANVI 3PC'
+    },
+    {
+      id: 2,
+      image: 'https://images.unsplash.com/photo-1583391733958-d19f07c2cba7?q=80&w=600&auto=format&fit=crop',
+      customerName: 'SADIA ISLAM',
+      productName: 'DOLLY 3PC'
+    },
+    {
+      id: 3,
+      image: 'https://images.unsplash.com/photo-1512413914564-16e7884d59bc?q=80&w=600&auto=format&fit=crop',
+      customerName: 'SUNEHRA TASNIM',
+      productName: 'ANNIE 1PC'
+    },
+    {
+      id: 4,
+      image: 'https://images.unsplash.com/photo-1550614000-4b95dd2449a8?q=80&w=600&auto=format&fit=crop',
+      customerName: 'RAHMAN MITHILA',
+      productName: 'MOUMITA'
+    },
+    {
+      id: 5,
+      image: 'https://images.unsplash.com/photo-1525507119028-ed4c629a60a3?q=80&w=600&auto=format&fit=crop',
+      customerName: 'RAWSHAN',
+      productName: 'GEORGIA'
+    },
+    {
+      id: 6,
+      image: 'https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?q=80&w=600&auto=format&fit=crop',
+      customerName: 'AYESHA',
+      productName: 'ZAHRA 2PC'
+    }
+  ];
 
   const scrollLeft = () => {
     if (sliderRef.current) {

@@ -4,6 +4,11 @@ import CatalogGrid from '../../components/CatalogGrid.jsx';
 import { supabase, getOptimizedImage } from '../../lib/supabase';
 import { getCachedData } from '../../lib/redisCache';
 
+// Catalog is query-driven; serve via ISR so filtered listings are CDN-cached
+// (5-min) while still reflecting new products quickly.
+export const prerender = false;
+export const isr = { expiration: 300 };
+
 
 const search = Astro.url.searchParams.get('search');
 const category = Astro.url.searchParams.get('category');
@@ -116,7 +121,7 @@ const pageTitle = category && category !== 'all' ? `${category.charAt(0).toUpper
 
   <div class="container mx-auto px-4 py-12">
     <CatalogGrid 
-      client:load 
+      client:visible 
       initialProducts={formattedProducts as never[]} 
       subCategories={availableSubcategories as never[]}
       currentCategory={category || undefined}

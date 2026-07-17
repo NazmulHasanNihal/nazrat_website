@@ -1,20 +1,26 @@
 ---
 import '../styles/global.css';
+// Self-hosted fonts. Only the three families actually used across the storefront
+// are loaded globally, and only the weights we use (subset) to keep payload small.
+// `hind-siliguri` (Bangla) and `great-vibes` (decorative) are loaded on-demand
+// where needed instead of on every page.
 // @ts-ignore
-import '@fontsource/inter';
+import '@fontsource/inter/400.css';
 // @ts-ignore
-import '@fontsource/outfit';
+import '@fontsource/inter/500.css';
 // @ts-ignore
-import '@fontsource/playfair-display';
+import '@fontsource/outfit/400.css';
 // @ts-ignore
-import '@fontsource/hind-siliguri';
+import '@fontsource/outfit/600.css';
 // @ts-ignore
-import '@fontsource/great-vibes';
+import '@fontsource/playfair-display/400.css';
+// @ts-ignore
+import '@fontsource/playfair-display/600.css';
 import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
 import CartDrawer from '../components/CartDrawer.jsx';
 import QuickViewModal from '../components/QuickViewModal.jsx';
-import LiveSearch from '../components/LiveSearch.jsx';
+import LiveSearch from '../components/LiveSearchLazy.jsx';
 import MobileMenuDrawer from '../components/MobileMenuDrawer.jsx';
 import FloatingCartWidget from '../components/FloatingCartWidget.jsx';
 import SmoothScroll from '../components/SmoothScroll.jsx';
@@ -24,6 +30,15 @@ import { SEO } from 'astro-seo';
 import { ClientRouter } from 'astro:transitions';
 import { supabase } from '../lib/supabase';
 import { getCachedData } from '../lib/redisCache';
+
+// Server-side category fetch so the mobile drawer renders without a client SDK.
+const mobileCategories = await getCachedData('global_categories_mobile', async () => {
+  const { data } = await supabase
+    .from('categories')
+    .select('id, title, slug, is_mega, menu_data')
+    .order('order_index', { ascending: true });
+  return data || [];
+}, 300);
 
 interface Props {
 	title?: string;
@@ -35,6 +50,7 @@ interface Props {
 	structuredData?: any;
 	prevUrl?: string;
 	nextUrl?: string;
+	noindex?: boolean;
 }
 
 const { 
@@ -46,7 +62,8 @@ const {
 	priceCurrency = "BDT",
 	structuredData,
 	prevUrl,
-	nextUrl
+	nextUrl,
+	noindex = false
 } = Astro.props;
 
 let finalTitle = title;
@@ -69,7 +86,9 @@ try {
 	// Silently ignore SSR DB fetch errors for SEO block
 }
 
-const canonicalUrl = Astro.url ? new URL(Astro.url.pathname, Astro.url.origin).href : undefined;
+// Prefer an explicit SITE_URL (env) so canonical/OG don't point at preview URLs.
+const siteUrl = import.meta.env.SITE_URL || Astro.site?.href || (Astro.url ? Astro.url.origin : '');
+const canonicalUrl = Astro.url ? new URL(Astro.url.pathname, siteUrl).href : undefined;
 
 const metaExtensions: any[] = [
 	{ name: "viewport", content: "width=device-width, initial-scale=1.0" },
@@ -81,13 +100,14 @@ if (priceAmount !== undefined) {
 	metaExtensions.push({ property: "product:price:currency", content: priceCurrency } as any);
 }
 
-const csrfToken = Astro.locals.csrfToken;
+// CSRF tokens are emitted per-page by server-rendered form pages (checkout,
+// account) to avoid touching request headers on statically prerendered pages.
 ---
 <!doctype html>
 <html lang="en">
 	<head>
 		<meta charset="UTF-8" />
-		{csrfToken && <meta name="csrf-token" content={csrfToken} />}
+		<slot name="head" />
 		<PostHog />
 		<!-- Google Tag Manager -->
 		<script is:inline type="text/partytown">(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
@@ -104,16 +124,17 @@ const csrfToken = Astro.locals.csrfToken;
 		!function(){if(!window.klaviyo){window._klOnsite=window._klOnsite||[];try{window.klaviyo=new Proxy({},{get:function(n,i){return"push"===i?function(){var n;(n=window._klOnsite).push.apply(n,arguments)}:function(){for(var n=arguments.length,o=new Array(n),w=0;w<n;w++)o[w]=arguments[w];var t="function"==typeof o[o.length-1]?o.pop():void 0,e=new Promise((function(n){window._klOnsite.push([i].concat(o,[function(i){t&&t(i),n(i)}]))}));return e}}})}catch(n){window.klaviyo=window.klaviyo||[],window.klaviyo.push=function(){var n;(n=window._klOnsite).push.apply(n,arguments)}}}}(); 
 		</script>
 		<!-- End Klaviyo -->
-		<SEO
-			title={finalTitle}
-			description={finalDescription}
-			canonical={canonicalUrl}
-			openGraph={{
+			<SEO
+				title={finalTitle}
+				description={finalDescription}
+				canonical={canonicalUrl}
+				noindex={noindex}
+				openGraph={{
 				basic: {
 					title: finalTitle,
 					type: ogType,
 					image: ogImage,
-					url: Astro.url ? Astro.url.href : undefined,
+					url: canonicalUrl,
 				}
 			}}
 			twitter={{
@@ -123,16 +144,16 @@ const csrfToken = Astro.locals.csrfToken;
 				description: finalDescription,
 				image: ogImage,
 			}}
-			extend={{
-				link: [
-					{ rel: "icon", href: "/favicon.ico" }, 
-					{ rel: "icon", type: "image/svg+xml", href: "/favicon.svg" }, 
-					{ rel: "preconnect", href: "https://hnehrjejdpnmbhsjkhot.supabase.co", crossorigin: "anonymous" },
-					...(prevUrl ? [{ rel: "prev", href: prevUrl }] : []),
-					...(nextUrl ? [{ rel: "next", href: nextUrl }] : [])
-				],
-				meta: metaExtensions
-			}}
+				extend={{
+					link: [
+						{ rel: "icon", href: "/favicon.ico" }, 
+						{ rel: "icon", type: "image/svg+xml", href: "/favicon.svg" }, 
+						{ rel: "preconnect", href: "https://hnehrjejdpnmbhsjkhot.supabase.co", crossorigin: "anonymous" },
+						...(prevUrl ? [{ rel: "prev", href: prevUrl }] : []),
+						...(nextUrl ? [{ rel: "next", href: nextUrl }] : [])
+					],
+					meta: metaExtensions
+				}}
 		/>
 		{structuredData && (
 			<script is:inline type="application/ld+json" set:html={JSON.stringify(structuredData)} />
@@ -153,11 +174,11 @@ const csrfToken = Astro.locals.csrfToken;
 		<!-- Global Client-Side Modals & Widgets -->
 		<CartDrawer client:idle />
 		<QuickViewModal client:idle />
-		<LiveSearch client:idle />
-		<MobileMenuDrawer client:idle />
+		<LiveSearch />
+		<MobileMenuDrawer client:idle initialCategories={mobileCategories} />
 		<FloatingCartWidget client:idle />
 		
-		<SmoothScroll client:load />
+		<SmoothScroll client:idle />
 		<Toaster client:idle position="bottom-right" richColors />
 	</body>
 </html>

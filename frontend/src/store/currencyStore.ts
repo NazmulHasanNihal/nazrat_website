@@ -1,11 +1,12 @@
 import { atom } from 'nanostores';
+import { supabase } from '../lib/supabase';
 
 export type CurrencyCode = 'BDT' | 'USD' | 'GBP' | 'AED';
 
 export const activeCurrency = atom<CurrencyCode>('BDT');
 
-// Hardcoded exchange rates (Base: BDT)
-// In a real ERP system, these would be fetched periodically from an API
+// Fallback exchange rates (Base: BDT) — used until/if the DB rates load.
+// The admin manages live rates in the `currency_rates` table (admin/currency).
 export const exchangeRates: Record<CurrencyCode, number> = {
   BDT: 1,
   USD: 0.0091, // 1 USD = ~110 BDT
@@ -19,6 +20,29 @@ export const currencySymbols: Record<CurrencyCode, string> = {
   GBP: '£',
   AED: 'د.إ'
 };
+
+export const currencyCodes = Object.keys(exchangeRates) as CurrencyCode[];
+
+// Admin-controlled rates loaded from the `currency_rates` table (public read).
+// Call once on app init; falls back to the hardcoded values above on error.
+export async function loadCurrencyRates(): Promise<void> {
+  try {
+    const { data, error } = await supabase
+      .from('currency_rates')
+      .select('code, symbol, rate_to_bdt, is_active')
+      .eq('is_active', true);
+    if (error || !data || data.length === 0) return;
+    for (const row of data) {
+      const code = (row.code || '').toUpperCase() as CurrencyCode;
+      if (!(code in exchangeRates)) continue;
+      const rate = Number(row.rate_to_bdt);
+      if (!isNaN(rate) && rate > 0) exchangeRates[code] = 1 / rate; // rate_to_bdt: 1 unit -> BDT, store BDT -> 1 unit
+      if (row.symbol) currencySymbols[code] = row.symbol;
+    }
+  } catch (err) {
+    console.warn('loadCurrencyRates failed, using fallback rates', err);
+  }
+}
 
 // Helper to extract numeric price from strings like "৳ 4,500"
 export const parsePrice = (price: string | number): number => {

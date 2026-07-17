@@ -5,11 +5,12 @@ import WhatsNewSlider from '../components/WhatsNewSlider.jsx';
 import StyledByYou from '../components/StyledByYou.jsx';
 import ShoppableFeed from '../components/ShoppableFeed.jsx';
 import { supabase, getOptimizedImage } from '../lib/supabase';
+import { getOptimizedImage as getImage } from '../lib/image';
 import { getCachedData } from '../lib/redisCache';
 import { Image } from 'astro:assets';
 
 // Fetch Categories for the grid and Store Settings in parallel with Redis Caching
-const [categoriesResult, settingsResult] = await Promise.all([
+const [categoriesResult, settingsResult, newProductsResult] = await Promise.all([
   getCachedData('homepage:categories', async () => {
     const { data } = await supabase
       .from('categories')
@@ -25,8 +26,72 @@ const [categoriesResult, settingsResult] = await Promise.all([
       .eq('id', 1)
       .single();
     return data;
-  }, 300)
+  }, 300),
+  getCachedData('homepage:new_products', async () => {
+    const { data } = await supabase
+      .from('products')
+      .select('*')
+      .eq('is_new', true)
+      .limit(8);
+    return data;
+  }, 120)
 ]);
+
+const newProducts = newProductsResult || [];
+
+// --- Shoppable feed & Styled-by-you (DB-backed, admin-controlled) ---
+// Resolve product_ids -> product objects so the storefront reflects admin edits.
+async function resolveProducts(productIds: string[] = []) {
+  if (!productIds || productIds.length === 0) return [];
+  const { data } = await supabase
+    .from('products')
+    .select('id, title, price, image_url')
+    .in('id', productIds);
+  return data || [];
+}
+
+const [shopFeedResult, styledResult] = await Promise.all([
+  getCachedData('homepage:shoppable_feed', async () => {
+    const { data } = await supabase
+      .from('shoppable_feed')
+      .select('*')
+      .eq('active', true)
+      .order('order_index', { ascending: true });
+    if (!data || data.length === 0) return null;
+    const items = await Promise.all(data.map(async (row: any, i: number) => {
+      const products = await resolveProducts(row.product_ids || []);
+      const product = products[0];
+      return {
+        id: row.id,
+        imageUrl: row.image_url || product?.image_url || '',
+        username: row.title || '@nazrat_style',
+        product: product
+          ? { id: product.id, title: product.title, price: product.price, imageUrl: product.image_url }
+          : null,
+        colSpan: i % 3 === 0 ? 'col-span-1 md:col-span-2' : 'col-span-1',
+        rowSpan: i % 3 === 0 ? 'row-span-2' : 'row-span-1',
+      };
+    }));
+    return items.filter((it: any) => it.product);
+  }, 300),
+  getCachedData('homepage:styled_by_you', async () => {
+    const { data } = await supabase
+      .from('styled_by_you')
+      .select('*')
+      .eq('active', true)
+      .order('order_index', { ascending: true });
+    if (!data || data.length === 0) return null;
+    return data.map((row: any) => ({
+      id: row.id,
+      image: row.image_url || '',
+      customerName: (row.title || 'NAZRAT CUSTOMER').toUpperCase(),
+      productName: (row.product_ids && row.product_ids[0]) || '',
+    }));
+  }, 300),
+]);
+
+const shoppableFeedData = shopFeedResult;
+const styledByYouData = styledResult;
 
 const dbCategories = categoriesResult;
 const settings = settingsResult;
@@ -95,7 +160,7 @@ const structuredData = {
   </Fragment>
 
   <!-- 1. Hero Auto-Playing Slider -->
-  <HeroSlider client:load initialSlides={settings?.hero_sliders} />
+  <HeroSlider client:visible initialSlides={settings?.hero_sliders} />
 
   <!-- 2. Featured Categories (Uniform Grid) -->
   <section class="bg-gray-50 py-12 lg:py-16">
@@ -129,13 +194,13 @@ const structuredData = {
   </section>
 
   <!-- What's New Slider Section -->
-  {showWhatsNew && <WhatsNewSlider client:visible />}
+  {showWhatsNew && <WhatsNewSlider client:visible initialProducts={newProducts} />}
 
   <!-- Spotted In NAZRAT Shoppable Feed -->
-  <ShoppableFeed client:visible />
+  <ShoppableFeed client:visible initialPosts={shoppableFeedData as any} />
 
   <!-- Styled By You Section -->
-  <StyledByYou client:visible />
+  <StyledByYou client:visible initialItems={styledByYouData as any} />
 
 
 

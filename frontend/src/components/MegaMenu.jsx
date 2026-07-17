@@ -1,34 +1,10 @@
-import React, { useState, useEffect } from 'react';
-import { supabase } from '../lib/supabase';
+import React, { useState } from 'react';
 
-export default function MegaMenu({ title, category, align = 'left' }) {
+// `menuData` is passed from Header.astro (fetched server-side), so this island
+// needs no Supabase SDK. It should already include `isMega` merged in.
+export default function MegaMenu({ title, category, align = 'left', menuData }) {
   const [isOpen, setIsOpen] = useState(false);
-  const [data, setData] = useState(null);
-
-  useEffect(() => {
-    async function fetchMenuData() {
-      try {
-        const isSelfCare = category && (category.toLowerCase() === 'self-care' || category.toLowerCase() === 'selfcare');
-        const slugQuery = isSelfCare ? ['self-care', 'selfcare', 'selfCare'] : [category];
-
-        const { data: catData, error } = await supabase
-          .from('categories')
-          .select('is_mega, menu_data')
-          .in('slug', slugQuery)
-          .maybeSingle();
-        
-        if (catData) {
-          setData({
-            isMega: catData.is_mega,
-            ...catData.menu_data
-          });
-        }
-      } catch (err) {
-        console.error("Error fetching mega menu:", err);
-      }
-    }
-    fetchMenuData();
-  }, [category]);
+  const data = menuData || null;
 
   return (
     <div 

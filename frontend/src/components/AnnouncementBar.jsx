@@ -1,29 +1,11 @@
-import React, { useState, useEffect } from 'react';
-import { supabase } from '../lib/supabase';
+import React, { useState } from 'react';
 
+// Server-fed text only — no client Supabase SDK. Header.astro passes
+// `initialText` from the SSR store_settings query, so no fetch is needed.
 export default function AnnouncementBar({ initialText }) {
-  const [announcement, setAnnouncement] = useState(initialText || "Complimentary Premium 7-Layer Box Packaging on Orders Over ৳5,000");
-
-  useEffect(() => {
-    if (initialText !== undefined && initialText !== null && initialText !== "") return;
-
-    async function fetchAnnouncement() {
-      try {
-        const { data, error } = await supabase
-          .from('store_settings')
-          .select('announcement_text')
-          .eq('id', 1)
-          .single();
-        
-        if (data && data.announcement_text) {
-          setAnnouncement(data.announcement_text);
-        }
-      } catch (err) {
-        console.error("Error fetching announcement:", err);
-      }
-    }
-    fetchAnnouncement();
-  }, [initialText]);
+  const [announcement] = useState(
+    initialText || "Complimentary Premium 7-Layer Box Packaging on Orders Over ৳5,000"
+  );
 
   if (!announcement) return null;
 

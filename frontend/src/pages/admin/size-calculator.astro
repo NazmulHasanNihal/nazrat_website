@@ -1,0 +1,28 @@
+---
+import AdminLayout from '../../layouts/AdminLayout.astro';
+import CrudManager from '../../components/admin/CrudManager.jsx';
+import { getServerSession, createAuthClient } from '../../lib/supabase';
+
+const { user, profile } = await getServerSession(Astro.cookies);
+if (!user || profile?.role !== 'admin') return Astro.redirect('/account/login');
+
+const authClient = createAuthClient(Astro.cookies.get('sb-access-token')?.value || '');
+const { data: rows } = await authClient.from('size_calculator_config').select('*').order('category', { ascending: true });
+---
+
+<AdminLayout title="Size Calculator - NAZRAT Admin">
+  <CrudManager
+    client:load
+    table="size_calculator_config"
+    orderBy="category"
+    title="Size Calculator Config"
+    description="Per-category measurement inputs and size chart (JSON)."
+    initialRows={(rows || []) as any}
+    columns={[
+      { key: 'category', label: 'Category', type: 'text' },
+      { key: 'measurements', label: 'Measurements (JSON)', type: 'json' },
+      { key: 'size_chart', label: 'Size Chart (JSON)', type: 'json' },
+      { key: 'active', label: 'Active', type: 'checkbox' },
+    ]}
+  />
+</AdminLayout>

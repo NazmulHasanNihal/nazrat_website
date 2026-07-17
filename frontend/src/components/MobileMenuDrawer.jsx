@@ -1,7 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useStore } from '@nanostores/react';
 import { isMobileMenuOpen, closeMobileMenu } from '../store/uiStore';
-import { supabase } from '../lib/supabase';
 
 const defaultCategories = [
   {
@@ -67,9 +66,9 @@ const bottomItems = [
   { name: 'About us', hasSubmenu: true, items: ['Our Story', 'Careers'] },
 ];
 
-export default function MobileMenuDrawer() {
+export default function MobileMenuDrawer({ initialCategories }) {
   const isOpen = useStore(isMobileMenuOpen);
-  const [categories, setCategories] = useState(defaultCategories);
+  const [categories, setCategories] = useState(initialCategories || defaultCategories);
   const [openAccordion, setOpenAccordion] = useState(null);
 
   useEffect(() => {
@@ -84,25 +83,6 @@ export default function MobileMenuDrawer() {
       if (typeof document !== 'undefined') document.body.style.overflow = 'unset'; 
     };
   }, [isOpen]);
-
-  useEffect(() => {
-    async function getCategories() {
-      try {
-        const { data, error } = await supabase
-          .from('categories')
-          .select('id, title, slug, is_mega, menu_data')
-          .order('order_index', { ascending: true });
-        
-        if (error) throw error;
-        if (data && data.length > 0) {
-          setCategories(data);
-        }
-      } catch (err) {
-        console.error("Error fetching categories for mobile menu:", err);
-      }
-    }
-    getCategories();
-  }, []);
 
   const toggleAccordion = (slug) => {
     setOpenAccordion(openAccordion === slug ? null : slug);

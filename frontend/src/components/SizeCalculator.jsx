@@ -1,29 +1,72 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { X } from 'lucide-react';
+import { supabase } from '../lib/supabase';
 
-export default function SizeCalculator({ isOpen, onClose, onSelectSize }) {
+export default function SizeCalculator({ isOpen, onClose, onSelectSize, config = null }) {
   const [height, setHeight] = useState('');
   const [weight, setWeight] = useState('');
   const [fit, setFit] = useState('regular'); // tight, regular, loose
   const [recommendedSize, setRecommendedSize] = useState(null);
   const [isCalculating, setIsCalculating] = useState(false);
+  const [sizeConfig, setSizeConfig] = useState<any>(config);
+
+  // Load admin-managed size config (public read). Falls back to the hardcoded
+  // heuristic below if the table is empty or the request fails.
+  useEffect(() => {
+    if (config) {
+      setSizeConfig(config);
+      return;
+    }
+    (async () => {
+      try {
+        const { data } = await supabase
+          .from('size_calculator_config')
+          .select('*')
+          .eq('active', true)
+          .order('created_at', { ascending: true })
+          .limit(1)
+          .maybeSingle();
+        if (data && (data.size_chart?.length || data.measurements?.length)) {
+          setSizeConfig(data);
+        }
+      } catch (err) {
+        console.warn('Size config load failed, using default heuristic', err);
+      }
+    })();
+  }, [config]);
 
   if (!isOpen) return null;
 
   const calculateSize = (e) => {
     e.preventDefault();
     setIsCalculating(true);
-    
+
     // Simulate API delay for premium feel
     setTimeout(() => {
       const h = parseInt(height);
       const w = parseInt(weight);
-      
+
       let size = 'M'; // default
-      if (h < 155 && w < 50) size = 'S';
-      else if (h >= 170 && w >= 70) size = 'XL';
-      else if (w >= 65 || h >= 165) size = 'L';
-      else size = 'M';
+
+      // Use admin-configured size chart when available: it's an ordered list of
+      // { minHeight, maxHeight, minWeight, maxWeight, size } thresholds.
+      const chart = sizeConfig?.size_chart;
+      const matched = Array.isArray(chart)
+        ? chart.find((r) =>
+            h >= (r.minHeight ?? -Infinity) && h <= (r.maxHeight ?? Infinity) &&
+            w >= (r.minWeight ?? -Infinity) && w <= (r.maxWeight ?? Infinity)
+          )
+        : null;
+
+      if (matched && matched.size) {
+        size = matched.size;
+      } else {
+        // Fallback heuristic
+        if (h < 155 && w < 50) size = 'S';
+        else if (h >= 170 && w >= 70) size = 'XL';
+        else if (w >= 65 || h >= 165) size = 'L';
+        else size = 'M';
+      }
 
       // Adjust for fit preference
       if (fit === 'loose') {
