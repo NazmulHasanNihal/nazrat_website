@@ -71,7 +71,7 @@ export default function CartDrawer() {
       
       {/* Drawer */}
       <div 
-        className={`fixed inset-y-0 right-0 w-full h-[100dvh] max-w-md bg-white/90 backdrop-blur-3xl shadow-[0_0_50px_rgba(0,0,0,0.1)] z-50 flex flex-col border-l border-white/40 transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] ${isOpen ? 'translate-x-0' : 'translate-x-full'}`}
+        className={`fixed inset-y-0 right-0 w-full h-[100dvh] max-w-md bg-white/85 backdrop-blur-3xl shadow-luxe-lg z-50 flex flex-col border-l border-white/40 transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] ${isOpen ? 'translate-x-0' : 'translate-x-full'}`}
         style={{ willChange: 'transform' }}
       >
         
@@ -125,7 +125,7 @@ export default function CartDrawer() {
               <p className="text-xs text-brand-forest/70 mb-8 max-w-[250px] leading-relaxed drop-shadow-sm">Discover our latest arrivals and elevate your wardrobe with our signature pieces.</p>
               <button 
                 onClick={closeCart}
-                className="px-8 py-4 bg-brand-forest/90 backdrop-blur-md text-brand-cream text-xs font-bold tracking-[0.2em] uppercase hover:bg-brand-gold hover:text-brand-forest transition-all duration-300 w-full shadow-xl hover:-translate-y-1 hover:shadow-2xl"
+                className="btn-luxe w-full"
               >
                 Explore Collection
               </button>
@@ -255,7 +255,7 @@ export default function CartDrawer() {
               </div>
             </div>
             
-            <a href="/checkout" className="block text-center w-full bg-brand-forest/90 backdrop-blur-md text-brand-cream py-4 font-bold tracking-[0.2em] uppercase text-xs hover:bg-brand-gold hover:text-brand-forest transition-all duration-300 shadow-xl hover:-translate-y-1 hover:shadow-2xl">
+            <a href="/checkout" className="btn-gold w-full">
               Secure Checkout
             </a>
             <p className="text-center text-[9px] text-brand-forest/60 uppercase tracking-widest mt-3 flex items-center justify-center gap-1 drop-shadow-sm">

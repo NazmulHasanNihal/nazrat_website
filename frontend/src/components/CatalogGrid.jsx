@@ -249,10 +249,10 @@ export default function CatalogGrid({
         </div>
         
         {filtered.length > 0 ? (
-          <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
+          <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6 lg:gap-8 reveal-group">
             {filtered.map(product => (
-              <ProductCardInteractive 
-                key={product.id} 
+              <ProductCardInteractive
+                key={product.id}
                 id={product.id}
                 title={product.title}
                 price={product.price}

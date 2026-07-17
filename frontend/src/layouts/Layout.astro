@@ -180,5 +180,18 @@ if (priceAmount !== undefined) {
 		
 		<SmoothScroll client:idle />
 		<Toaster client:idle position="bottom-right" richColors />
+
+		<!-- Scroll-reveal: CSS-driven entrances (performs like a 40KB lib, costs ~1KB) -->
+		<script>
+			import { initReveal, refreshReveal } from '../lib/reveal';
+			const run = () => initReveal();
+			if (document.readyState === 'loading') {
+				document.addEventListener('DOMContentLoaded', run);
+			} else {
+				run();
+			}
+			// Re-scan after Astro client-side navigations.
+			document.addEventListener('astro:page-load', () => { initReveal(); refreshReveal(); });
+		</script>
 	</body>
 </html>

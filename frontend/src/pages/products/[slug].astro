@@ -224,7 +224,7 @@ const dynamicOgImage = Astro.url
       <!-- Desktop: Vertical Scrolling List -->
       <div class="hidden lg:flex w-full lg:w-[55%] flex-col gap-4">
         {/* Main Product Image */}
-        <div class="w-full aspect-[3/4] md:aspect-[4/5] bg-gray-50 overflow-hidden relative group">
+        <div class="w-full aspect-[3/4] md:aspect-[4/5] bg-gray-50 overflow-hidden relative group rounded-xl shadow-luxe">
           <ImageMagnifier 
             client:visible 
             src={displayImages[0]} 
@@ -236,7 +236,7 @@ const dynamicOgImage = Astro.url
         
         {/* Mock Texture/Detail Image 1 */}
         {displayImages[1] && (
-          <div class="w-full aspect-[3/4] md:aspect-[4/5] bg-gray-50 overflow-hidden relative group">
+          <div class="w-full aspect-[3/4] md:aspect-[4/5] bg-gray-50 overflow-hidden relative group rounded-xl shadow-luxe">
             <ImageMagnifier 
               client:visible 
               src={displayImages[1]} 
@@ -322,7 +322,7 @@ const dynamicOgImage = Astro.url
 
       <!-- Sticky Product Details (Right) -->
       <div class="w-full lg:w-[45%]">
-        <div class="sticky top-28">
+        <div class="sticky top-28 reveal">
           <h1 class="text-3xl md:text-4xl lg:text-5xl font-serif text-gray-900 mb-4 leading-tight">{product.title}</h1>
           <PriceDisplay client:visible amount={product.price} className="text-xl md:text-2xl font-medium text-brand-forest mb-8 block" />
           

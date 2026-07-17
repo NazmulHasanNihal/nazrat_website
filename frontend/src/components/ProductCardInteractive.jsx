@@ -69,10 +69,10 @@ export default function ProductCardInteractive({ id, title, price, imageUrl, tag
 
   return (
     <div className={`h-full w-full ${cardReveal}`}>
-      <a href={productUrl} className="group block relative overflow-hidden bg-white/50 backdrop-blur-sm shadow-sm hover:shadow-xl transition-all duration-500 rounded-sm h-full w-full">
+      <a href={productUrl} className="group block relative overflow-hidden bg-white/60 backdrop-blur-sm shadow-luxe hover:shadow-luxe-lg transition-all duration-500 rounded-xl h-full w-full">
         {/* Badges */}
         {tag && (
-          <div className="absolute top-4 left-4 z-30 bg-brand-forest text-brand-cream text-[10px] font-bold tracking-wider uppercase px-2 py-1">
+          <div className="absolute top-4 left-4 z-30 glass text-brand-forest-deep text-[10px] font-bold tracking-wider uppercase px-2.5 py-1 rounded-full shadow-sm">
             {tag}
           </div>
         )}
@@ -80,7 +80,7 @@ export default function ProductCardInteractive({ id, title, price, imageUrl, tag
         {/* Wishlist Button */}
         <button
           onClick={handleWishlistToggle}
-          className="absolute top-4 right-4 z-30 p-2 bg-white/80 backdrop-blur-sm rounded-full text-gray-400 hover:text-red-500 transition-colors shadow-sm"
+          className="absolute top-4 right-4 z-30 p-2 glass rounded-full text-gray-400 hover:text-red-500 active:scale-90 transition-all shadow-sm"
         >
           <Heart className={`h-4 w-4 transition-colors ${isWishlisted ? 'fill-red-500 text-red-500' : ''}`} strokeWidth={2} />
         </button>
@@ -94,8 +94,8 @@ export default function ProductCardInteractive({ id, title, price, imageUrl, tag
               src={img}
               alt={`${title} - View ${idx + 1}`}
               className={`absolute inset-0 object-cover w-full h-full transform transition-all duration-700 ease-in-out bg-white ${
-                activeIndex === idx ? 'opacity-100 scale-100 z-0' : 'opacity-0 scale-95 pointer-events-none'
-              }`}
+                activeIndex === idx ? 'opacity-100 scale-105 z-0' : 'opacity-0 scale-100 pointer-events-none'
+              } ${activeIndex === idx ? 'group-hover:scale-110' : ''}`}
               containerClassName="absolute inset-0 w-full h-full"
             />
           ))}
@@ -119,13 +119,13 @@ export default function ProductCardInteractive({ id, title, price, imageUrl, tag
           <div className="absolute inset-x-0 bottom-4 flex justify-center gap-2 opacity-0 group-hover:opacity-100 transition-all duration-300 transform translate-y-4 group-hover:translate-y-0 px-4 z-30">
             <button
               onClick={handleQuickAdd}
-              className="flex-1 bg-white/95 backdrop-blur-md text-brand-forest py-2.5 text-xs font-semibold tracking-widest uppercase hover:bg-brand-gold hover:text-white transition-colors"
+              className="flex-1 bg-brand-forest text-white py-2.5 text-xs font-semibold tracking-widest uppercase rounded-full shadow-luxe hover:bg-brand-gold hover:-translate-y-0.5 active:scale-95 transition-all duration-300"
             >
               Quick Add
             </button>
             <button
               onClick={handleQuickView}
-              className="w-12 bg-white/95 backdrop-blur-md text-brand-forest flex items-center justify-center hover:bg-brand-gold hover:text-white transition-colors"
+              className="w-12 h-10 bg-white/95 backdrop-blur-md text-brand-forest flex items-center justify-center rounded-full shadow-luxe hover:bg-brand-gold hover:text-white active:scale-95 transition-all duration-300"
               title="Quick View"
             >
               <Eye className="h-4 w-4" strokeWidth={2} />
