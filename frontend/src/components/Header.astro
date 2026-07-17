@@ -75,8 +75,10 @@ const rightCategories = categories.slice(Math.ceil(categories.length / 2));
     </div>
 
     <!-- Center Logo (SVG Logo with Shine) -->
-    <a href="/" id="header-logo" class="shine-host absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 flex flex-col items-center justify-center group shrink-0 overflow-hidden px-4 py-2 z-20 transition-all duration-300">
-      <img src="/logo.svg" alt="NAZRAT Logo" class="relative z-20 h-12 lg:h-16 w-auto object-contain transition-transform duration-500 group-hover:scale-105 drop-shadow-sm" />
+    <a href="/" id="header-logo" class="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 flex flex-col items-center justify-center group shrink-0 px-4 py-2 z-20 transition-opacity duration-300 will-change-transform">
+      <span class="shine-host relative flex items-center justify-center overflow-hidden rounded-sm">
+        <img src="/logo.svg" alt="NAZRAT Logo" class="relative z-20 h-12 lg:h-16 w-auto object-contain transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-105 drop-shadow-sm will-change-transform" style="transform-origin: center center;" />
+      </span>
     </a>
 
     <!-- Right Navigation & Icons -->
