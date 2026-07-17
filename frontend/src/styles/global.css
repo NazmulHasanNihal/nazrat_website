@@ -24,6 +24,36 @@
   }
 }
 
+/* ---------- Global motion + alignment polish ----------
+   Keeps the exact same luxe style, but makes every transition
+   feel blazing-fast & buttery by unifying easing and pushing
+   transforms/composites to the GPU. */
+:root {
+  --ease-luxe: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-smooth: cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* Promote common interactive elements to their own layer for
+   jank-free transforms (no layout/paint on hover).
+   NOTE: only backface + will-change — never a blanket transform,
+   since that would override the logo's centering translate. */
+a, button, img, [class*="transition"], .shine-host, #header-logo {
+  will-change: transform, opacity;
+  backface-visibility: hidden;
+}
+
+/* Unify the default hover/scale easing so the whole UI feels
+   consistent and snappy instead of mismatched. */
+.transition-all,
+.transition-transform,
+.transition-colors,
+.transition-opacity {
+  transition-timing-function: var(--ease-luxe);
+}
+
+/* Crisp pixel alignment for flex rows that hold icons/text. */
+svg { shape-rendering: geometricPrecision; }
+
 /* ---------- Keyframes ---------- */
 @keyframes fadeIn {
   from { opacity: 0; transform: translateY(-4px); }
@@ -80,18 +110,30 @@
 
 /* Sheen sweep for buttons / logo */
 @keyframes shine {
-  0% { transform: translateX(-120%) skewX(-20deg); }
-  60%, 100% { transform: translateX(220%) skewX(-20deg); }
+  0% { transform: translateX(-130%) skewX(-18deg); }
+  55%, 100% { transform: translateX(230%) skewX(-18deg); }
 }
 .shine-host { position: relative; overflow: hidden; }
 .shine-host::after {
   content: "";
   position: absolute;
-  inset: 0;
-  background: linear-gradient(120deg, transparent 30%, rgba(255, 255, 255, 0.45) 50%, transparent 70%);
-  transform: translateX(-120%) skewX(-20deg);
-  animation: shine 3.6s ease-in-out infinite;
+  top: -25%;
+  bottom: -25%;
+  left: 0;
+  right: 0;
+  background: linear-gradient(
+    115deg,
+    transparent 38%,
+    rgba(255, 255, 255, 0.15) 46%,
+    rgba(255, 255, 255, 0.95) 50%,
+    rgba(255, 255, 255, 0.15) 54%,
+    transparent 62%
+  );
+  mix-blend-mode: screen;
+  transform: translateX(-130%) skewX(-18deg);
+  animation: shine 3.2s cubic-bezier(0.4, 0, 0.2, 1) infinite;
   pointer-events: none;
+  will-change: transform;
 }
 
 /* ---------- Utility classes ---------- */
