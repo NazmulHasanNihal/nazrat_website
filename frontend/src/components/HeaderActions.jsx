@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { useStore } from '@nanostores/react';
 import { cartItems } from '../store/cartStore';
 import { wishlistItems, initWishlistSync } from '../store/wishlistStore';
-import { openCart, openSearch, closeSearch, isSearchOpen } from '../store/uiStore';
+import { openCart, openSearch, closeSearch, isSearchOpen, searchQuery } from '../store/uiStore';
 import { supabase } from '../lib/supabase';
 import { Search, Heart, User, ShoppingBag, Settings, LogOut, ChevronDown } from 'lucide-react';
 import { activeCurrency, loadCurrencyRates } from '../store/currencyStore';
@@ -106,16 +106,45 @@ export default function HeaderActions() {
     window.location.href = '/';
   };
 
+  // Local query mirror so the inline field feels instant; the heavy
+  // Algolia results still live in the LiveSearch overlay.
+  const [inlineQuery, setInlineQuery] = useState('');
+
+  const submitInlineSearch = (e) => {
+    e.preventDefault();
+    openSearch(inlineQuery.trim());
+  };
+
   return (
     <div className="flex items-center gap-5 relative">
-      <div className="flex items-center justify-end h-10 min-w-[24px]">
-        <button
-          onClick={openSearch}
-          className={`text-neutral-800 hover:text-brand-forest transition-all duration-300 cursor-pointer ${searchOpen ? 'opacity-0 scale-50 pointer-events-none' : 'opacity-100 scale-100'}`}
-          aria-label="Search"
+      {/* Inline expanding search — premium, perfectly aligned */}
+      <div
+        className={`flex items-center h-10 transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] ${
+          searchOpen
+            ? 'w-0 opacity-0 scale-95 pointer-events-none'
+            : 'w-auto opacity-100 scale-100'
+        }`}
+      >
+        <form
+          onSubmit={submitInlineSearch}
+          className="flex items-center h-10 w-[44px] lg:w-[200px] xl:w-[260px] rounded-full border border-gray-200 bg-white/70 backdrop-blur-sm overflow-hidden transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] focus-within:border-brand-forest focus-within:shadow-luxe hover:border-brand-gold/60"
         >
-          <Search className="h-5 w-5" strokeWidth={1.5} />
-        </button>
+          <button
+            type="submit"
+            className="flex items-center justify-center w-10 h-10 shrink-0 text-neutral-800 hover:text-brand-forest transition-colors"
+            aria-label="Search"
+          >
+            <Search className="h-5 w-5" strokeWidth={1.5} />
+          </button>
+          <input
+            type="text"
+            value={inlineQuery}
+            onChange={(e) => setInlineQuery(e.target.value)}
+            placeholder="Search..."
+            className="flex-1 bg-transparent text-sm text-gray-800 placeholder:text-gray-400 focus:outline-none pr-3 py-2"
+            autoComplete="off"
+          />
+        </form>
       </div>
 
       {/* Currency Switcher */}

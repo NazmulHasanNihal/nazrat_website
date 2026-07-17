@@ -1,6 +1,6 @@
 import React, { useEffect } from 'react';
 import { useStore } from '@nanostores/react';
-import { isSearchOpen, closeSearch } from '../store/uiStore';
+import { isSearchOpen, closeSearch, searchQuery } from '../store/uiStore';
 import { activeCurrency, formatCurrency } from '../store/currencyStore';
 import algoliasearch from 'algoliasearch/lite';
 import { InstantSearch, useSearchBox, useHits } from 'react-instantsearch';
@@ -35,6 +35,15 @@ function HitItem({ hit }) {
 
 function CustomSearchBox() {
   const { query, refine } = useSearchBox();
+  const initialQuery = useStore(searchQuery);
+
+  // Prefill from the inline header field so the search feels connected.
+  useEffect(() => {
+    if (initialQuery && !query) {
+      refine(initialQuery);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [initialQuery]);
 
   return (
     <div className="search-box-wrapper relative flex items-center w-full">
@@ -44,10 +53,10 @@ function CustomSearchBox() {
         value={query}
         onChange={(e) => refine(e.target.value)}
         placeholder="Search for Sarees, Hijabs, Three Pieces..."
-        className="w-full text-xl md:text-3xl font-serif text-brand-forest bg-transparent border-b-2 border-gray-200 focus:border-brand-forest focus:outline-none py-4 pr-12 pl-2"
+        className="w-full text-xl md:text-3xl font-serif text-brand-forest bg-transparent border-b-2 border-gray-200 focus:border-brand-forest focus:outline-none py-4 pr-12 pl-2 placeholder:text-brand-forest/40"
         autoComplete="off"
       />
-      <button onClick={closeSearch} className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-400 hover:text-black">
+      <button onClick={closeSearch} className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-400 hover:text-black transition-colors">
         <svg xmlns="http://www.w3.org/2000/svg" className="h-8 w-8" fill="none" viewBox="0 0 24 24" stroke="currentColor">
           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M6 18L18 6M6 6l12 12" />
         </svg>
