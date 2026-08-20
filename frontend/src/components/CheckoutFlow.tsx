@@ -30,6 +30,7 @@ interface FormData {
   city: string;
   notes?: string;
   postalCode?: string;
+  paymentMethod?: string;
 }
 
 interface Coupon {
@@ -59,10 +60,12 @@ export default function CheckoutFlow() {
     address: '',
     city: 'Dhaka',
     notes: '',
-    postalCode: ''
+    postalCode: '',
+    paymentMethod: 'cod'
   });
   
   const [paymentMethod, setPaymentMethod] = useState('cod');
+  const [isBkashRedirect, setIsBkashRedirect] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [orderSuccess, setOrderSuccess] = useState(false);
   const [userPoints, setUserPoints] = useState(0);
@@ -149,6 +152,7 @@ export default function CheckoutFlow() {
   }, 0);
   
   const shippingFee = formData.city === 'Dhaka' ? 80 : 150;
+  const vat = Math.round(subtotal * 0.05);
   
   const [couponCode, setCouponCode] = useState<string>('');
   const [appliedCoupon, setAppliedCoupon] = useState<Coupon | null>(null);
@@ -185,7 +189,7 @@ export default function CheckoutFlow() {
         : appliedCoupon.discount_value)
     : 0;
 
-  const total = Math.max(0, subtotal - discountAmount) + shippingFee;
+  const total = Math.max(0, subtotal - discountAmount) + shippingFee + vat;
 
   const [orderId, setOrderId] = useState<string | null>(null);
 
@@ -202,7 +206,7 @@ export default function CheckoutFlow() {
       const response = await supabase.functions.invoke('create-order', {
         body: {
           cartItems: cartArray,
-          formData,
+          formData: { ...formData, paymentMethod },
           couponCode: appliedCoupon ? appliedCoupon.code : couponCode,
           userId,
           currency
@@ -210,13 +214,25 @@ export default function CheckoutFlow() {
       });
 
       if (response.error) throw response.error;
-      const { orderId: newOrderId } = response.data;
+      const { orderId: newOrderId, bkashURL } = response.data;
 
-      // 2. Trigger Email Receipt (Fire and forget, since edge function handles DB but email might still be separated)
+      // bKash: send the customer to the bKash gateway to complete payment.
+      if (bkashURL) {
+        window.location.href = bkashURL;
+        return;
+      }
+
+      // 2. Trigger Email Receipt (Fire and forget, with CSRF protection)
       if (formData.email && newOrderId) {
+        const csrfMeta = document.querySelector('meta[name="csrf-token"]') as HTMLMetaElement | null;
+        const csrfToken = csrfMeta ? csrfMeta.content : '';
+
         fetch('/api/send-receipt', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: { 
+            'Content-Type': 'application/json',
+            ...(csrfToken ? { 'x-csrf-token': csrfToken } : {})
+          },
           body: JSON.stringify({
             orderId: newOrderId,
             email: formData.email,
@@ -379,7 +395,7 @@ export default function CheckoutFlow() {
             {cartArray.map(item => (
               <div key={item.id} className="flex gap-4">
                 <div className="w-16 h-20 bg-white border border-gray-100 flex-shrink-0">
-                  <img src={item.imageUrl} alt={item.title} className="w-full h-full object-cover" />
+                  <img src={item.imageUrl} alt={item.title} loading="lazy" decoding="async" className="w-full h-full object-cover" />
                 </div>
                 <div className="flex-1 flex flex-col justify-center">
                   <h4 className="text-sm font-medium text-gray-900 line-clamp-1">{item.title}</h4>
@@ -419,6 +435,10 @@ export default function CheckoutFlow() {
             <div className="flex justify-between text-gray-600">
               <span>Shipping ({formData.city})</span>
               <span>{formatCurrency(shippingFee, currency)}</span>
+            </div>
+            <div className="flex justify-between text-gray-600">
+              <span>VAT (5%)</span>
+              <span>{formatCurrency(vat, currency)}</span>
             </div>
           </div>
           

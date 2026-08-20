@@ -7,8 +7,8 @@ import { InstantSearch, useSearchBox, useHits } from 'react-instantsearch';
 
 // Initialize the Algolia client
 const searchClient = algoliasearch(
-  'ICAEE9K8FA',
-  import.meta.env.PUBLIC_ALGOLIA_SEARCH_KEY || '8b26daacd7891fcfd20ec500beff9aae'
+  import.meta.env.PUBLIC_ALGOLIA_APP_ID,
+  import.meta.env.PUBLIC_ALGOLIA_SEARCH_KEY
 );
 
 function HitItem({ hit }) {
@@ -17,10 +17,11 @@ function HitItem({ hit }) {
   
   return (
     <a href={`/products/${hit.objectID}`} className="flex items-center gap-4 group p-2 hover:bg-gray-50 rounded-sm transition-colors" onClick={closeSearch}>
-      <img 
-        src={hit.image_url || fallbackImage} 
-        alt={hit.title} 
-        className="w-16 h-20 object-cover rounded-sm border border-gray-100" 
+	      <img
+	        src={hit.image_url || fallbackImage}
+	        alt={hit.title}
+	        loading="lazy" decoding="async"
+	        className="w-16 h-20 object-cover rounded-sm border border-gray-100" 
       />
       <div>
         <p className="text-xs text-brand-gold tracking-widest uppercase mb-1">{hit.category}</p>

@@ -6,13 +6,11 @@ import { openQuickView } from '../store/uiStore';
 import { products as staticProducts } from '../store/productData';
 import { getOptimizedImage } from '../lib/image';
 import { toast } from 'sonner';
-import { Heart, Eye } from 'lucide-react';
+import { Heart, Eye, ShoppingBag } from 'lucide-react';
 import { activeCurrency, formatCurrency } from '../store/currencyStore';
 import ProgressiveImage from './ProgressiveImage';
 
-// Lightweight CSS reveal (no animation library) to keep the card chunk small.
-// The island is hydrated with client:visible, so a mount-time CSS animation
-// gives the same entrance effect without shipping a 40KB animation library.
+// Lightweight CSS reveal to keep card chunk minimal
 const cardReveal = "animate-[cardReveal_0.6s_cubic-bezier(0.22,1,0.36,1)_both]";
 
 export default function ProductCardInteractive({ id, title, price, imageUrl, tag, material, images }) {
@@ -20,13 +18,17 @@ export default function ProductCardInteractive({ id, title, price, imageUrl, tag
   const currency = useStore(activeCurrency);
   const isWishlisted = wishlist.some((item) => item.id === id);
   const [activeIndex, setActiveIndex] = useState(0);
+  const [isBouncing, setIsBouncing] = useState(false);
 
   const productUrl = `/products/${id}`;
 
-  const handleQuickAdd = (e) => {
+  const handleQuickAdd = (e, selectedSize = null) => {
     e.preventDefault();
-    addCartItem({ id, title, price, imageUrl });
-    toast.success(`${title} added to cart!`);
+    e.stopPropagation();
+    addCartItem({ id, title, price, imageUrl, size: selectedSize || 'Unstitched' });
+    toast.success(`${title} added to bag!`, {
+      description: selectedSize ? `Size: ${selectedSize}` : 'Standard Edition'
+    });
 
     // Klaviyo Tracking
     if (typeof window !== 'undefined' && window._klOnsite) {
@@ -38,18 +40,22 @@ export default function ProductCardInteractive({ id, title, price, imageUrl, tag
         "URL": window.location.origin + productUrl,
         "Brand": "NAZRAT",
         "Price": parseFloat(price.toString().replace(/[^0-9.]/g, '')) || 0,
-        "Variant": "Default"
+        "Variant": selectedSize || "Default"
       }]);
     }
   };
 
   const handleQuickView = (e) => {
     e.preventDefault();
+    e.stopPropagation();
     openQuickView(id);
   };
 
   const handleWishlistToggle = (e) => {
     e.preventDefault();
+    e.stopPropagation();
+    setIsBouncing(true);
+    setTimeout(() => setIsBouncing(false), 500);
     toggleWishlistItem({ id, title, price, imageUrl, material });
   };
 
@@ -69,33 +75,43 @@ export default function ProductCardInteractive({ id, title, price, imageUrl, tag
 
   return (
     <div className={`h-full w-full ${cardReveal}`}>
-      <a href={productUrl} className="group block relative overflow-hidden bg-white/60 backdrop-blur-sm shadow-luxe hover:shadow-luxe-lg transition-all duration-500 rounded-xl h-full w-full">
-        {/* Badges */}
+      <a 
+        href={productUrl} 
+        className="group block relative overflow-hidden bg-white/75 backdrop-blur-md shadow-luxe hover:shadow-luxe-lg transition-all duration-500 rounded-2xl h-full w-full border border-black/5 hover:-translate-y-1"
+      >
+        {/* Luxury Tag Badge */}
         {tag && (
-          <div className="absolute top-4 left-4 z-30 glass text-brand-forest-deep text-[10px] font-bold tracking-wider uppercase px-2.5 py-1 rounded-full shadow-sm">
+          <div className="absolute top-3.5 left-3.5 z-30 glass-luxe text-brand-forest-deep text-[10px] font-bold tracking-[0.14em] uppercase px-3 py-1 rounded-full shadow-sm">
             {tag}
           </div>
         )}
 
-        {/* Wishlist Button */}
+        {/* Wishlist Button with Micro-Bounce */}
         <button
+          type="button"
           onClick={handleWishlistToggle}
-          className="absolute top-4 right-4 z-30 p-2 glass rounded-full text-gray-400 hover:text-red-500 active:scale-90 transition-all shadow-sm"
+          aria-label={isWishlisted ? "Remove from wishlist" : "Add to wishlist"}
+          className={`absolute top-3.5 right-3.5 z-30 p-2 glass-luxe rounded-full text-gray-500 hover:text-red-500 hover:scale-110 active:scale-95 transition-all shadow-sm ${
+            isBouncing ? 'animate-heart-bounce' : ''
+          }`}
         >
-          <Heart className={`h-4 w-4 transition-colors ${isWishlisted ? 'fill-red-500 text-red-500' : ''}`} strokeWidth={2} />
+          <Heart 
+            className={`h-4 w-4 transition-colors ${isWishlisted ? 'fill-red-500 text-red-500' : ''}`} 
+            strokeWidth={2} 
+          />
         </button>
 
-        {/* Image Area with Hover Columns */}
-        <div className="relative w-full aspect-[3/4] bg-gray-100 overflow-hidden">
-          {/* Smooth opacity fade between pre-rendered images */}
+        {/* Image Area with Multi-view Hover Columns */}
+        <div className="relative w-full aspect-[3/4] bg-brand-champagne/40 overflow-hidden">
+          {/* Smooth opacity crossfade between views */}
           {displayImages.map((img, idx) => (
             <ProgressiveImage
               key={idx}
               src={img}
-              alt={`${title} - View ${idx + 1}`}
-              className={`absolute inset-0 object-cover w-full h-full transform transition-all duration-700 ease-in-out bg-white ${
-                activeIndex === idx ? 'opacity-100 scale-105 z-0' : 'opacity-0 scale-100 pointer-events-none'
-              } ${activeIndex === idx ? 'group-hover:scale-110' : ''}`}
+              alt={`${title} - Angle ${idx + 1}`}
+              className={`absolute inset-0 object-cover w-full h-full transform transition-all duration-700 ease-out ${
+                activeIndex === idx ? 'opacity-100 scale-100 z-0' : 'opacity-0 scale-95 pointer-events-none'
+              } ${activeIndex === idx ? 'group-hover:scale-105' : ''}`}
               containerClassName="absolute inset-0 w-full h-full"
             />
           ))}
@@ -112,45 +128,58 @@ export default function ProductCardInteractive({ id, title, price, imageUrl, tag
             ))}
           </div>
 
-          {/* Hover Gradient Overlay */}
-          <div className="absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500 z-20 pointer-events-none"></div>
+          {/* Subtle Bottom Vignette */}
+          <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500 z-20 pointer-events-none" />
 
-          {/* Hover Actions */}
-          <div className="absolute inset-x-0 bottom-4 flex justify-center gap-2 opacity-0 group-hover:opacity-100 transition-all duration-300 transform translate-y-4 group-hover:translate-y-0 px-4 z-30">
+          {/* Floating Quick Actions Overlay */}
+          <div className="absolute inset-x-0 bottom-3.5 flex items-center justify-center gap-2 opacity-0 group-hover:opacity-100 transition-all duration-300 transform translate-y-3 group-hover:translate-y-0 px-3.5 z-30">
             <button
-              onClick={handleQuickAdd}
-              className="flex-1 bg-brand-forest text-white py-2.5 text-xs font-semibold tracking-widest uppercase rounded-full shadow-luxe hover:bg-brand-gold hover:-translate-y-0.5 active:scale-95 transition-all duration-300"
+              type="button"
+              onClick={(e) => handleQuickAdd(e)}
+              className="flex-1 bg-brand-forest text-white py-2.5 px-3 text-[11px] font-bold tracking-widest uppercase rounded-full shadow-luxe hover:bg-brand-gold active:scale-95 transition-all duration-300 flex items-center justify-center gap-1.5"
             >
-              Quick Add
+              <ShoppingBag className="w-3.5 h-3.5" />
+              <span>Quick Bag</span>
             </button>
             <button
+              type="button"
               onClick={handleQuickView}
-              className="w-12 h-10 bg-white/95 backdrop-blur-md text-brand-forest flex items-center justify-center rounded-full shadow-luxe hover:bg-brand-gold hover:text-white active:scale-95 transition-all duration-300"
+              className="w-10 h-10 bg-white/95 backdrop-blur-md text-brand-forest-deep flex items-center justify-center rounded-full shadow-luxe hover:bg-brand-gold hover:text-white active:scale-95 transition-all duration-300 shrink-0"
               title="Quick View"
+              aria-label="Quick View"
             >
               <Eye className="h-4 w-4" strokeWidth={2} />
             </button>
           </div>
         </div>
 
-        {/* Indicator Dash Lines (below image, above text) */}
-        <div className="flex gap-1 px-5 pt-3 justify-center bg-white">
+        {/* Minimal Progress Indicator Lines */}
+        <div className="flex gap-1 px-5 pt-3 justify-center bg-white/90">
           {displayImages.map((_, idx) => (
             <div
               key={idx}
-              className={`h-0.5 flex-1 transition-all duration-300 ${
-                activeIndex === idx
-                  ? 'bg-brand-forest'
-                  : 'bg-gray-200'
+              className={`h-[2px] flex-1 rounded-full transition-all duration-300 ${
+                activeIndex === idx ? 'bg-brand-gold' : 'bg-gray-200'
               }`}
             />
           ))}
         </div>
 
-        {/* Info Area */}
-        <div className="p-5 pt-3 text-center flex-1 bg-white">
-          <h3 className="text-sm font-medium text-gray-900 tracking-wide line-clamp-1">{title}</h3>
-          <p className="mt-2 text-sm text-brand-forest font-semibold">{formatCurrency(price, currency)}</p>
+        {/* Product Details Section */}
+        <div className="p-4 pt-2.5 text-center flex-1 bg-white/90 flex flex-col justify-between">
+          <div>
+            <h3 className="text-xs font-semibold text-gray-900 tracking-wide uppercase line-clamp-1 group-hover:text-brand-forest transition-colors">
+              {title}
+            </h3>
+            {material && (
+              <p className="text-[11px] text-gray-500 font-light mt-0.5 tracking-wider uppercase">
+                {material}
+              </p>
+            )}
+          </div>
+          <p className="mt-2 text-sm text-brand-forest font-bold tracking-wide tabular-nums">
+            {formatCurrency(price, currency)}
+          </p>
         </div>
       </a>
     </div>

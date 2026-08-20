@@ -79,7 +79,7 @@ serve(async (req) => {
         
         sentCount++;
       } else {
-        console.error(`Failed to send email to ${cart.email}`, await res.text());
+        console.error(`Failed to send email to cart ID: ${cart.id}`, await res.text());
       }
     }
 
@@ -87,9 +87,10 @@ serve(async (req) => {
       headers: { "Content-Type": "application/json" },
       status: 200,
     });
-  } catch (err) {
-    console.error("Error processing abandoned carts:", err);
-    return new Response(JSON.stringify({ error: err.message }), {
+  } catch (err: any) {
+    const correlationId = crypto.randomUUID();
+    console.error(`[${correlationId}] Error processing abandoned carts:`, err);
+    return new Response(JSON.stringify({ error: "An internal server error occurred.", correlationId }), {
       headers: { "Content-Type": "application/json" },
       status: 400,
     });

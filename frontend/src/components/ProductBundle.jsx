@@ -69,9 +69,10 @@ export default function ProductBundle({ primaryProduct, bundle }) {
       <div className="flex items-center gap-4 my-6">
         {/* Primary Product */}
         <div className="relative w-20 h-28 flex-shrink-0">
-          <img 
-            src={primaryProduct.image_url || primaryProduct.images?.[0] || ''} 
-            alt={primaryProduct.title} 
+          <img
+            src={primaryProduct.image_url || primaryProduct.images?.[0] || ''}
+            alt={primaryProduct.title}
+            loading="lazy" decoding="async"
             className="w-full h-full object-cover rounded shadow-sm"
           />
         </div>
@@ -80,9 +81,10 @@ export default function ProductBundle({ primaryProduct, bundle }) {
 
         {/* Bundle Product */}
         <div className="relative w-20 h-28 flex-shrink-0 group-hover:scale-105 transition-transform duration-500">
-          <img 
-            src={bundleProduct.image_url || ''} 
-            alt={bundleProduct.title} 
+          <img
+            src={bundleProduct.image_url || ''}
+            alt={bundleProduct.title}
+            loading="lazy" decoding="async"
             className="w-full h-full object-cover rounded shadow-sm"
           />
         </div>

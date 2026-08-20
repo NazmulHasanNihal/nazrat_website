@@ -47,15 +47,15 @@ const rightCategories = categories.slice(Math.ceil(categories.length / 2));
 <AnnouncementBar client:idle initialText={announcementText} />
 
 <!-- Thick Glassmorphism Header -->
-<header id="site-header" class="sticky top-0 z-50 backdrop-blur-xl bg-white/40 border-b border-white/30 transition-all duration-300 shadow-[0_4px_30px_-12px_rgba(42,92,56,0.18)]">
+<header id="site-header" class="sticky top-0 z-50 glass-luxe transition-all duration-500 shadow-luxe-soft border-b border-black/5">
   <div class="container mx-auto px-4 h-16 lg:h-20 flex items-center justify-between">
     
     <!-- Left Navigation & Mobile Menu -->
     <div class="flex-1 flex items-center justify-start h-full">
       <!-- Mobile Menu Button -->
       <div class="flex items-center lg:hidden">
-        <button id="mobile-menu-btn" aria-label="Open Mobile Menu" class="text-neutral-800 hover:text-brand-gold transition-colors">
-          <svg xmlns="http://www.w3.org/2000/svg" class="h-7 w-7" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+        <button id="mobile-menu-btn" aria-label="Open Mobile Menu" class="text-neutral-800 hover:text-brand-gold transition-colors p-2 rounded-full hover:bg-black/5">
+          <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M4 6h16M4 12h16M4 18h16" />
           </svg>
         </button>
@@ -103,9 +103,9 @@ const rightCategories = categories.slice(Math.ceil(categories.length / 2));
 <style>
   /* Header gains a more solid, shadowed glass once the user scrolls */
   #site-header.scrolled {
-    background: rgba(255, 255, 255, 0.72);
-    border-bottom-color: rgba(194, 155, 74, 0.25);
-    box-shadow: 0 8px 40px -14px rgba(42, 92, 56, 0.28);
+    background: rgba(255, 255, 255, 0.88);
+    border-bottom-color: rgba(194, 155, 74, 0.2);
+    box-shadow: 0 10px 40px -12px rgba(42, 92, 56, 0.22);
   }
 </style>
 

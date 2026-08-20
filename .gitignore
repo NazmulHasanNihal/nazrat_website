@@ -33,3 +33,8 @@ dist-ssr
 .zcode/
 frontend/playwright-report/
 frontend/test-results/
+
+# Environment Variables
+.env
+.env.local
+.env.production

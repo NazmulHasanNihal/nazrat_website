@@ -53,6 +53,14 @@ The platform is integrated with Supabase PostgreSQL tables:
 
 ---
 
+## 🔒 Security Warning
+
+> **CRITICAL**: Some secrets (such as the Algolia Admin API key, Supabase anon key, and ERP API key) were previously committed in plaintext to the git history.
+> Even though they have been removed from the source code, they remain in the git history. 
+> **You MUST rotate these keys immediately** in their respective dashboards (Algolia, Supabase, etc.) before going live.
+
+---
+
 ## Getting Started
 
 ### 1. Prerequisites

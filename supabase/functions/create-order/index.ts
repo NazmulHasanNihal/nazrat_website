@@ -1,9 +1,14 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.39.3";
 
-const corsHeaders = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+const getCorsHeaders = (req: Request) => {
+  const origin = req.headers.get('origin') || '';
+  const allowedOrigins = [Deno.env.get('SITE_ORIGIN'), 'http://localhost:4321', 'https://nazrat.vercel.app'];
+  const allowedOrigin = allowedOrigins.includes(origin) ? origin : (Deno.env.get('SITE_ORIGIN') || 'https://nazrat.vercel.app');
+  return {
+    'Access-Control-Allow-Origin': allowedOrigin,
+    'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+  };
 };
 
 const supabaseUrl = Deno.env.get("SUPABASE_URL") ?? "";
@@ -13,9 +18,88 @@ const supabase = createClient(supabaseUrl, supabaseServiceRoleKey, {
   auth: { persistSession: false },
 });
 
+// --- bKash Payment Gateway Helper ---
+// Reads credentials from Supabase Function environment variables.
+// In Supabase dashboard set:
+//   BKASH_BASE_URL  (https://checkout.sandbox.bka.sh/v1.2.0-beta for sandbox, the production URL for live)
+//   BKASH_USERNAME
+//   BKASH_PASSWORD
+//   BKASH_APP_KEY
+//   BKASH_APP_SECRET
+async function getBkashToken(): Promise<string> {
+  const base = Deno.env.get("BKASH_BASE_URL") ?? "https://checkout.sandbox.bka.sh/v1.2.0-beta";
+  const username = Deno.env.get("BKASH_USERNAME") ?? "";
+  const password = Deno.env.get("BKASH_PASSWORD") ?? "";
+  const appKey = Deno.env.get("BKASH_APP_KEY") ?? "";
+  const appSecret = Deno.env.get("BKASH_APP_SECRET") ?? "";
+
+  if (!username || !password || !appKey || !appSecret) {
+    throw new Error("bKash is not configured. Add Bkash credentials to the Edge Function environment.");
+  }
+
+  const res = await fetch(`${base}/checkout/token/grant`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      username,
+      password,
+      Accept: "application/json",
+    },
+    body: JSON.stringify({
+      app_key: appKey,
+      app_secret: appSecret,
+    }),
+  });
+
+  const data = await res.json();
+  if (!data.id_token) {
+    throw new Error("Failed to authenticate with bKash.");
+  }
+  return data.id_token as string;
+}
+
+async function createBkashPayment(orderId: string, amount: number, currency: string): Promise<string> {
+  const base = Deno.env.get("BKASH_BASE_URL") ?? "https://checkout.sandbox.bka.sh/v1.2.0-beta";
+  const appKey = Deno.env.get("BKASH_APP_KEY") ?? "";
+  const token = await getBkashToken();
+
+  const origin = Deno.env.get("SITE_ORIGIN") ?? (Deno.env.get("SUPABASE_URL") ? "https://nazrat.example.com" : "http://localhost:4321");
+  const callbackURL = `${origin}/checkout/bkash/return?order=${orderId}`;
+
+  const res = await fetch(`${base}/checkout/payment/create`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: token,
+      "X-APP-Key": appKey,
+      Accept: "application/json",
+    },
+    body: JSON.stringify({
+      amount: amount.toFixed(2),
+      currency: currency === "USD" ? "USD" : "BDT",
+      intent: "sale",
+      merchantInvoiceNumber: orderId,
+      callbackURL,
+    }),
+  });
+
+  const data = await res.json();
+  if (!data.paymentID || !data.bkashURL) {
+    throw new Error(data.statusMessage || "Failed to initiate bKash payment.");
+  }
+
+  // Persist the bKash payment ID on the order for the execute step.
+  await supabase
+    .from('orders')
+    .update({ bkash_payment_id: data.paymentID, payment_status: 'Initiated' })
+    .eq('id', orderId);
+
+  return data.bkashURL as string;
+}
+
 serve(async (req) => {
   if (req.method === 'OPTIONS') {
-    return new Response('ok', { headers: corsHeaders });
+    return new Response('ok', { headers: getCorsHeaders(req) });
   }
 
   try {
@@ -30,6 +114,9 @@ serve(async (req) => {
     if (!cartItems || cartItems.length === 0) {
       throw new Error("Cart is empty");
     }
+
+    // Resolve the selected payment method (default COD).
+    const paymentMethod = (formData.paymentMethod === 'bkash') ? 'bkash' : 'cod';
 
     // 1. Calculate the subtotal by fetching actual prices from the database
     let subtotal = 0;
@@ -96,6 +183,7 @@ serve(async (req) => {
     const totalAmount = Math.max(0, subtotal - discount) + shippingFee;
 
     // 5. Create Order
+    const isBkash = paymentMethod === 'bkash';
     const orderPayload = {
       user_id: userId || null,
       full_name: formData.fullName,
@@ -107,8 +195,11 @@ serve(async (req) => {
       postal_code: formData.postalCode,
       total_amount: totalAmount,
       currency: currency || 'BDT',
-      status: 'Pending',
-      payment_method: formData.paymentMethod,
+      // COD: order is placed immediately as 'Pending'.
+      // bKash: order waits for the gateway callback before it's 'Confirmed'.
+      status: isBkash ? 'Awaiting Payment' : 'Pending',
+      payment_method: paymentMethod,
+      payment_status: isBkash ? 'Pending' : 'Pending',
       shipping_fee: shippingFee,
       discount_amount: discount,
       coupon_code: appliedCoupon ? appliedCoupon.code : null,
@@ -143,8 +234,8 @@ serve(async (req) => {
         .eq('id', appliedCoupon.id);
     }
 
-    // 8. Award Loyalty Points
-    if (userId) {
+    // 8. Award Loyalty Points (only meaningful once paid, but kept for COD parity)
+    if (userId && !isBkash) {
       const pointsEarned = Math.floor(totalAmount / 100);
       if (pointsEarned > 0) {
         const { data: profile } = await supabase
@@ -152,7 +243,7 @@ serve(async (req) => {
           .select('loyalty_points')
           .eq('id', userId)
           .single();
-          
+
         if (profile) {
           await supabase
             .from('profiles')
@@ -162,16 +253,26 @@ serve(async (req) => {
       }
     }
 
-    // Return the created order id
+    // 9. bKash: create a payment and return the redirect URL
+    if (isBkash) {
+      const bkashUrl = await createBkashPayment(newOrder.id, totalAmount, currency || 'BDT');
+      return new Response(JSON.stringify({ success: true, orderId: newOrder.id, bkashURL: bkashUrl }), {
+        headers: { ...getCorsHeaders(req), "Content-Type": "application/json" },
+        status: 200,
+      });
+    }
+
+    // Return the created order id (COD)
     return new Response(JSON.stringify({ success: true, orderId: newOrder.id }), {
-      headers: { ...corsHeaders, "Content-Type": "application/json" },
+      headers: { ...getCorsHeaders(req), "Content-Type": "application/json" },
       status: 200,
     });
 
-  } catch (err) {
-    console.error("Error creating order:", err);
-    return new Response(JSON.stringify({ error: err.message || "Failed to create order" }), {
-      headers: { ...corsHeaders, "Content-Type": "application/json" },
+  } catch (err: any) {
+    const correlationId = crypto.randomUUID();
+    console.error(`[${correlationId}] Error creating order:`, err);
+    return new Response(JSON.stringify({ error: "An internal server error occurred.", correlationId }), {
+      headers: { ...getCorsHeaders(req), "Content-Type": "application/json" },
       status: 400,
     });
   }

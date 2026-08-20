@@ -3,18 +3,14 @@ import { createClient } from '@supabase/supabase-js';
 const supabaseUrl = import.meta.env.PUBLIC_SUPABASE_URL;
 const supabaseAnonKey = import.meta.env.PUBLIC_SUPABASE_ANON_KEY;
 
-// Check if credentials are missing or are just the placeholder text
 const isInvalidUrl = !supabaseUrl || supabaseUrl === 'YOUR_SUPABASE_PROJECT_URL' || !supabaseUrl.startsWith('http');
 const isInvalidKey = !supabaseAnonKey || supabaseAnonKey === 'YOUR_SUPABASE_ANON_KEY';
 
 if (isInvalidUrl || isInvalidKey) {
-  console.warn("⚠️ Supabase credentials not configured correctly in .env file.");
+  throw new Error('CRITICAL: Missing PUBLIC_SUPABASE_URL or PUBLIC_SUPABASE_ANON_KEY environment variables.');
 }
 
-const finalUrl = isInvalidUrl ? "https://placeholder-url.supabase.co" : supabaseUrl;
-const finalKey = isInvalidKey ? "placeholder-key" : supabaseAnonKey;
-
-export const supabase = createClient(finalUrl, finalKey);
+export const supabase = createClient(supabaseUrl, supabaseAnonKey);
 
 // Re-export the pure helpers so existing server-side callers keep working.
 // (These do NOT pull the SDK into clients — the SDK import lives only above.)
@@ -25,7 +21,7 @@ export { getOptimizedImage, getOptimizedImageUrl } from './image';
  * This client will pass RLS policies as that user.
  */
 export function createAuthClient(accessToken: string) {
-  return createClient(finalUrl, finalKey, {
+  return createClient(supabaseUrl, supabaseAnonKey, {
     global: {
       headers: {
         Authorization: `Bearer ${accessToken}`,

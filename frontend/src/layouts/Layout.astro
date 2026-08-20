@@ -23,6 +23,7 @@ import QuickViewModal from '../components/QuickViewModal.jsx';
 import LiveSearch from '../components/LiveSearchLazy.jsx';
 import MobileMenuDrawer from '../components/MobileMenuDrawer.jsx';
 import FloatingCartWidget from '../components/FloatingCartWidget.jsx';
+import LuxuryConcierge from '../components/LuxuryConcierge.jsx';
 import SmoothScroll from '../components/SmoothScroll.jsx';
 import PostHog from '../components/PostHog.astro';
 import { Toaster } from 'sonner';
@@ -161,12 +162,13 @@ if (priceAmount !== undefined) {
 		<ClientRouter />
 	</head>
 	<body class="flex flex-col min-h-screen">
+		<a href="#main" class="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-[100] focus:bg-brand-forest focus:text-white focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:rounded">Skip to content</a>
 		<!-- Google Tag Manager (noscript) -->
 		<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-MXL6CVBR"
 		height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 		<!-- End Google Tag Manager (noscript) -->
 		<Header />
-		<main class="flex-grow">
+		<main id="main" class="flex-grow" tabindex="-1">
 			<slot />
 		</main>
 		<Footer />
@@ -177,6 +179,7 @@ if (priceAmount !== undefined) {
 		<LiveSearch />
 		<MobileMenuDrawer client:idle initialCategories={mobileCategories} />
 		<FloatingCartWidget client:idle />
+		<LuxuryConcierge client:idle />
 		
 		<SmoothScroll client:idle />
 		<Toaster client:idle position="bottom-right" richColors />

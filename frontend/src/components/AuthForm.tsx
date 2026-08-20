@@ -4,9 +4,32 @@ import type { Provider } from '@supabase/supabase-js';
 
 interface AuthFormProps {
   mode?: 'login' | 'register';
+  /** Where to send the user after a successful login (e.g. a protected route). */
+  redirectTo?: string | null;
 }
 
-export default function AuthForm({ mode = 'login' }: AuthFormProps) {
+// Translate raw Supabase error messages into friendly, on-brand copy.
+function friendlyError(err: any): string {
+  const msg: string = (err?.message || '').toLowerCase();
+  if (msg.includes('email not confirmed')) {
+    return 'Please verify your email address before signing in. Check your inbox (or use the resend button below).';
+  }
+  if (msg.includes('invalid login') || msg.includes('invalid credentials') || msg.includes('wrong password')) {
+    return 'Incorrect email or password. Please try again.';
+  }
+  if (msg.includes('user already registered') || msg.includes('already been registered') || msg.includes('already exists')) {
+    return 'An account with this email already exists. Please sign in instead, or reset your password.';
+  }
+  if (msg.includes('password should be')) {
+    return 'Password is too weak. Use at least 6 characters.';
+  }
+  if (msg.includes('unable to validate email') || msg.includes('invalid email')) {
+    return 'Please enter a valid email address.';
+  }
+  return err?.message || 'Something went wrong. Please try again.';
+}
+
+export default function AuthForm({ mode = 'login', redirectTo = null }: AuthFormProps) {
   const [isLogin, setIsLogin] = useState(mode === 'login');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -17,20 +40,48 @@ export default function AuthForm({ mode = 'login' }: AuthFormProps) {
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
 
+  // "Verify email" panel state (shown after a confirm-required signup).
+  const [awaitingVerification, setAwaitingVerification] = useState(false);
+  const [resending, setResending] = useState(false);
+
   const handleSocialLogin = async (provider: Provider) => {
     setSocialLoading(provider);
     setError('');
     try {
       const { error: authError } = await supabase.auth.signInWithOAuth({
         provider,
+        // Send users into their account (or /admin for admins via the header
+        // onAuthStateChange redirect) instead of bouncing back to login.
         options: {
-          redirectTo: `${window.location.origin}/account/login`,
+          redirectTo: `${window.location.origin}/account`,
         },
       });
       if (authError) throw authError;
     } catch (err: any) {
-      setError(err.message || `Failed to sign in with ${provider}`);
+      setError(friendlyError(err));
       setSocialLoading('');
+    }
+  };
+
+  const resendVerification = async () => {
+    if (!email) {
+      setError('Please enter your email address first.');
+      return;
+    }
+    setResending(true);
+    setError('');
+    try {
+      const { error: resendError } = await supabase.auth.resend({
+        type: 'signup',
+        email,
+        options: { emailRedirectTo: `${window.location.origin}/account/login` },
+      });
+      if (resendError) throw resendError;
+      setSuccess('✨ Verification email resent! Please check your inbox.');
+    } catch (err: any) {
+      setError(friendlyError(err));
+    } finally {
+      setResending(false);
     }
   };
 
@@ -49,8 +100,9 @@ export default function AuthForm({ mode = 'login' }: AuthFormProps) {
         if (authError) throw authError;
 
         const session = data.session;
-        document.cookie = `sb-access-token=${session.access_token}; path=/; max-age=${60 * 60 * 24 * 7}; SameSite=Lax`;
-        document.cookie = `sb-refresh-token=${session.refresh_token}; path=/; max-age=${60 * 60 * 24 * 7}; SameSite=Lax`;
+        // Keep the manual cookies in sync for server-side route checks.
+        document.cookie = `sb-access-token=${session.access_token}; path=/; max-age=${60 * 60 * 24 * 7}; SameSite=Lax; Secure`;
+        document.cookie = `sb-refresh-token=${session.refresh_token}; path=/; max-age=${60 * 60 * 24 * 7}; SameSite=Lax; Secure`;
 
         const { data: profile } = await supabase
           .from('profiles')
@@ -58,31 +110,104 @@ export default function AuthForm({ mode = 'login' }: AuthFormProps) {
           .eq('id', data.user.id)
           .single();
 
-        window.location.href = profile?.role === 'admin' ? '/admin' : '/account';
+        // Prefer an explicit ?redirect= (from protected routes), else dashboard.
+        const params = new URLSearchParams(window.location.search);
+        const defaultTarget = profile?.role === 'admin' ? '/admin' : '/account';
+        const rawRedirect = redirectTo || params.get('redirect');
+        
+        // Strictly allow only safe relative paths (prevent open redirect / phishing)
+        const isSafeRelative = rawRedirect && typeof rawRedirect === 'string' &&
+          rawRedirect.startsWith('/') &&
+          !rawRedirect.startsWith('//') &&
+          !rawRedirect.includes('\\') &&
+          !/^\s*(javascript|data|vbscript):/i.test(rawRedirect);
+
+        const target = isSafeRelative ? rawRedirect : defaultTarget;
+
+        window.location.href = target;
       } else {
         const { data, error: authError } = await supabase.auth.signUp({
           email,
           password,
           options: {
-            data: { full_name: fullName },
+            // Capture name + phone in user metadata so the DB trigger
+            // (handle_new_user) writes them into the profile on confirmation.
+            data: {
+              full_name: fullName,
+              phone: phone || undefined,
+            },
             emailRedirectTo: `${window.location.origin}/account/login`,
           },
         });
         if (authError) throw authError;
 
-        if (data.user && phone) {
-          await supabase.from('profiles').update({ phone }).eq('id', data.user.id);
+        // If the project has auto-confirm on, a session is returned immediately.
+        if (data.session) {
+          document.cookie = `sb-access-token=${data.session.access_token}; path=/; max-age=${60 * 60 * 24 * 7}; SameSite=Lax; Secure`;
+          document.cookie = `sb-refresh-token=${data.session.refresh_token}; path=/; max-age=${60 * 60 * 24 * 7}; SameSite=Lax; Secure`;
+          window.location.href = '/account';
+          return;
         }
 
-        setSuccess('✨ Registration successful! Please check your email to verify your account before logging in.');
-        setEmail(''); setPassword(''); setFullName(''); setPhone('');
+        // Otherwise email confirmation is required: show the verify panel.
+        setAwaitingVerification(true);
+        setSuccess('✨ Account created! Please check your email to verify your account before signing in.');
       }
     } catch (err: any) {
-      setError(err.message || 'Something went wrong. Please try again.');
+      setError(friendlyError(err));
     } finally {
       setLoading(false);
     }
   };
+
+  // --- Verify-email state (after a confirm-required signup) ---
+  if (awaitingVerification) {
+    return (
+      <div className="w-full max-w-md mx-auto text-center">
+        <div className="mx-auto mb-6 flex h-16 w-16 items-center justify-center rounded-full bg-brand-forest/10 text-brand-forest">
+          <svg xmlns="http://www.w3.org/2000/svg" className="h-8 w-8" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+          </svg>
+        </div>
+        <h2 className="font-serif text-2xl text-brand-forest mb-2">Verify your email</h2>
+        <p className="text-sm text-gray-600 mb-2">
+          We've sent a verification link to <span className="font-medium text-gray-900">{email}</span>.
+        </p>
+        <p className="text-sm text-gray-600 mb-6">
+          Click the link in that email to activate your account, then return here to sign in.
+        </p>
+
+        <button
+          onClick={() => { setIsLogin(true); setAwaitingVerification(false); setSuccess(''); }}
+          className="w-full bg-brand-forest text-white py-3.5 font-semibold tracking-widest uppercase text-sm hover:bg-brand-gold transition-colors duration-300"
+        >
+          Go to Sign In
+        </button>
+
+        <div className="mt-6 text-sm text-gray-500">
+          Didn't receive it?{' '}
+          <button
+            onClick={resendVerification}
+            disabled={resending}
+            className="text-brand-forest font-medium hover:text-brand-gold transition-colors disabled:opacity-50"
+          >
+            {resending ? 'Resending...' : 'Resend verification email'}
+          </button>
+        </div>
+
+        {success && (
+          <div className="mt-6 p-4 bg-green-50 border border-green-200 text-green-700 text-sm rounded-sm animate-fadeIn">
+            {success}
+          </div>
+        )}
+        {error && (
+          <div className="mt-6 p-4 bg-red-50 border border-red-200 text-red-700 text-sm rounded-sm animate-fadeIn">
+            {error}
+          </div>
+        )}
+      </div>
+    );
+  }
 
   return (
     <div className="w-full max-w-md mx-auto">
@@ -154,11 +279,22 @@ export default function AuthForm({ mode = 'login' }: AuthFormProps) {
       {/* Error/Success Messages */}
       {error && (
         <div className="mb-6 p-4 bg-red-50 border border-red-200 text-red-700 text-sm rounded-sm animate-fadeIn">
-          <div className="flex items-center gap-2">
-            <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 flex-shrink-0" viewBox="0 0 20 20" fill="currentColor">
+          <div className="flex items-start gap-2">
+            <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 flex-shrink-0 mt-0.5" viewBox="0 0 20 20" fill="currentColor">
               <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clipRule="evenodd" />
             </svg>
-            {error}
+            <div>
+              <p>{error}</p>
+              {error.toLowerCase().includes('verify your email') && (
+                <button
+                  onClick={resendVerification}
+                  disabled={resending}
+                  className="mt-2 underline font-medium hover:text-red-800 disabled:opacity-50"
+                >
+                  {resending ? 'Resending...' : 'Resend verification email'}
+                </button>
+              )}
+            </div>
           </div>
         </div>
       )}
@@ -174,7 +310,7 @@ export default function AuthForm({ mode = 'login' }: AuthFormProps) {
       )}
 
       {/* Form */}
-      <form onSubmit={handleSubmit} className="space-y-5">
+      <form onSubmit={handleSubmit} className="space-y-5" noValidate>
         {!isLogin && (
           <>
             <div>
@@ -184,7 +320,7 @@ export default function AuthForm({ mode = 'login' }: AuthFormProps) {
                 placeholder="Enter your full name" required={!isLogin} />
             </div>
             <div>
-              <label htmlFor="auth-phone" className="block text-xs font-semibold tracking-wider uppercase text-gray-500 mb-2">Phone Number</label>
+              <label htmlFor="auth-phone" className="block text-xs font-semibold tracking-wider uppercase text-gray-500 mb-2">Phone Number <span className="text-gray-400 normal-case tracking-normal">(optional)</span></label>
               <input id="auth-phone" type="tel" value={phone} onChange={(e) => setPhone(e.target.value)}
                 className="w-full px-4 py-3 border border-gray-300 bg-white text-gray-900 text-sm focus:outline-none focus:border-brand-forest focus:ring-1 focus:ring-brand-forest/20 transition-colors"
                 placeholder="+880 1XXX XXXXXX" />
@@ -209,7 +345,7 @@ export default function AuthForm({ mode = 'login' }: AuthFormProps) {
 
         {isLogin && (
           <div className="text-right">
-            <a href="#" className="text-xs text-brand-forest hover:text-brand-gold transition-colors">Forgot Password?</a>
+            <a href="/account/forgot-password" className="text-xs text-brand-forest hover:text-brand-gold transition-colors">Forgot Password?</a>
           </div>
         )}
 

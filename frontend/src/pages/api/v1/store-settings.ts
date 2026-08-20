@@ -12,7 +12,9 @@ export const GET: APIRoute = async () => {
     .single();
 
   if (error) {
-    return new Response(JSON.stringify({ error: error.message }), {
+    const correlationId = crypto.randomUUID();
+    console.error(`[${correlationId}] Error fetching store settings:`, error);
+    return new Response(JSON.stringify({ error: "An internal server error occurred.", correlationId }), {
       status: 500,
       headers: { 'Content-Type': 'application/json' },
     });

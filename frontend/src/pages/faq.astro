@@ -1,0 +1,65 @@
+---
+import Layout from '../layouts/Layout.astro';
+
+export const prerender = true;
+
+const faqs = [
+  {
+    q: 'How do I track my order?',
+    a: 'Once your order ships, you can track it from your account under "My Orders", or use our Track Order page with your Order ID and email.'
+  },
+  {
+    q: 'What payment methods do you accept?',
+    a: 'We accept Cash on Delivery (COD) across Bangladesh and bKash for secure online payment at checkout.'
+  },
+  {
+    q: 'Do you offer alterations or custom stitching?',
+    a: 'Yes. Many of our unstitched pieces can be tailored through our partner ateliers. Contact client care with your Order ID for options.'
+  },
+  {
+    q: 'What is your exchange & return policy?',
+    a: 'Unstitched items may be exchanged within 7 days of delivery if unopened and in original condition. See our Exchange & Return Policy for full details.'
+  },
+  {
+    q: 'How does the loyalty program work?',
+    a: 'You earn loyalty points on every completed purchase. Points unlock tiered perks (Silver, Gold, Platinum, Diamond) and redeemable e-vouchers in your account dashboard.'
+  },
+  {
+    q: 'Which areas do you deliver to?',
+    a: 'We deliver nationwide across Bangladesh. Inside Dhaka the delivery fee is ৳80; outside Dhaka it is ৳150.'
+  },
+  {
+    q: 'How do I reset my password?',
+    a: 'On the Sign In page, click "Forgot Password?" and we will email you a secure reset link.'
+  }
+];
+---
+
+<Layout title="FAQs | NAZRAT">
+  <div class="bg-brand-forest text-white py-16 px-4 text-center">
+    <h1 class="text-4xl md:text-5xl font-serif mb-3 tracking-wide">Frequently Asked Questions</h1>
+    <p class="text-brand-gold tracking-widest uppercase text-xs">Everything You Need to Know</p>
+  </div>
+
+  <div class="container mx-auto px-4 py-16 max-w-3xl">
+    <div class="space-y-4">
+      {faqs.map((item, i) => (
+        <details class="group bg-white border border-gray-200 rounded-sm shadow-sm p-6 open:border-brand-gold/40" key={i}>
+          <summary class="flex items-center justify-between cursor-pointer list-none text-gray-900 font-medium">
+            <span>{item.q}</span>
+            <svg class="w-5 h-5 text-brand-gold transition-transform group-open:rotate-45" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 5v14M5 12h14" /></svg>
+          </summary>
+          <p class="mt-4 text-gray-600 leading-relaxed">{item.a}</p>
+        </details>
+      ))}
+    </div>
+
+    <div class="mt-12 text-center bg-brand-cream rounded-sm p-8 border border-brand-gold/20">
+      <h3 class="text-lg font-serif text-brand-forest mb-2">Still have questions?</h3>
+      <p class="text-sm text-gray-600 mb-4">Our client care team is happy to help.</p>
+      <a href="/contact" class="inline-block bg-brand-forest text-white px-8 py-3 font-semibold tracking-widest uppercase text-xs hover:bg-brand-gold transition-colors">
+        Contact Us
+      </a>
+    </div>
+  </div>
+</Layout>

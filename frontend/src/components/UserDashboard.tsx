@@ -1,5 +1,7 @@
 import React, { useState, useEffect } from 'react';
+import { useStore } from '@nanostores/react';
 import { supabase } from '../lib/supabase';
+import { wishlistItems } from '../store/wishlistStore';
 import ProfileForm from './ProfileForm';
 
 interface UserProfile {
@@ -160,6 +162,10 @@ export default function UserDashboard({ initialUser, initialProfile }: UserDashb
   const [user, setUser] = useState<any>(initialUser || null);
   const [profile, setProfile] = useState<UserProfile | null>(initialProfile || null);
   const [tiers, setTiers] = useState<any[]>(TIERS);
+  const [voucherCount, setVoucherCount] = useState<number | null>(null);
+  const [coupons, setCoupons] = useState<any[]>([]);
+  const [expandedOrder, setExpandedOrder] = useState<string | null>(null);
+  const wishlist = useStore(wishlistItems);
 
   useEffect(() => {
     async function loadDashboardData() {
@@ -230,6 +236,30 @@ export default function UserDashboard({ initialUser, initialProfile }: UserDashb
             }
           } catch (tierErr) {
             console.warn('Loyalty tiers load failed, using defaults', tierErr);
+          }
+
+          // Load available loyalty vouchers (coupons the customer can redeem).
+          try {
+            const { data: voucherRows, error: voucherErr } = await supabase
+              .from('coupons')
+              .select('*')
+              .eq('is_active', true);
+            if (!voucherErr) {
+              // Only count coupons that are currently valid (date + usage windows).
+              const now = new Date().toISOString();
+              const available = (voucherRows || []).filter((c: any) => {
+                const validFrom = !c.valid_from || c.valid_from <= now;
+                const validUntil = !c.valid_until || c.valid_until >= now;
+                const usageOk = !c.usage_limit || (c.used_count || 0) < c.usage_limit;
+                return validFrom && validUntil && usageOk;
+              });
+              setVoucherCount(available.length);
+              setCoupons(available);
+            } else {
+              setVoucherCount(0);
+            }
+          } catch {
+            setVoucherCount(0);
           }
         }
       } catch (err) {
@@ -314,7 +344,7 @@ export default function UserDashboard({ initialUser, initialProfile }: UserDashb
                   <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z" /></svg>
                 </div>
                 <p className="text-2xl font-serif text-brand-forest">{userData.orders.length}</p>
-                <p className="text-[10px] text-gray-500 uppercase tracking-widest mt-1">Total Orders</p>
+                <p className="text-[10px] text-gray-600 uppercase tracking-widest mt-1">Total Orders</p>
               </div>
               
               <div className="bg-white p-5 rounded-xl border border-gray-200 shadow-sm hover:shadow-md hover:border-brand-gold/50 transition-all group cursor-pointer" onClick={() => setActiveTab('loyalty')}>
@@ -322,23 +352,23 @@ export default function UserDashboard({ initialUser, initialProfile }: UserDashb
                   <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 20 20"><path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" /></svg>
                 </div>
                 <p className="text-2xl font-serif text-brand-forest">{userData.points}</p>
-                <p className="text-[10px] text-gray-500 uppercase tracking-widest mt-1">Loyalty Points</p>
+                <p className="text-[10px] text-gray-600 uppercase tracking-widest mt-1">Loyalty Points</p>
               </div>
 
               <div className="bg-white p-5 rounded-xl border border-gray-200 shadow-sm hover:shadow-md hover:border-brand-forest/30 transition-all group cursor-pointer" onClick={() => setActiveTab('vouchers')}>
                 <div className="w-10 h-10 bg-brand-forest/5 text-brand-forest rounded-lg flex items-center justify-center mb-3 group-hover:bg-brand-forest group-hover:text-white transition-colors">
                   <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z" /></svg>
                 </div>
-                <p className="text-2xl font-serif text-brand-forest">2</p>
-                <p className="text-[10px] text-gray-500 uppercase tracking-widest mt-1">Active Vouchers</p>
+                <p className="text-2xl font-serif text-brand-forest">{voucherCount ?? 0}</p>
+                <p className="text-[10px] text-gray-600 uppercase tracking-widest mt-1">Active Vouchers</p>
               </div>
 
               <div className="bg-white p-5 rounded-xl border border-gray-200 shadow-sm hover:shadow-md hover:border-brand-forest/30 transition-all group cursor-pointer" onClick={() => window.location.href='/wishlist'}>
                 <div className="w-10 h-10 bg-brand-forest/5 text-brand-forest rounded-lg flex items-center justify-center mb-3 group-hover:bg-brand-forest group-hover:text-white transition-colors">
                   <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" /></svg>
                 </div>
-                <p className="text-2xl font-serif text-brand-forest">14</p>
-                <p className="text-[10px] text-gray-500 uppercase tracking-widest mt-1">Wishlist Items</p>
+                <p className="text-2xl font-serif text-brand-forest">{wishlist.length}</p>
+                <p className="text-[10px] text-gray-600 uppercase tracking-widest mt-1">Wishlist Items</p>
               </div>
             </div>
 
@@ -385,7 +415,7 @@ export default function UserDashboard({ initialUser, initialProfile }: UserDashb
                     <div key={post.id} className="p-4 bg-brand-cream/30 rounded-lg border border-gray-100 flex gap-4">
                       {post.image_url && (
                         <div className="w-16 h-16 shrink-0 rounded overflow-hidden">
-                          <img src={post.image_url} alt="" className="w-full h-full object-cover" />
+                          <img src={post.image_url} alt={post.title || 'Announcement'} loading="lazy" decoding="async" className="w-full h-full object-cover" />
                         </div>
                       )}
                       <div>
@@ -416,7 +446,7 @@ export default function UserDashboard({ initialUser, initialProfile }: UserDashb
             <div className="px-2 mb-12">
               <h3 className="text-2xl text-gray-900 mb-4 font-serif">How to Redeem Loyalty Points?</h3>
               <p className="text-gray-600 text-sm leading-relaxed mb-6 max-w-4xl">
-                You can purchase E-Vouchers to redeem your Loyalty Points. E-Vouchers can be applied during checkout on Website or App. Purchase now and win Cash Discounts, Free Delivery and many more exciting offers.
+                You can redeem your Loyalty Points for E-Vouchers and apply them during checkout for instant discounts and complimentary delivery on future orders.
               </p>
               <button 
                 onClick={() => setActiveTab('vouchers')}
@@ -506,29 +536,41 @@ export default function UserDashboard({ initialUser, initialProfile }: UserDashb
           <div className="p-8">
             <div className="bg-brand-forest text-white text-center py-10 rounded-t-xl mb-8 shadow-sm">
               <h2 className="text-2xl font-serif mb-2 tracking-wide">E-Vouchers</h2>
-              <p className="text-sm text-brand-cream/80 mb-6">Your Matured points</p>
+              <p className="text-sm text-brand-cream/80 mb-6">Available Points</p>
               <div className="w-16 h-16 bg-gradient-to-br from-[#FFDF00] to-[#D4AF37] rounded-full mx-auto flex items-center justify-center shadow-lg border-2 border-[#FFDF00] mb-4">
                 <svg className="w-8 h-8 text-white drop-shadow-md" fill="currentColor" viewBox="0 0 20 20"><path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" /></svg>
               </div>
               <p className="text-3xl font-bold text-brand-gold">{userData.points} <span className="text-xl font-normal text-white">Points</span></p>
             </div>
-            
-            <div className="flex flex-wrap gap-6 px-2">
-              <div className="bg-brand-gold/5 border border-brand-gold/20 rounded-xl p-6 text-center w-full max-w-[300px] shadow-sm">
-                <h4 className="text-gray-900 font-medium mb-1">100 Taka Flat Discount</h4>
-                <p className="text-brand-gold font-bold text-sm mb-6">100 Loyalty Points</p>
-                <button className="bg-brand-forest text-white px-8 py-2.5 rounded text-sm font-semibold hover:bg-[#1A3A2A] transition-colors shadow-md w-full">
-                  REDEEM
-                </button>
+
+            {voucherCount === 0 ? (
+              <p className="text-gray-500 text-center py-8">No vouchers available right now. Keep shopping to unlock exclusive offers!</p>
+            ) : (
+              <div className="flex flex-col gap-4 px-2">
+                {coupons.map((c: any) => (
+                  <div key={c.id} className="bg-brand-gold/5 border border-brand-gold/20 rounded-xl p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-sm">
+                    <div>
+                      <h4 className="text-gray-900 font-medium mb-1">
+                        {c.discount_type === 'percentage'
+                          ? `${c.discount_amount}% Off`
+                          : `৳ ${Number(c.discount_amount).toLocaleString()} Flat Discount`}
+                      </h4>
+                      <p className="text-brand-gold font-bold text-sm mb-1">Code: <span className="font-mono">{c.code}</span></p>
+                      <p className="text-xs text-gray-500">Redeem at checkout using this code.</p>
+                    </div>
+                    <button
+                      onClick={() => {
+                        navigator.clipboard?.writeText(c.code);
+                        window.alert(`Copied voucher code "${c.code}" — apply it at checkout.`);
+                      }}
+                      className="bg-brand-forest text-white px-8 py-2.5 rounded text-sm font-semibold hover:bg-[#1A3A2A] transition-colors shadow-md w-full sm:w-auto shrink-0"
+                    >
+                      COPY CODE
+                    </button>
+                  </div>
+                ))}
               </div>
-              <div className="bg-brand-gold/5 border border-brand-gold/20 rounded-xl p-6 text-center w-full max-w-[300px] shadow-sm">
-                <h4 className="text-gray-900 font-medium mb-1">200 Taka Flat Discount</h4>
-                <p className="text-brand-gold font-bold text-sm mb-6">200 Loyalty Points</p>
-                <button className="bg-brand-forest text-white px-8 py-2.5 rounded text-sm font-semibold hover:bg-[#1A3A2A] transition-colors shadow-md w-full">
-                  REDEEM
-                </button>
-              </div>
-            </div>
+            )}
           </div>
         );
 
@@ -540,34 +582,39 @@ export default function UserDashboard({ initialUser, initialProfile }: UserDashb
               <div key={order.id} className="bg-white rounded-xl shadow-[0_2px_15px_rgba(0,0,0,0.04)] overflow-hidden border border-gray-200">
                 <div className="bg-brand-forest px-6 py-4 flex items-center justify-between">
                   <h3 className="text-white font-medium tracking-wide">ORDER ID <span className="text-brand-gold ml-2">#{order.id.slice(0, 8).toUpperCase()}</span></h3>
-                  <button className="bg-white text-brand-forest border border-transparent px-6 py-1.5 rounded text-sm font-bold hover:bg-brand-gold hover:text-white transition-colors">
-                    View Details
+                  <button
+                    onClick={() => setExpandedOrder(expandedOrder === order.id ? null : order.id)}
+                    className="bg-white text-brand-forest border border-transparent px-6 py-1.5 rounded text-sm font-bold hover:bg-brand-gold hover:text-white transition-colors"
+                  >
+                    {expandedOrder === order.id ? 'Hide Details' : 'View Details'}
                   </button>
                 </div>
-                <div className="p-6 grid grid-cols-1 md:grid-cols-2 gap-6">
-                  <div>
-                    <h4 className="text-gray-500 text-sm uppercase tracking-wider mb-2 font-bold">Shipping Address</h4>
-                    <p className="text-gray-700 text-sm leading-relaxed">{order.address}</p>
+                {expandedOrder === order.id && (
+                  <div className="p-6 grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div>
+                      <h4 className="text-gray-500 text-sm uppercase tracking-wider mb-2 font-bold">Shipping Address</h4>
+                      <p className="text-gray-700 text-sm leading-relaxed">{order.address}</p>
+                    </div>
+                    <div className="flex flex-col gap-2 text-sm text-gray-500 bg-brand-cream/50 p-4 rounded-lg">
+                      <div className="flex justify-between">
+                        <span>Order Date:</span>
+                        <span className="text-gray-900 font-medium">{new Date(order.created_at).toLocaleDateString()}</span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span>Status:</span>
+                        <span className="text-green-600 font-bold">{order.status}</span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span>Payment Method:</span>
+                        <span className="text-gray-900 uppercase font-medium">{order.payment_method}</span>
+                      </div>
+                      <div className="flex justify-between mt-3 pt-3 border-t border-gray-200 font-bold text-lg">
+                        <span className="text-brand-forest">Total:</span>
+                        <span className="text-brand-forest">৳ {Number(order.total_amount).toLocaleString()}</span>
+                      </div>
+                    </div>
                   </div>
-                  <div className="flex flex-col gap-2 text-sm text-gray-500 bg-brand-cream/50 p-4 rounded-lg">
-                    <div className="flex justify-between">
-                      <span>Order Date:</span>
-                      <span className="text-gray-900 font-medium">{new Date(order.created_at).toLocaleDateString()}</span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span>Status:</span>
-                      <span className="text-green-600 font-bold">{order.status}</span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span>Payment Method:</span>
-                      <span className="text-gray-900 uppercase font-medium">{order.payment_method}</span>
-                    </div>
-                    <div className="flex justify-between mt-3 pt-3 border-t border-gray-200 font-bold text-lg">
-                      <span className="text-brand-forest">Total:</span>
-                      <span className="text-brand-forest">৳ {Number(order.total_amount).toLocaleString()}</span>
-                    </div>
-                  </div>
-                </div>
+                )}
               </div>
             ))}
           </div>

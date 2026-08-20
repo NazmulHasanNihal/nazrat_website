@@ -112,7 +112,7 @@ export default function MobileMenuDrawer({ initialCategories }) {
         {/* Header */}
         <div className="flex justify-between items-center px-6 py-5 border-b border-brand-forest/10 bg-white/50 backdrop-blur-md">
           <a href="/" onClick={closeMobileMenu} className="shrink-0 flex items-center h-7">
-            <img src="/wordmark.svg" alt="NAZRAT Wordmark" className="h-5 w-auto object-contain mix-blend-multiply" />
+            <img src="/wordmark.svg" alt="NAZRAT Wordmark" loading="lazy" decoding="async" className="h-5 w-auto object-contain mix-blend-multiply" />
           </a>
           <button 
             onClick={closeMobileMenu}

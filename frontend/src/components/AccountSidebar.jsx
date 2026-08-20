@@ -4,8 +4,8 @@ import { supabase } from '../lib/supabase';
 export default function AccountSidebar({ currentPage = 'dashboard', userName = '', userEmail = '' }) {
   const handleLogout = async () => {
     await supabase.auth.signOut();
-    document.cookie = 'sb-access-token=; path=/; max-age=0';
-    document.cookie = 'sb-refresh-token=; path=/; max-age=0';
+    document.cookie = 'sb-access-token=; path=/; max-age=0; Secure';
+    document.cookie = 'sb-refresh-token=; path=/; max-age=0; Secure';
     window.location.href = '/';
   };
 

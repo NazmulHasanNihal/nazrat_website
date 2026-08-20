@@ -11,6 +11,7 @@ export default function ProfileForm({ userId, userEmail, initialProfile }) {
   const [avatarUrl, setAvatarUrl] = useState(initialProfile?.avatar_url || '');
   const [loading, setLoading] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
   const [success, setSuccess] = useState('');
   const [error, setError] = useState('');
 
@@ -64,6 +65,42 @@ export default function ProfileForm({ userId, userEmail, initialProfile }) {
     }
   };
 
+  const handleDeleteAccount = async () => {
+    if (!window.confirm('Are you absolutely sure you want to delete your account? This action cannot be undone.')) {
+      return;
+    }
+    
+    setIsDeleting(true);
+    setError('');
+    
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session) throw new Error('Not authenticated');
+
+      const res = await fetch(`${import.meta.env.PUBLIC_SUPABASE_URL}/functions/v1/delete-account`, {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${session.access_token}`,
+          'Content-Type': 'application/json'
+        }
+      });
+      
+      if (!res.ok) {
+        const errorData = await res.json();
+        throw new Error(errorData.error || 'Failed to delete account');
+      }
+      
+      // Sign out to clear local state
+      await supabase.auth.signOut();
+      document.cookie = 'sb-access-token=; path=/; max-age=0; Secure';
+      document.cookie = 'sb-refresh-token=; path=/; max-age=0; Secure';
+      window.location.href = '/';
+    } catch (err) {
+      setError(err.message || 'Error deleting account');
+      setIsDeleting(false);
+    }
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     setLoading(true);
@@ -102,7 +139,7 @@ export default function ProfileForm({ userId, userEmail, initialProfile }) {
         <div className="relative group">
           <div className="w-24 h-24 rounded-full overflow-hidden bg-brand-forest/10 border-2 border-brand-forest/20 flex items-center justify-center">
             {avatarUrl ? (
-              <img src={avatarUrl} alt="Avatar" className="w-full h-full object-cover" />
+              <img src={avatarUrl} alt="Avatar" loading="lazy" decoding="async" className="w-full h-full object-cover" />
             ) : (
               <svg xmlns="http://www.w3.org/2000/svg" className="h-10 w-10 text-brand-forest/40" viewBox="0 0 20 20" fill="currentColor">
                 <path fillRule="evenodd" d="M10 9a3 3 0 100-6 3 3 0 000 6zm-7 9a7 7 0 1114 0H3z" clipRule="evenodd" />
@@ -232,6 +269,24 @@ export default function ProfileForm({ userId, userEmail, initialProfile }) {
           </button>
         </div>
       </form>
+
+      {/* Account Deletion */}
+      <div className="pt-10 mt-10 border-t border-gray-100">
+        <h3 className="text-sm font-semibold text-red-600 uppercase tracking-wider mb-2">Danger Zone</h3>
+        <p className="text-xs text-gray-500 mb-4 max-w-xl">
+          Permanently delete your account and all associated personal data. 
+          Your past orders will be anonymized to comply with our financial record-keeping requirements.
+          This action cannot be undone.
+        </p>
+        <button
+          onClick={handleDeleteAccount}
+          disabled={isDeleting}
+          type="button"
+          className="px-6 py-2.5 border border-red-200 text-red-600 font-semibold tracking-wider uppercase text-xs hover:bg-red-50 transition-colors duration-300 disabled:opacity-50 disabled:cursor-not-allowed"
+        >
+          {isDeleting ? 'Deleting...' : 'Delete Account'}
+        </button>
+      </div>
     </div>
   );
 }

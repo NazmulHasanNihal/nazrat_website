@@ -1,0 +1,35 @@
+---
+import Layout from '../../../layouts/Layout.astro';
+import BkashReturn from '../../../components/BkashReturn.tsx';
+
+const orderId = Astro.url.searchParams.get('order') || '';
+const paymentID = Astro.url.searchParams.get('paymentID') || '';
+---
+
+<Layout title="Completing Payment | NAZRAT" noindex={true}>
+  <div class="bg-white min-h-screen">
+    <header class="border-b border-gray-100 bg-white/30 backdrop-blur-lg sticky top-0 z-40 shadow-sm">
+      <div class="container mx-auto px-4 h-24 lg:h-28 flex items-center justify-between">
+        <a href="/" class="relative flex flex-col items-start group overflow-hidden px-4 py-2">
+          <img src="/logo.svg" alt="NAZRAT Logo" class="relative z-20 h-16 lg:h-20 w-auto object-contain" />
+        </a>
+        <div class="flex items-center gap-2 text-gray-400">
+          <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+          </svg>
+          <span class="text-[10px] uppercase tracking-widest font-semibold">Secure Payment</span>
+        </div>
+      </div>
+    </header>
+
+    <main class="container mx-auto px-4 py-16">
+      <BkashReturn client:only="react" orderId={orderId} paymentID={paymentID} />
+    </main>
+
+    <footer class="border-t border-gray-100 py-8 mt-12">
+      <div class="container mx-auto px-4 text-center text-xs text-gray-400">
+        <p>&copy; {new Date().getFullYear()} NAZRAT. All rights reserved.</p>
+      </div>
+    </footer>
+  </div>
+</Layout>

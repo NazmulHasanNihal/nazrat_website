@@ -6,6 +6,7 @@ import { openCart, openSearch, closeSearch, isSearchOpen } from '../store/uiStor
 import { supabase } from '../lib/supabase';
 import { Search, Heart, User, ShoppingBag, Settings, LogOut, ChevronDown } from 'lucide-react';
 import { activeCurrency, loadCurrencyRates } from '../store/currencyStore';
+import { locale, setLocale, t } from '../store/localeStore';
 
 export default function HeaderActions() {
   const searchOpen = useStore(isSearchOpen);
@@ -37,8 +38,8 @@ export default function HeaderActions() {
         setUser(session.user);
         
         // Sync cookies for server-side checks
-        document.cookie = `sb-access-token=${session.access_token}; path=/; max-age=${60 * 60 * 24 * 7}; SameSite=Lax`;
-        document.cookie = `sb-refresh-token=${session.refresh_token}; path=/; max-age=${60 * 60 * 24 * 7}; SameSite=Lax`;
+        document.cookie = `sb-access-token=${session.access_token}; path=/; max-age=${60 * 60 * 24 * 7}; SameSite=Lax; Secure`;
+        document.cookie = `sb-refresh-token=${session.refresh_token}; path=/; max-age=${60 * 60 * 24 * 7}; SameSite=Lax; Secure`;
         
         // Fetch profile for role
         const { data } = await supabase
@@ -57,8 +58,8 @@ export default function HeaderActions() {
         setUser(session.user);
         
         // Sync cookies for server-side checks
-        document.cookie = `sb-access-token=${session.access_token}; path=/; max-age=${60 * 60 * 24 * 7}; SameSite=Lax`;
-        document.cookie = `sb-refresh-token=${session.refresh_token}; path=/; max-age=${60 * 60 * 24 * 7}; SameSite=Lax`;
+        document.cookie = `sb-access-token=${session.access_token}; path=/; max-age=${60 * 60 * 24 * 7}; SameSite=Lax; Secure`;
+        document.cookie = `sb-refresh-token=${session.refresh_token}; path=/; max-age=${60 * 60 * 24 * 7}; SameSite=Lax; Secure`;
         
         const { data } = await supabase
           .from('profiles')
@@ -74,8 +75,8 @@ export default function HeaderActions() {
       } else {
         setUser(null);
         setProfile(null);
-        document.cookie = 'sb-access-token=; path=/; max-age=0';
-        document.cookie = 'sb-refresh-token=; path=/; max-age=0';
+        document.cookie = 'sb-access-token=; path=/; max-age=0; Secure';
+        document.cookie = 'sb-refresh-token=; path=/; max-age=0; Secure';
       }
     });
 
@@ -98,8 +99,8 @@ export default function HeaderActions() {
 
   const handleLogout = async () => {
     await supabase.auth.signOut();
-    document.cookie = 'sb-access-token=; path=/; max-age=0';
-    document.cookie = 'sb-refresh-token=; path=/; max-age=0';
+    document.cookie = 'sb-access-token=; path=/; max-age=0; Secure';
+    document.cookie = 'sb-refresh-token=; path=/; max-age=0; Secure';
     setUser(null);
     setProfile(null);
     setDropdownOpen(false);
@@ -150,6 +151,19 @@ export default function HeaderActions() {
         )}
       </div>
 
+      {/* Language Switcher */}
+      <div
+        className={`relative transition-all duration-300 ${searchOpen ? 'opacity-0 scale-95 pointer-events-none' : 'opacity-100 scale-100'}`}
+      >
+        <button
+          onClick={() => setLocale(locale.get() === 'bn' ? 'en' : 'bn')}
+          className="flex items-center gap-1 text-[11px] font-semibold tracking-wider text-neutral-800 hover:text-brand-forest uppercase"
+          aria-label="Toggle language"
+        >
+          {locale.get() === 'bn' ? 'EN' : 'বাংলা'}
+        </button>
+      </div>
+
       {/* Wishlist Icon */}
       <a
         href="/wishlist"
@@ -181,9 +195,10 @@ export default function HeaderActions() {
               aria-label="Account"
             >
               {profile?.avatar_url ? (
-                <img 
-                  src={profile.avatar_url} 
-                  alt="Avatar" 
+                <img
+                  src={profile.avatar_url}
+                  alt="Avatar"
+                  loading="lazy" decoding="async"
                   className="w-7 h-7 rounded-full object-cover border border-brand-forest/20 shadow-sm"
                   onError={(e) => {
                     // Fallback to initials if image fails to load
@@ -213,11 +228,11 @@ export default function HeaderActions() {
                 <div className="py-1">
                   <a href="/account" className="flex items-center gap-3 px-4 py-2.5 text-sm text-gray-700 hover:bg-brand-forest/5 hover:text-brand-forest transition-colors">
                     <User className="h-4 w-4" strokeWidth={1.5} />
-                    My Account
+                    {t('My Account')}
                   </a>
                   <a href="/account/orders" className="flex items-center gap-3 px-4 py-2.5 text-sm text-gray-700 hover:bg-brand-forest/5 hover:text-brand-forest transition-colors">
                     <ShoppingBag className="h-4 w-4" strokeWidth={1.5} />
-                    My Orders
+                    {t('My Orders')}
                   </a>
 
                   {/* Admin link (only for admins) */}
@@ -237,7 +252,7 @@ export default function HeaderActions() {
                     className="flex items-center gap-3 px-4 py-2.5 text-sm text-red-500 hover:bg-red-50 transition-colors w-full"
                   >
                     <LogOut className="h-4 w-4" strokeWidth={1.5} />
-                    Sign Out
+                    {t('Sign Out')}
                   </button>
                 </div>
               </div>

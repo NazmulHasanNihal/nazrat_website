@@ -1,7 +1,10 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useRef } from 'react';
 import { useStore } from '@nanostores/react';
-import { cartItems, removeCartItem, updateCartItemQuantity } from '../store/cartStore';
+import { cartItems, removeCartItem, updateCartItemQuantity, addCartItem } from '../store/cartStore';
 import { isCartOpen, closeCart } from '../store/uiStore';
+import { useFocusTrap } from '../lib/useFocusTrap';
+import { toast } from 'sonner';
+import { Plus, ShoppingBag, Sparkles, X, ShieldCheck } from 'lucide-react';
 
 // Helper to safely parse price
 const parsePrice = (price) => {
@@ -10,10 +13,38 @@ const parsePrice = (price) => {
   return parseInt(priceStr, 10) || 0;
 };
 
+// Curated luxury add-ons to bridge the free delivery threshold
+const curatedAddOns = [
+  {
+    id: 'addon-silk-scrunchie',
+    title: 'Pure Mulberry Silk Scrunchie',
+    price: '৳ 450',
+    imageUrl: 'https://images.unsplash.com/photo-1584917865442-de89df76afd3?q=80&w=300&auto=format&fit=crop',
+    tag: 'Boutique'
+  },
+  {
+    id: 'addon-oud-attar',
+    title: 'Royal Dehn Al Oud (3ml)',
+    price: '৳ 650',
+    imageUrl: 'https://images.unsplash.com/photo-1588405748880-12d1d2a59f75?q=80&w=300&auto=format&fit=crop',
+    tag: 'Fragrance'
+  },
+  {
+    id: 'addon-gold-pin',
+    title: 'Kundan Pearl Dupatta Pin',
+    price: '৳ 550',
+    imageUrl: 'https://images.unsplash.com/photo-1535632066927-ab7c9ab60908?q=80&w=300&auto=format&fit=crop',
+    tag: 'Jewellery'
+  }
+];
+
 export default function CartDrawer() {
   const cart = useStore(cartItems);
   const isOpen = useStore(isCartOpen);
   const [isGiftWrap, setIsGiftWrap] = useState(false);
+
+  const drawerRef = useRef(null);
+  useFocusTrap(drawerRef, isOpen);
 
   const items = Object.values(cart || {});
   const totalItems = items.reduce((sum, item) => sum + (item?.quantity || 0), 0);
@@ -29,8 +60,9 @@ export default function CartDrawer() {
   const freeShippingThreshold = 5000;
   const amountToFreeShipping = Math.max(0, freeShippingThreshold - subtotal);
   const isFreeShipping = subtotal >= freeShippingThreshold;
-  
-  const deliveryCharge = isFreeShipping ? 0 : (subtotal > 0 ? 120 : 0);
+
+  // Delivery is city-based and finalized at checkout (Dhaka ৳80 / outside ৳150).
+  const deliveryCharge = isFreeShipping ? 0 : (subtotal > 0 ? 80 : 0);
   const vat = Math.round(subtotal * 0.05);
   const giftWrapCharge = isGiftWrap ? 150 : 0;
   const totalAmount = subtotal + deliveryCharge + vat + giftWrapCharge;
@@ -58,72 +90,93 @@ export default function CartDrawer() {
     }
   }, [isOpen]);
 
+  const handleAddQuickAddon = (addon) => {
+    addCartItem({
+      id: addon.id,
+      title: addon.title,
+      price: addon.price,
+      imageUrl: addon.imageUrl,
+      variant: addon.tag
+    });
+    toast.success(`${addon.title} added!`);
+  };
+
   if (!mounted) return null;
 
   return (
     <>
       {/* Backdrop */}
       <div 
-        className={`fixed inset-0 bg-black/40 backdrop-blur-sm z-50 transition-opacity duration-350 ${isOpen ? 'opacity-100' : 'opacity-0 pointer-events-none'}`}
+        className={`fixed inset-0 bg-black/50 backdrop-blur-sm z-50 transition-opacity duration-350 ${isOpen ? 'opacity-100' : 'opacity-0 pointer-events-none'}`}
         style={{ willChange: 'opacity' }}
         onClick={closeCart}
       />
       
       {/* Drawer */}
-      <div 
-        className={`fixed inset-y-0 right-0 w-full h-[100dvh] max-w-md bg-white/85 backdrop-blur-3xl shadow-luxe-lg z-50 flex flex-col border-l border-white/40 transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] ${isOpen ? 'translate-x-0' : 'translate-x-full'}`}
+      <div
+        ref={drawerRef}
+        role="dialog"
+        aria-modal="true"
+        aria-label="Shopping Bag"
+        className={`fixed inset-y-0 right-0 w-full h-[100dvh] max-w-md bg-brand-alabaster/95 backdrop-blur-3xl shadow-luxe-lg z-50 flex flex-col border-l border-white/60 transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] ${isOpen ? 'translate-x-0' : 'translate-x-full'}`}
         style={{ willChange: 'transform' }}
       >
-        
         {/* Header */}
-        <div className="px-6 py-5 border-b border-white/30 flex items-center justify-between shrink-0 bg-white/10 backdrop-blur-sm">
+        <div className="px-6 py-5 border-b border-black/5 flex items-center justify-between shrink-0 bg-white/70 backdrop-blur-md">
           <div className="flex items-center gap-3">
-            <h2 className="text-xl sm:text-2xl font-serif text-brand-forest tracking-wider uppercase drop-shadow-sm">Shopping Bag</h2>
-            <span className="bg-brand-forest/90 backdrop-blur-md text-white text-[10px] font-bold px-2 py-0.5 rounded-full flex items-center justify-center shadow-inner">
+            <h2 className="text-xl sm:text-2xl font-serif text-brand-forest-deep tracking-wider uppercase drop-shadow-sm font-semibold">Shopping Bag</h2>
+            <span className="bg-brand-forest text-white text-[11px] font-bold px-2.5 py-0.5 rounded-full flex items-center justify-center shadow-sm">
               {totalItems}
             </span>
           </div>
           <button 
+            type="button"
             onClick={closeCart} 
-            className="p-2 -mr-2 text-brand-forest/70 hover:text-brand-gold transition-all duration-300 hover:rotate-90 hover:scale-110 bg-white/20 rounded-full"
+            aria-label="Close Shopping Bag"
+            className="p-2 text-brand-forest-deep/70 hover:text-brand-gold transition-all duration-300 hover:rotate-90 hover:scale-110 bg-white/80 rounded-full shadow-sm"
           >
-            <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M6 18L18 6M6 6l12 12" />
-            </svg>
+            <X className="h-5 w-5" />
           </button>
         </div>
 
-        {/* Free Shipping Bar */}
-        <div className="px-6 py-4 bg-white/20 border-b border-white/20 shrink-0 backdrop-blur-md">
+        {/* Free Shipping Dynamic Progress Bar */}
+        <div className="px-6 py-4 bg-gradient-to-r from-brand-champagne/80 via-white/60 to-brand-champagne/80 border-b border-black/5 shrink-0">
           {amountToFreeShipping > 0 ? (
-            <p className="text-[10px] sm:text-xs tracking-widest uppercase text-brand-forest/80 text-center mb-3 drop-shadow-sm">
-              You are <span className="font-bold text-brand-forest">৳ {amountToFreeShipping.toLocaleString()}</span> away from free shipping
+            <p className="text-[11px] tracking-[0.14em] uppercase text-brand-forest-deep/90 text-center mb-2.5">
+              Add <span className="font-bold text-brand-forest tabular-nums">৳ {amountToFreeShipping.toLocaleString()}</span> for <span className="font-bold text-brand-gold-ochre">Free Delivery</span>
             </p>
           ) : (
-            <p className="text-[10px] sm:text-xs tracking-widest uppercase text-brand-forest font-bold text-center mb-3 flex items-center justify-center gap-2 drop-shadow-sm">
-              ✨ Free Shipping Unlocked ✨
+            <p className="text-[11px] tracking-[0.14em] uppercase text-brand-forest font-bold text-center mb-2.5 flex items-center justify-center gap-1.5">
+              <Sparkles className="w-3.5 h-3.5 text-brand-gold fill-brand-gold animate-pulse" />
+              <span>Complimentary Express Delivery Unlocked</span>
             </p>
           )}
-          <div className="h-1.5 w-full bg-white/30 rounded-full overflow-hidden backdrop-blur-sm shadow-inner">
+          <div className="h-2 w-full bg-black/5 rounded-full overflow-hidden shadow-inner">
             <div 
-              className="h-full bg-gradient-to-r from-brand-forest/50 to-brand-forest transition-all duration-700 ease-out"
+              className="h-full bg-gradient-to-r from-brand-gold-soft via-brand-gold to-brand-forest transition-all duration-700 ease-out rounded-full"
               style={{ width: `${progressPercentage}%` }}
             />
           </div>
         </div>
 
+        {/* Dynamic Screen Reader Announcement */}
+        <div className="sr-only" aria-live="polite">
+          {items.length} items in shopping bag. Total amount: ৳ {totalAmount.toLocaleString()}
+        </div>
+
         {/* Content */}
-        <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-6 py-6 custom-scrollbar">
+        <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-6 py-6 custom-scrollbar space-y-6">
           {items.length === 0 ? (
-            <div className="h-full flex flex-col items-center justify-center text-center">
-              <div className="w-20 h-20 rounded-full border border-white/50 flex items-center justify-center mb-6 bg-white/20 backdrop-blur-md shadow-lg transform transition-transform hover:scale-110 duration-500">
-                <svg xmlns="http://www.w3.org/2000/svg" className="h-8 w-8 text-brand-forest/80" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1} d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z" />
-                </svg>
+            <div className="h-full flex flex-col items-center justify-center text-center py-12">
+              <div className="w-20 h-20 rounded-full border border-black/5 flex items-center justify-center mb-6 bg-white/80 shadow-luxe-soft">
+                <ShoppingBag className="h-8 w-8 text-brand-forest/60" strokeWidth={1.5} />
               </div>
-              <h3 className="text-xl font-serif text-brand-forest mb-3 drop-shadow-sm">Your bag is empty</h3>
-              <p className="text-xs text-brand-forest/70 mb-8 max-w-[250px] leading-relaxed drop-shadow-sm">Discover our latest arrivals and elevate your wardrobe with our signature pieces.</p>
+              <h3 className="text-xl font-serif text-brand-forest-deep mb-2 font-semibold">Your bag is empty</h3>
+              <p className="text-xs text-gray-500 mb-8 max-w-[260px] leading-relaxed">
+                Discover our latest unstitched luxury fabrics and signature pret collections.
+              </p>
               <button 
+                type="button"
                 onClick={closeCart}
                 className="btn-luxe w-full"
               >
@@ -131,67 +184,68 @@ export default function CartDrawer() {
               </button>
             </div>
           ) : (
-            <div className="space-y-6">
-              <ul className="space-y-4">
+            <>
+              <ul className="space-y-3.5">
                 {items.map(item => {
                   const itemPrice = parsePrice(item?.price);
                   const itemQty = item?.quantity || 1;
                   return (
-                    <li key={item.id} className="flex gap-4 sm:gap-5 group bg-white/40 hover:bg-white/60 backdrop-blur-lg p-3 rounded-xl shadow-sm hover:shadow-lg transition-all duration-300 border border-white/50 hover:-translate-y-1">
-                      <a href={`/products/${item.productId}`} className="w-20 h-28 flex-shrink-0 overflow-hidden bg-white/50 rounded-lg shadow-inner">
-                        <img 
-                          src={item.imageUrl || ''} 
-                          alt={item.title || 'Product'} 
-                          className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700 ease-out mix-blend-multiply" 
+                    <li key={item.id} className="flex gap-4 group bg-white/85 p-3.5 rounded-2xl shadow-luxe-soft hover:shadow-luxe transition-all duration-300 border border-black/5 hover:-translate-y-0.5">
+                      <a href={`/products/${item.productId || item.id}`} className="w-20 h-26 flex-shrink-0 overflow-hidden bg-brand-champagne/40 rounded-xl shadow-inner relative">
+                        <img
+                          src={item.imageUrl || ''}
+                          alt={item.title || 'Product'}
+                          loading="lazy" decoding="async"
+                          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" 
                         />
                       </a>
                       
-                      <div className="flex-1 flex flex-col py-1 min-w-0">
-                        <div className="flex justify-between items-start mb-2">
-                          <div className="pr-3 flex-1 min-w-0">
-                            <h3 className="text-xs font-bold tracking-widest text-brand-forest uppercase leading-tight group-hover:text-brand-gold transition-colors truncate drop-shadow-sm">
-                              <a href={`/products/${item.productId}`}>{item.title || 'Product'}</a>
+                      <div className="flex-1 flex flex-col py-0.5 min-w-0 justify-between">
+                        <div>
+                          <div className="flex justify-between items-start gap-2">
+                            <h3 className="text-xs font-bold tracking-wider text-brand-forest-deep uppercase leading-tight group-hover:text-brand-gold transition-colors truncate">
+                              <a href={`/products/${item.productId || item.id}`}>{item.title || 'Product'}</a>
                             </h3>
-                            <p className="text-[10px] tracking-wider text-brand-forest/60 mt-1.5 uppercase truncate">
-                              {item.variant ? item.variant : (item.material || 'Premium Fabric')}
-                            </p>
+                            <button 
+                              type="button"
+                              onClick={() => removeCartItem(item.id)}
+                              className="text-[10px] tracking-widest uppercase text-gray-400 hover:text-red-500 transition-colors shrink-0"
+                            >
+                              Remove
+                            </button>
                           </div>
-                          <button 
-                            onClick={() => removeCartItem(item.id)}
-                            className="text-[10px] tracking-widest flex-shrink-0 uppercase text-brand-forest/40 hover:text-red-500 transition-colors pt-1"
-                          >
-                            Remove
-                          </button>
+                          <p className="text-[10px] tracking-widest text-gray-500 mt-1 uppercase truncate font-medium">
+                            {item.variant ? item.variant : (item.material || 'Unstitched Edition')}
+                          </p>
                         </div>
                         
-                        <div className="mt-auto flex items-center justify-between">
-                          <div className="flex items-center bg-white/50 border border-white/60 rounded-full backdrop-blur-sm shadow-inner px-1">
+                        <div className="flex items-center justify-between pt-2">
+                          <div className="flex items-center bg-brand-champagne/60 border border-black/5 rounded-full px-1 py-0.5">
                             <button 
+                              type="button"
                               onClick={() => updateCartItemQuantity(item.id, Math.max(1, itemQty - 1))}
-                              className="w-6 h-6 flex items-center justify-center text-brand-forest/60 hover:text-brand-forest hover:bg-white/50 rounded-full transition-all"
+                              className="w-6 h-6 flex items-center justify-center text-brand-forest-deep/70 hover:text-brand-forest hover:bg-white rounded-full transition-all"
                             >
                               −
                             </button>
-                            <span className="px-2 text-xs font-bold text-brand-forest min-w-[1.5rem] text-center">
+                            <span className="px-2 text-xs font-bold text-brand-forest-deep min-w-[1.5rem] text-center tabular-nums">
                               {itemQty}
                             </span>
                             <button 
+                              type="button"
                               onClick={() => updateCartItemQuantity(item.id, itemQty + 1)}
-                              className="w-6 h-6 flex items-center justify-center text-brand-forest/60 hover:text-brand-forest hover:bg-white/50 rounded-full transition-all"
+                              className="w-6 h-6 flex items-center justify-center text-brand-forest-deep/70 hover:text-brand-forest hover:bg-white rounded-full transition-all"
                             >
                               +
                             </button>
                           </div>
-                          <p className="text-sm font-bold text-brand-forest drop-shadow-md ml-2 truncate text-right">
+                          <p className="text-xs sm:text-sm font-bold text-brand-forest tabular-nums ml-2 truncate text-right">
                             {item.discountPercentage ? (
                               <>
-                                <span className="line-through text-xs text-brand-forest/50 mr-2">
+                                <span className="line-through text-xs text-gray-400 mr-1.5">
                                   ৳ {(parsePrice(item.price) * itemQty).toLocaleString()}
                                 </span>
                                 ৳ {((itemPrice - (itemPrice * (item.discountPercentage / 100))) * itemQty).toLocaleString()}
-                                <span className="block text-[9px] text-brand-gold uppercase tracking-wider mt-0.5">
-                                  Bundle Discount
-                                </span>
                               </>
                             ) : (
                               `৳ ${(itemPrice * itemQty).toLocaleString()}`
@@ -204,82 +258,109 @@ export default function CartDrawer() {
                 })}
               </ul>
 
-              {/* Extra Features / Upsells */}
-              <div className="pt-6 border-t border-white/30">
-                <label className="flex items-center gap-3 cursor-pointer group bg-white/20 hover:bg-white/40 p-3 rounded-lg backdrop-blur-md transition-all duration-300 border border-white/30 hover:shadow-md">
-                  <div className={`w-5 h-5 flex-shrink-0 rounded flex items-center justify-center transition-colors shadow-inner ${isGiftWrap ? 'bg-brand-forest border-brand-forest text-white' : 'border-white/60 bg-white/50 group-hover:border-brand-forest'}`}>
+              {/* Bridge-the-Gap Add-on Recommendations */}
+              {amountToFreeShipping > 0 && amountToFreeShipping < 3500 && (
+                <div className="pt-2">
+                  <div className="flex items-center justify-between mb-2.5">
+                    <span className="text-[10px] font-bold tracking-[0.16em] uppercase text-brand-forest-deep flex items-center gap-1.5">
+                      <Sparkles className="w-3 h-3 text-brand-gold fill-brand-gold" />
+                      <span>Unlock Free Delivery With</span>
+                    </span>
+                  </div>
+                  <div className="space-y-2">
+                    {curatedAddOns.map((addon) => (
+                      <div 
+                        key={addon.id}
+                        className="flex items-center justify-between p-2.5 bg-white/70 rounded-xl border border-black/5 hover:bg-white transition-all shadow-sm group"
+                      >
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <img 
+                            src={addon.imageUrl} 
+                            alt={addon.title} 
+                            className="w-10 h-10 rounded-lg object-cover bg-brand-champagne/40 shrink-0" 
+                          />
+                          <div className="min-w-0">
+                            <h4 className="text-[11px] font-semibold text-gray-800 truncate uppercase tracking-wider">{addon.title}</h4>
+                            <p className="text-[11px] font-bold text-brand-forest tabular-nums">{addon.price}</p>
+                          </div>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => handleAddQuickAddon(addon)}
+                          className="px-2.5 py-1 bg-brand-forest/10 hover:bg-brand-forest text-brand-forest hover:text-white rounded-full text-[10px] font-bold tracking-wider uppercase transition-all duration-300 flex items-center gap-1 shrink-0"
+                        >
+                          <Plus className="w-3 h-3" />
+                          <span>Add</span>
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* Gift Wrap & Luxury Packaging Option */}
+              <div className="pt-3 border-t border-black/5">
+                <label className="flex items-center gap-3 cursor-pointer group bg-white/60 hover:bg-white p-3 rounded-xl transition-all duration-300 border border-black/5 shadow-sm">
+                  <div className={`w-5 h-5 flex-shrink-0 rounded-md flex items-center justify-center transition-colors shadow-inner ${isGiftWrap ? 'bg-brand-forest border-brand-forest text-white' : 'border-gray-300 bg-white group-hover:border-brand-forest'}`}>
                     {isGiftWrap && (
-                      <svg xmlns="http://www.w3.org/2000/svg" className="h-3 w-3" viewBox="0 0 20 20" fill="currentColor">
+                      <svg xmlns="http://www.w3.org/2000/svg" className="h-3.5 w-3.5" viewBox="0 0 20 20" fill="currentColor">
                         <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
                       </svg>
                     )}
                   </div>
                   <input type="checkbox" className="hidden" checked={isGiftWrap} onChange={() => setIsGiftWrap(!isGiftWrap)} />
                   <div className="flex-1 min-w-0">
-                    <span className="block text-xs font-bold tracking-widest uppercase text-brand-forest truncate drop-shadow-sm">Add Signature Gift Wrap</span>
-                    <span className="block text-[10px] text-brand-forest/70 uppercase mt-0.5">+ ৳ 150</span>
+                    <span className="block text-xs font-bold tracking-widest uppercase text-brand-forest-deep truncate">Signature Luxe Gift Box</span>
+                    <span className="block text-[10px] text-gray-500 uppercase mt-0.5 tracking-wide">+ ৳ 150 (Embossed Box & Ribbon)</span>
                   </div>
                 </label>
               </div>
-            </div>
+            </>
           )}
         </div>
 
-        {/* Footer */}
+        {/* Footer & Checkout Action */}
         {items.length > 0 && (
-          <div className="p-6 bg-white/40 backdrop-blur-2xl border-t border-white/50 shadow-[0_-10px_40px_rgba(0,0,0,0.1)] shrink-0">
-            <div className="space-y-2.5 mb-5">
-              <div className="flex justify-between text-[10px] tracking-widest uppercase text-brand-forest/80">
+          <div className="p-6 bg-white/90 backdrop-blur-2xl border-t border-black/5 shadow-luxe-lg shrink-0">
+            <div className="space-y-2 mb-5">
+              <div className="flex justify-between text-[11px] tracking-widest uppercase text-gray-600">
                 <span>Subtotal</span>
-                <span className="text-brand-forest font-bold drop-shadow-sm">৳ {subtotal.toLocaleString()}</span>
+                <span className="text-gray-900 font-bold tabular-nums">৳ {subtotal.toLocaleString()}</span>
               </div>
-              <div className="flex justify-between text-[10px] tracking-widest uppercase text-brand-forest/80">
-                <span>VAT (5%)</span>
-                <span className="text-brand-forest font-bold drop-shadow-sm">৳ {vat.toLocaleString()}</span>
+              <div className="flex justify-between text-[11px] tracking-widest uppercase text-gray-600">
+                <span>VAT (5% Included)</span>
+                <span className="text-gray-900 font-bold tabular-nums">৳ {vat.toLocaleString()}</span>
               </div>
-              <div className="flex justify-between text-[10px] tracking-widest uppercase text-brand-forest/80">
+              <div className="flex justify-between text-[11px] tracking-widest uppercase text-gray-600">
                 <span>Delivery</span>
-                <span className="text-brand-forest font-bold drop-shadow-sm">{deliveryCharge === 0 && subtotal > 0 ? 'Complimentary' : `৳ ${deliveryCharge.toLocaleString()}`}</span>
+                <span className="text-brand-forest font-bold tabular-nums">
+                  {deliveryCharge === 0 && subtotal > 0 ? 'Complimentary' : `from ৳ ${deliveryCharge.toLocaleString()}`}
+                </span>
               </div>
               {isGiftWrap && (
-                <div className="flex justify-between text-[10px] tracking-widest uppercase text-brand-forest/80">
-                  <span>Gift Wrap</span>
-                  <span className="text-brand-forest font-bold drop-shadow-sm">৳ {giftWrapCharge.toLocaleString()}</span>
+                <div className="flex justify-between text-[11px] tracking-widest uppercase text-gray-600">
+                  <span>Gift Box</span>
+                  <span className="text-gray-900 font-bold tabular-nums">৳ {giftWrapCharge.toLocaleString()}</span>
                 </div>
               )}
-              <div className="pt-3 border-t border-white/40 flex justify-between items-end">
+              <div className="pt-3 border-t border-black/5 flex justify-between items-end">
                 <div>
-                  <span className="block text-xs font-bold tracking-widest uppercase text-brand-forest drop-shadow-sm">Total</span>
+                  <span className="block text-xs font-bold tracking-[0.14em] uppercase text-brand-forest-deep">Estimated Total</span>
                 </div>
-                <span className="text-2xl font-serif text-brand-forest drop-shadow-md">৳ {totalAmount.toLocaleString()}</span>
+                <span className="text-2xl font-serif font-bold text-brand-forest-deep tabular-nums">৳ {totalAmount.toLocaleString()}</span>
               </div>
             </div>
             
-            <a href="/checkout" className="btn-gold w-full">
-              Secure Checkout
+            <a href="/checkout" className="btn-luxe w-full shadow-luxe-lg">
+              Proceed to Secure Checkout
             </a>
-            <p className="text-center text-[9px] text-brand-forest/60 uppercase tracking-widest mt-3 flex items-center justify-center gap-1 drop-shadow-sm">
-              <svg xmlns="http://www.w3.org/2000/svg" className="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
-              </svg>
-              Encrypted & Secure Payment
+            <p className="text-center text-[9px] text-gray-500 uppercase tracking-widest mt-3 flex items-center justify-center gap-1.5 font-medium">
+              <ShieldCheck className="w-3.5 h-3.5 text-brand-forest" />
+              <span>Official NAZRAT Luxury Guarantee & bKash Verified</span>
             </p>
           </div>
         )}
       </div>
-      <style>{`
-        @keyframes slideInRight {
-          from { transform: translateX(100%); }
-          to { transform: translateX(0); }
-        }
-        .animate-slideInRight {
-          animation: slideInRight 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-        }
-        .custom-scrollbar::-webkit-scrollbar { width: 4px; }
-        .custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
-        .custom-scrollbar::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.4); border-radius: 4px; }
-        .custom-scrollbar::-webkit-scrollbar-thumb:hover { background: rgba(255,255,255,0.6); }
-      `}</style>
     </>
   );
 }

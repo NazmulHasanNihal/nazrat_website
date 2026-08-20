@@ -120,6 +120,18 @@ const pageTitle = category && category !== 'all' ? `${category.charAt(0).toUpper
   </div>
 
   <div class="container mx-auto px-4 py-12">
+    <nav class="flex items-center gap-2 text-xs text-gray-500 mb-8" aria-label="Breadcrumb">
+      <a href="/" class="hover:text-brand-forest transition-colors">Home</a>
+      <span class="text-gray-300">/</span>
+      <a href="/products" class="hover:text-brand-forest transition-colors">Shop</a>
+      {category && category !== 'all' && (
+        <>
+          <span class="text-gray-300">/</span>
+          <span class="text-brand-forest font-medium capitalize">{category}</span>
+        </>
+      )}
+    </nav>
+
     <CatalogGrid 
       client:visible 
       initialProducts={formattedProducts as never[]} 

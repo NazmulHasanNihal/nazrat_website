@@ -11,7 +11,15 @@ const supabaseAnonKey = process.env.PUBLIC_SUPABASE_ANON_KEY;
 const supabase = createClient(supabaseUrl, supabaseAnonKey);
 
 // Setup Algolia client
-const algoliaClient = algoliasearch('ICAEE9K8FA', '5276c33aa912b216fdc4ac59002a7346');
+const algoliaAppId = process.env.ALGOLIA_APP_ID;
+const algoliaAdminKey = process.env.ALGOLIA_ADMIN_KEY;
+
+if (!algoliaAppId || !algoliaAdminKey) {
+  console.error("Missing ALGOLIA_APP_ID or ALGOLIA_ADMIN_KEY in .env");
+  process.exit(1);
+}
+
+const algoliaClient = algoliasearch(algoliaAppId, algoliaAdminKey);
 const index = algoliaClient.initIndex('nazrat_products');
 
 async function syncProductsToAlgolia() {

@@ -191,7 +191,7 @@ export default function OrderTracking() {
               {order.order_items?.map((item) => (
                 <div key={item.id} className="flex gap-4 items-center bg-white p-3 rounded border border-gray-100 shadow-sm">
                   {item.image_url && (
-                    <img src={item.image_url} alt={item.title} className="w-16 h-20 object-cover bg-gray-100 rounded" />
+                    <img src={item.image_url} alt={item.title} loading="lazy" decoding="async" className="w-16 h-20 object-cover bg-gray-100 rounded" />
                   )}
                   <div className="flex-1">
                     <p className="font-medium text-gray-900 text-sm">{item.title}</p>

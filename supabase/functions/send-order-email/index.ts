@@ -5,7 +5,6 @@ const RESEND_API_KEY = Deno.env.get("RESEND_API_KEY");
 serve(async (req) => {
   try {
     const payload = await req.json();
-    console.log("Webhook received payload:", payload);
 
     // We only care about UPDATE events to the orders table
     if (payload.type === "UPDATE" && payload.table === "orders") {
@@ -59,7 +58,7 @@ serve(async (req) => {
           });
 
           const data = await res.json();
-          console.log("Resend API response:", data);
+          // console.log("Resend API response:", data);
         } else {
           console.warn("RESEND_API_KEY not configured. Email not sent.");
         }
@@ -70,9 +69,10 @@ serve(async (req) => {
       headers: { "Content-Type": "application/json" },
       status: 200,
     });
-  } catch (err) {
-    console.error("Error processing webhook:", err);
-    return new Response(JSON.stringify({ error: err.message }), {
+  } catch (err: any) {
+    const correlationId = crypto.randomUUID();
+    console.error(`[${correlationId}] Error processing webhook:`, err);
+    return new Response(JSON.stringify({ error: "An internal server error occurred.", correlationId }), {
       headers: { "Content-Type": "application/json" },
       status: 400,
     });

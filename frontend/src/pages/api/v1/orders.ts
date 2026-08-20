@@ -5,7 +5,8 @@ import { supabase } from '../../../lib/supabase';
 function isAuthorized(request: Request) {
   const apiKey = request.headers.get('x-erp-api-key');
   // In production, this should be an environment variable.
-  const expectedKey = import.meta.env.ERP_API_KEY || 'test-erp-key-123';
+  const expectedKey = import.meta.env.ERP_API_KEY;
+  if (!expectedKey) return false;
   return apiKey === expectedKey;
 }
 
@@ -21,7 +22,9 @@ export const GET: APIRoute = async ({ request }) => {
     .eq('status', 'Pending');
 
   if (error) {
-    return new Response(JSON.stringify({ error: error.message }), { status: 500, headers: { 'Content-Type': 'application/json' } });
+    const correlationId = crypto.randomUUID();
+    console.error(`[${correlationId}] Error fetching orders:`, error);
+    return new Response(JSON.stringify({ error: "An internal server error occurred.", correlationId }), { status: 500, headers: { 'Content-Type': 'application/json' } });
   }
 
   return new Response(JSON.stringify({ orders: data }), {
@@ -60,6 +63,8 @@ export const PATCH: APIRoute = async ({ request }) => {
       headers: { 'Content-Type': 'application/json' }
     });
   } catch (err: any) {
-    return new Response(JSON.stringify({ error: err.message }), { status: 500, headers: { 'Content-Type': 'application/json' } });
+    const correlationId = crypto.randomUUID();
+    console.error(`[${correlationId}] Error updating order:`, err);
+    return new Response(JSON.stringify({ error: "An internal server error occurred.", correlationId }), { status: 500, headers: { 'Content-Type': 'application/json' } });
   }
 };

@@ -170,6 +170,19 @@ const dynamicOgImage = Astro.url
   </div>
 
   <div class="container mx-auto px-4 py-16 max-w-7xl">
+    <nav class="flex items-center gap-2 text-xs text-gray-500 mb-8" aria-label="Breadcrumb">
+      <a href="/" class="hover:text-brand-forest transition-colors">Home</a>
+      <span class="text-gray-300">/</span>
+      <a href="/products" class="hover:text-brand-forest transition-colors">Shop</a>
+      <span class="text-gray-300">/</span>
+      <a href={`/collections/${categorySlug}`} class="hover:text-brand-forest transition-colors">{catData.title}</a>
+      {curatedCollection && (
+        <>
+          <span class="text-gray-300">/</span>
+          <span class="text-brand-forest font-medium">{curatedCollection.title}</span>
+        </>
+      )}
+    </nav>
     {displayItems.length === 0 ? (
       <div class="text-center py-20">
         <h2 class="text-2xl font-serif text-gray-500 mb-6">Nothing found here yet.</h2>

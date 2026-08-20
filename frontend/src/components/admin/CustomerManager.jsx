@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { getBrowserAuthClient } from '../../lib/supabase';
+import { logAudit } from '../../lib/audit';
 const sb = getBrowserAuthClient();
 
 export default function CustomerManager() {
@@ -41,6 +42,8 @@ export default function CustomerManager() {
         .eq('id', id);
 
       if (error) throw error;
+
+      await logAudit({ action: 'update-customer-points', entity: 'customer', entityId: id, detail: `${amount >= 0 ? 'Added' : 'Removed'} ${Math.abs(amount)} points` });
       
       setCustomers(customers.map(c => 
         c.id === id ? { ...c, points: newPoints } : c
@@ -62,6 +65,8 @@ export default function CustomerManager() {
         .eq('id', id);
 
       if (error) throw error;
+
+      await logAudit({ action: 'change-customer-role', entity: 'customer', entityId: id, detail: `Set role to ${newRole}` });
 
       setCustomers(customers.map(c => 
         c.id === id ? { ...c, role: newRole } : c

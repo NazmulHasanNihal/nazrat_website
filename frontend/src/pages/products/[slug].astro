@@ -323,10 +323,30 @@ const dynamicOgImage = Astro.url
       <!-- Sticky Product Details (Right) -->
       <div class="w-full lg:w-[45%]">
         <div class="sticky top-28 reveal">
-          <h1 class="text-3xl md:text-4xl lg:text-5xl font-serif text-gray-900 mb-4 leading-tight">{product.title}</h1>
-          <PriceDisplay client:visible amount={product.price} className="text-xl md:text-2xl font-medium text-brand-forest mb-8 block" />
+          <div class="flex items-center gap-2 mb-2">
+            <span class="text-[10px] font-bold tracking-[0.2em] uppercase text-brand-gold bg-brand-champagne/80 px-2.5 py-1 rounded-full border border-black/5">
+              {product.category || 'Luxury Collection'}
+            </span>
+            <span class="text-[10px] font-bold tracking-[0.14em] uppercase text-brand-forest">
+              • In Stock & Ready to Dispatch
+            </span>
+          </div>
+
+          <h1 class="text-3xl md:text-4xl lg:text-5xl font-serif text-brand-forest-deep mb-3 leading-tight font-bold tracking-tight">{product.title}</h1>
+          <PriceDisplay client:visible amount={product.price} className="text-xl md:text-2xl font-bold text-brand-forest mb-4 block tabular-nums" />
           
-          <div class="prose prose-sm text-gray-600 leading-relaxed mb-10 font-light">
+          {/* Luxury Loyalty & Delivery Perk Ribbon */}
+          <div class="p-3 bg-white/80 rounded-xl border border-black/5 mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-2 shadow-2xs">
+            <div class="flex items-center gap-2 text-[11px] text-gray-700 font-medium">
+              <span class="w-2 h-2 rounded-full bg-brand-gold animate-pulse"></span>
+              <span>Earn <strong>{priceAmount ? Math.floor(priceAmount * 0.05) : 250} Luxe Points</strong> on this piece</span>
+            </div>
+            <span class="text-[10px] uppercase tracking-wider font-bold text-brand-gold-ochre">
+              VIP Tier Eligible
+            </span>
+          </div>
+
+          <div class="prose prose-sm text-gray-600 leading-relaxed mb-8 font-light">
             <p>{product.description}</p>
           </div>
 

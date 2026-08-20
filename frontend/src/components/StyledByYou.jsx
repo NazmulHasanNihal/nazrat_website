@@ -3,44 +3,8 @@ import React, { useRef } from 'react';
 export default function StyledByYou({ /** @type {any[]|null} */ initialItems = null }) {
   const sliderRef = useRef(null);
 
-  const styledData = initialItems && initialItems.length > 0 ? initialItems : [
-    {
-      id: 1,
-      image: 'https://images.unsplash.com/photo-1594938298603-c8148c4dae35?q=80&w=600&auto=format&fit=crop',
-      customerName: 'MAISHA MAHJABEEN',
-      productName: 'JHANVI 3PC'
-    },
-    {
-      id: 2,
-      image: 'https://images.unsplash.com/photo-1583391733958-d19f07c2cba7?q=80&w=600&auto=format&fit=crop',
-      customerName: 'SADIA ISLAM',
-      productName: 'DOLLY 3PC'
-    },
-    {
-      id: 3,
-      image: 'https://images.unsplash.com/photo-1512413914564-16e7884d59bc?q=80&w=600&auto=format&fit=crop',
-      customerName: 'SUNEHRA TASNIM',
-      productName: 'ANNIE 1PC'
-    },
-    {
-      id: 4,
-      image: 'https://images.unsplash.com/photo-1550614000-4b95dd2449a8?q=80&w=600&auto=format&fit=crop',
-      customerName: 'RAHMAN MITHILA',
-      productName: 'MOUMITA'
-    },
-    {
-      id: 5,
-      image: 'https://images.unsplash.com/photo-1525507119028-ed4c629a60a3?q=80&w=600&auto=format&fit=crop',
-      customerName: 'RAWSHAN',
-      productName: 'GEORGIA'
-    },
-    {
-      id: 6,
-      image: 'https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?q=80&w=600&auto=format&fit=crop',
-      customerName: 'AYESHA',
-      productName: 'ZAHRA 2PC'
-    }
-  ];
+  // Only show real, admin-managed submissions. Never fabricate social proof.
+  const styledData = initialItems && initialItems.length > 0 ? initialItems : [];
 
   const scrollLeft = () => {
     if (sliderRef.current) {
@@ -90,7 +54,7 @@ export default function StyledByYou({ /** @type {any[]|null} */ initialItems = n
           {/* Left Arrow */}
           <button 
             onClick={scrollLeft}
-            className="absolute left-0 md:-left-12 top-1/2 -translate-y-1/2 z-10 p-2 text-black hover:text-[#c2212f] transition-colors"
+            className="absolute left-0 md:-left-12 top-1/2 -translate-y-1/2 z-10 p-2 text-black hover:text-brand-gold transition-colors"
             aria-label="Scroll left"
           >
             <svg xmlns="http://www.w3.org/2000/svg" className="h-8 w-8" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
@@ -99,23 +63,29 @@ export default function StyledByYou({ /** @type {any[]|null} */ initialItems = n
           </button>
 
           {/* Cards Container */}
-          <div 
+          <div
             ref={sliderRef}
             className="styled-slider flex overflow-x-auto snap-x snap-mandatory gap-4 md:gap-6 px-2 md:px-0"
           >
-            {styledData.map((item) => (
+            {styledData.length === 0 ? (
+              <div className="w-full py-16 text-center">
+                <p className="text-gray-500 text-sm">Be the first to be featured — tag us in your NAZRAT look!</p>
+              </div>
+            ) : (
+              styledData.map((item) => (
               <div key={item.id} className="w-[80vw] sm:w-[45vw] md:w-[30vw] lg:w-[22vw] xl:w-[18.5vw] flex-shrink-0 snap-center group/card cursor-pointer flex flex-col">
-                
+
                 {/* Image Area */}
                 <div className="relative aspect-square overflow-hidden bg-gray-100 shadow-sm">
-                  <img 
-                    src={item.image} 
-                    alt={item.customerName} 
+                  <img
+                    src={item.image}
+                    alt={item.customerName}
+                    loading="lazy" decoding="async"
                     className="w-full h-full object-cover transition-transform duration-700 group-hover/card:scale-105"
                   />
-                  
+
                   {/* Shopping Bag Icon Overlay */}
-                  <div className="absolute top-3 right-3 bg-black text-white rounded-full p-2 shadow-sm opacity-90 group-hover/card:bg-[#c2212f] transition-all">
+                  <div className="absolute top-3 right-3 bg-black text-white rounded-full p-2 shadow-sm opacity-90 group-hover/card:bg-brand-gold transition-all">
                     <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z" />
                     </svg>
@@ -130,17 +100,18 @@ export default function StyledByYou({ /** @type {any[]|null} */ initialItems = n
                 {/* Text Below */}
                 <div className="mt-5 text-center">
                   <p className="text-[9px] md:text-[10px] text-gray-500 uppercase tracking-widest mb-1.5 font-semibold">Wearing Our</p>
-                  <h3 className="text-[15px] md:text-[17px] font-sans font-light text-gray-900 uppercase tracking-wide group-hover/card:text-[#c2212f] transition-colors">{item.productName}</h3>
+                  <h3 className="text-[15px] md:text-[17px] font-sans font-light text-gray-900 uppercase tracking-wide group-hover/card:text-brand-gold transition-colors">{item.productName}</h3>
                 </div>
 
               </div>
-            ))}
+              ))
+            )}
           </div>
 
           {/* Right Arrow */}
           <button 
             onClick={scrollRight}
-            className="absolute right-0 md:-right-12 top-1/2 -translate-y-1/2 z-10 p-2 text-black hover:text-[#c2212f] transition-colors"
+            className="absolute right-0 md:-right-12 top-1/2 -translate-y-1/2 z-10 p-2 text-black hover:text-brand-gold transition-colors"
             aria-label="Scroll right"
           >
             <svg xmlns="http://www.w3.org/2000/svg" className="h-8 w-8" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>

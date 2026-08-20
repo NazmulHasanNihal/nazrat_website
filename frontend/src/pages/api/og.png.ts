@@ -17,8 +17,27 @@ export const GET: APIRoute = async ({ request }) => {
     const price = searchParams.get('price');
     const image = searchParams.get('image');
 
-    // Default luxury background if no image
-    const bgUrl = image || 'https://images.unsplash.com/photo-1584852936952-47e1bf1f8d46?q=80&w=1200&auto=format&fit=crop';
+    // Safe background URL validation (SSRF / Image Injection protection)
+    const DEFAULT_BG = 'https://images.unsplash.com/photo-1584852936952-47e1bf1f8d46?q=80&w=1200&auto=format&fit=crop';
+    let bgUrl = DEFAULT_BG;
+
+    if (image) {
+      try {
+        const parsed = new URL(image);
+        const allowedHosts = [
+          'images.unsplash.com',
+          'hnehrjejdpnmbhsjkhot.supabase.co',
+          'nazrat.com',
+        ];
+        const isAllowed = parsed.protocol === 'https:' && 
+          allowedHosts.some(h => parsed.hostname === h || parsed.hostname.endsWith(`.${h}`));
+        if (isAllowed) {
+          bgUrl = parsed.href;
+        }
+      } catch {
+        bgUrl = DEFAULT_BG;
+      }
+    }
 
     // Fetch the brand font if we wanted to (omitted for brevity, using system fonts)
     

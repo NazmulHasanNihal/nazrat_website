@@ -154,9 +154,10 @@ export default function ShoppableFeed({ /** @type {any[]|null} */ initialPosts =
               onMouseLeave={() => setHoveredId(null)}
               onClick={() => window.location.href = `/products/${post.product.id}`}
             >
-              <img 
-                src={post.imageUrl} 
-                alt={`Worn by ${post.username}`} 
+              <img
+                src={post.imageUrl}
+                alt={`Worn by ${post.username}`}
+                loading="lazy" decoding="async"
                 className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
               />
               
@@ -179,9 +180,10 @@ export default function ShoppableFeed({ /** @type {any[]|null} */ initialPosts =
               >
                 <div className="bg-white/10 backdrop-blur-md border border-white/20 rounded-xl p-4 flex items-center justify-between shadow-2xl">
                   <div className="flex items-center gap-3">
-                    <img 
-                      src={post.product.imageUrl} 
-                      alt={post.product.title} 
+                    <img
+                      src={post.product.imageUrl}
+                      alt={post.product.title}
+                      loading="lazy" decoding="async"
                       className="w-12 h-12 rounded object-cover border border-white/30"
                     />
                     <div>

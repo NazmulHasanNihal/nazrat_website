@@ -3,7 +3,8 @@ import { supabase } from '../../../lib/supabase';
 
 function isAuthorized(request: Request) {
   const apiKey = request.headers.get('x-erp-api-key');
-  const expectedKey = import.meta.env.ERP_API_KEY || 'test-erp-key-123';
+  const expectedKey = import.meta.env.ERP_API_KEY;
+  if (!expectedKey) return false;
   return apiKey === expectedKey;
 }
 
@@ -38,7 +39,8 @@ export const PATCH: APIRoute = async ({ request }) => {
         .select('id, sku, quantity, price');
 
       if (error) {
-        errors.push({ sku, error: error.message });
+        console.error(`Error updating SKU ${sku}:`, error.message);
+        errors.push({ sku, error: "Failed to update item" });
       } else if (data && data.length > 0) {
         results.push(data[0]);
       }
@@ -49,6 +51,8 @@ export const PATCH: APIRoute = async ({ request }) => {
       headers: { 'Content-Type': 'application/json' }
     });
   } catch (err: any) {
-    return new Response(JSON.stringify({ error: err.message }), { status: 500, headers: { 'Content-Type': 'application/json' } });
+    const correlationId = crypto.randomUUID();
+    console.error(`[${correlationId}] Error processing inventory update:`, err);
+    return new Response(JSON.stringify({ error: "An internal server error occurred.", correlationId }), { status: 500, headers: { 'Content-Type': 'application/json' } });
   }
 };

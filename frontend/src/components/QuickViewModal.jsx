@@ -1,9 +1,10 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useRef } from 'react';
 import { useStore } from '@nanostores/react';
 import { quickViewProductId, closeQuickView } from '../store/uiStore';
 import { addCartItem } from '../store/cartStore';
 import { supabase } from '../lib/supabase';
 import { products as staticProducts } from '../store/productData';
+import { useFocusTrap } from '../lib/useFocusTrap';
 
 export default function QuickViewModal() {
   const productId = useStore(quickViewProductId);
@@ -11,6 +12,9 @@ export default function QuickViewModal() {
   
   const [isOpen, setIsOpen] = useState(false);
   const [isRendered, setIsRendered] = useState(false);
+
+  const modalRef = useRef(null);
+  useFocusTrap(modalRef, isOpen && isRendered, closeQuickView);
 
   useEffect(() => {
     if (productId) {
@@ -63,7 +67,7 @@ export default function QuickViewModal() {
         className={`fixed inset-0 bg-black/60 backdrop-blur-sm z-50 transition-opacity duration-300 ${isOpen ? 'opacity-100' : 'opacity-0'}`} 
         onClick={closeQuickView} 
       />
-      <div className={`fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 transition-opacity duration-300 ${isOpen ? 'opacity-100' : 'opacity-0 pointer-events-none'}`}>
+      <div ref={modalRef} className={`fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 transition-opacity duration-300 ${isOpen ? 'opacity-100' : 'opacity-0 pointer-events-none'}`}>
         <div className={`bg-white rounded-sm shadow-2xl w-full max-w-4xl max-h-[90vh] overflow-hidden flex flex-col md:flex-row relative transition-transform duration-300 ${isOpen ? 'scale-100' : 'scale-95'}`}>
           
           <button 
@@ -76,7 +80,7 @@ export default function QuickViewModal() {
           </button>
 
           <div className="w-full md:w-1/2 h-64 md:h-auto bg-gray-100">
-            <img src={product.imageUrl} alt={product.title} className="w-full h-full object-cover" />
+            <img src={product.imageUrl} alt={product.title} loading="lazy" decoding="async" className="w-full h-full object-cover" />
           </div>
           
           <div className="w-full md:w-1/2 p-8 overflow-y-auto">

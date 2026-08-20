@@ -10,6 +10,18 @@ export const redis = redisUrl && redisToken ? new Redis({
 }) : null;
 
 /**
+ * Fast-timeout wrapper to prevent Redis network delays from degrading TTFB.
+ */
+async function withTimeout<T>(promise: Promise<T>, timeoutMs: number = 1200): Promise<T> {
+  return Promise.race([
+    promise,
+    new Promise<T>((_, reject) =>
+      setTimeout(() => reject(new Error(`Redis operation timed out after ${timeoutMs}ms`)), timeoutMs)
+    )
+  ]);
+}
+
+/**
  * Helper to fetch data from cache or execute a fallback function.
  * @param key The unique cache key
  * @param fetcher A function that returns the data from the database
@@ -27,7 +39,7 @@ export async function getCachedData<T>(
   }
 
   try {
-    const cached = await redis.get<T>(key);
+    const cached = await withTimeout(redis.get<T>(key), 1200);
     if (cached) {
       return cached;
     }
@@ -35,15 +47,14 @@ export async function getCachedData<T>(
     // Cache miss: fetch data
     const data = await fetcher();
     
-    // Store in cache if data exists
+    // Store in cache if data exists (fire and forget with timeout)
     if (data !== null && data !== undefined) {
-      await redis.set(key, data, { ex: expirationInSeconds });
+      withTimeout(redis.set(key, data, { ex: expirationInSeconds }), 1200).catch(() => {});
     }
 
     return data;
   } catch (error) {
-    console.error(`Redis cache error for key ${key}:`, error);
-    // On cache error, fallback to direct DB fetch to ensure uptime
+    // On cache error/timeout, fallback to direct DB fetch to ensure fast uptime
     return await fetcher();
   }
 }

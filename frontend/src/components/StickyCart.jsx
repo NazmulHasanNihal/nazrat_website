@@ -25,7 +25,7 @@ export default function StickyCart({ product }) {
     <div className="fixed bottom-0 left-0 right-0 bg-white shadow-[0_-4px_20px_rgba(0,0,0,0.05)] border-t border-gray-100 z-40 transform transition-transform duration-500 translate-y-0">
       <div className="container mx-auto px-4 py-3 flex items-center justify-between">
         <div className="hidden md:flex items-center gap-4">
-          <img src={product.imageUrl} alt={product.title} className="w-12 h-16 object-cover rounded-sm" />
+          <img src={product.imageUrl} alt={product.title} loading="lazy" decoding="async" className="w-12 h-16 object-cover rounded-sm" />
           <div>
             <h4 className="text-sm font-medium text-gray-900">{product.title}</h4>
             <p className="text-xs text-brand-forest font-semibold">{product.price}</p>

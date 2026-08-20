@@ -1,5 +1,5 @@
 import React from 'react';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import ProductCardInteractive from './ProductCardInteractive';
 
 export default function CatalogGrid({ 
@@ -15,6 +15,12 @@ export default function CatalogGrid({
   const [maxPrice, setMaxPrice] = useState(10000);
   const [selectedColors, setSelectedColors] = useState([]);
   const [selectedMaterials, setSelectedMaterials] = useState([]);
+  const [visibleCount, setVisibleCount] = useState(12);
+
+  // Reset the visible window whenever the filter set changes.
+  useEffect(() => {
+    setVisibleCount(12);
+  }, [selectedSub, selectedColors, selectedMaterials, maxPrice, sortOrder]);
 
   // Extract unique colors and materials
   const allColors = [...new Set(initialProducts.flatMap(p => p.colors || []))];
@@ -249,8 +255,9 @@ export default function CatalogGrid({
         </div>
         
         {filtered.length > 0 ? (
+          <>
           <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6 lg:gap-8 reveal-group">
-            {filtered.map(product => (
+            {filtered.slice(0, visibleCount).map(product => (
               <ProductCardInteractive
                 key={product.id}
                 id={product.id}
@@ -261,6 +268,18 @@ export default function CatalogGrid({
               />
             ))}
           </div>
+
+          {visibleCount < filtered.length && (
+            <div className="flex justify-center mt-12">
+              <button
+                onClick={() => setVisibleCount(c => c + 12)}
+                className="bg-white text-brand-forest border border-brand-forest px-10 py-3 text-xs font-semibold tracking-widest uppercase hover:bg-brand-forest hover:text-white transition-colors duration-300"
+              >
+                Load More ({filtered.length - visibleCount} more)
+              </button>
+            </div>
+          )}
+          </>
         ) : (
           <div className="text-center py-20 bg-gray-50 rounded-lg border border-dashed border-gray-200">
             <svg xmlns="http://www.w3.org/2000/svg" className="mx-auto h-12 w-12 text-gray-400 mb-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">

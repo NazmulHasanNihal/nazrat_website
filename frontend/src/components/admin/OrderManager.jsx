@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { getBrowserAuthClient } from '../../lib/supabase';
+import { logAudit } from '../../lib/audit';
 const sb = getBrowserAuthClient();
 
 export default function OrderManager() {
@@ -48,6 +49,8 @@ export default function OrderManager() {
         .eq('id', orderId);
 
       if (error) throw error;
+
+      await logAudit({ action: 'update-order-status', entity: 'order', entityId: orderId, detail: `Set to ${newStatus}` });
       
       // Update local state
       setOrders(orders.map(o => o.id === orderId ? { ...o, status: newStatus } : o));
