@@ -3,7 +3,9 @@ import AdminLayout from '../../layouts/AdminLayout.astro';
 import { getServerSession } from '../../lib/supabase';
 import OrderManager from '../../components/admin/OrderManager.jsx';
 
-const { user, profile } = await getServerSession(Astro.cookies);
+export const prerender = false;
+
+const { user, profile } = await getServerSession(Astro.cookies, Astro.locals);
 
 // Only admins can access this page
 if (!user || profile?.role !== 'admin') {

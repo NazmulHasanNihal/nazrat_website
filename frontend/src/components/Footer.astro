@@ -1,11 +1,8 @@
 ---
-import { supabase } from '../lib/supabase';
+import { getStoreSettings } from '../lib/siteData';
+import DragonflyMascot from './DragonflyMascot.astro';
 
-const { data: settings } = await supabase
-  .from('store_settings')
-  .select('social_links')
-  .eq('id', 1)
-  .maybeSingle();
+const settings = await getStoreSettings();
 
 const defaultSocials = {
   facebook: 'https://www.facebook.com/nazratshop',
@@ -26,7 +23,7 @@ const socialLinks = {
 };
 ---
 
-<footer class="bg-white border-t border-gray-200 mt-20 font-sans">
+<footer class="bg-white border-t border-gray-200 mt-20 font-sans perf-section">
   
   {/* Main White Section */}
   <div class="container mx-auto px-4 max-w-7xl py-16">
@@ -105,14 +102,13 @@ const socialLinks = {
   </div>
 
   {/* Bottom Black Section */}
-  <div class="bg-black text-white py-6">
-    <div class="container mx-auto px-4 max-w-7xl flex items-center justify-center">
-      
+  <div class="bg-black text-white py-8">
+    <div class="container mx-auto px-4 max-w-7xl flex flex-col items-center justify-center gap-3">
+      <DragonflyMascot size={42} animate="breathe" />
       {/* Copyright */}
       <div class="text-[13px] text-gray-300 text-center">
         Copyright &copy; {new Date().getFullYear()} NAZRAT. All rights reserved.
       </div>
-
     </div>
   </div>
 

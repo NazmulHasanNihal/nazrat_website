@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { supabase } from '../lib/supabase';
+import { setAuthCookies } from '../lib/authCookies';
 import type { Provider } from '@supabase/supabase-js';
 
 interface AuthFormProps {
@@ -100,9 +101,8 @@ export default function AuthForm({ mode = 'login', redirectTo = null }: AuthForm
         if (authError) throw authError;
 
         const session = data.session;
-        // Keep the manual cookies in sync for server-side route checks.
-        document.cookie = `sb-access-token=${session.access_token}; path=/; max-age=${60 * 60 * 24 * 7}; SameSite=Lax; Secure`;
-        document.cookie = `sb-refresh-token=${session.refresh_token}; path=/; max-age=${60 * 60 * 24 * 7}; SameSite=Lax; Secure`;
+        // Keep cookies in sync for server-side route checks (handles HTTP/HTTPS automatically).
+        setAuthCookies(session.access_token, session.refresh_token);
 
         const { data: profile } = await supabase
           .from('profiles')
@@ -143,8 +143,7 @@ export default function AuthForm({ mode = 'login', redirectTo = null }: AuthForm
 
         // If the project has auto-confirm on, a session is returned immediately.
         if (data.session) {
-          document.cookie = `sb-access-token=${data.session.access_token}; path=/; max-age=${60 * 60 * 24 * 7}; SameSite=Lax; Secure`;
-          document.cookie = `sb-refresh-token=${data.session.refresh_token}; path=/; max-age=${60 * 60 * 24 * 7}; SameSite=Lax; Secure`;
+          setAuthCookies(data.session.access_token, data.session.refresh_token);
           window.location.href = '/account';
           return;
         }

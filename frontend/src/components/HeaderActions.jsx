@@ -4,6 +4,7 @@ import { cartItems } from '../store/cartStore';
 import { wishlistItems, initWishlistSync } from '../store/wishlistStore';
 import { openCart, openSearch, closeSearch, isSearchOpen } from '../store/uiStore';
 import { supabase } from '../lib/supabase';
+import { setAuthCookies, clearAuthCookies } from '../lib/authCookies';
 import { Search, Heart, User, ShoppingBag, Settings, LogOut, ChevronDown } from 'lucide-react';
 import { activeCurrency, loadCurrencyRates } from '../store/currencyStore';
 import { locale, setLocale, t } from '../store/localeStore';
@@ -38,13 +39,12 @@ export default function HeaderActions() {
         setUser(session.user);
         
         // Sync cookies for server-side checks
-        document.cookie = `sb-access-token=${session.access_token}; path=/; max-age=${60 * 60 * 24 * 7}; SameSite=Lax; Secure`;
-        document.cookie = `sb-refresh-token=${session.refresh_token}; path=/; max-age=${60 * 60 * 24 * 7}; SameSite=Lax; Secure`;
+        setAuthCookies(session.access_token, session.refresh_token);
         
         // Fetch profile for role
         const { data } = await supabase
           .from('profiles')
-          .select('full_name, role')
+          .select('full_name, role, avatar_url')
           .eq('id', session.user.id)
           .single();
         setProfile(data);
@@ -56,27 +56,25 @@ export default function HeaderActions() {
     const { data: { subscription } } = supabase.auth.onAuthStateChange(async (event, session) => {
       if (session?.user) {
         setUser(session.user);
-        
-        // Sync cookies for server-side checks
-        document.cookie = `sb-access-token=${session.access_token}; path=/; max-age=${60 * 60 * 24 * 7}; SameSite=Lax; Secure`;
-        document.cookie = `sb-refresh-token=${session.refresh_token}; path=/; max-age=${60 * 60 * 24 * 7}; SameSite=Lax; Secure`;
-        
+        setAuthCookies(session.access_token, session.refresh_token);
+
+        // Let AuthForm handle its own redirect on password/signup submit so ?redirect= is honored
+        // without triggering duplicate profile queries and competing navigations.
+        const onAuthRoute =
+          window.location.pathname === '/account/login' ||
+          window.location.pathname === '/account/register';
+        if (onAuthRoute && event === 'SIGNED_IN') return;
+
         const { data } = await supabase
           .from('profiles')
-          .select('full_name, role')
+          .select('full_name, role, avatar_url')
           .eq('id', session.user.id)
           .single();
         setProfile(data);
-        
-        // Redirect client immediately if they are on a login/register page
-        if (window.location.pathname === '/account/login' || window.location.pathname === '/account/register') {
-          window.location.href = data?.role === 'admin' ? '/admin' : '/account';
-        }
       } else {
         setUser(null);
         setProfile(null);
-        document.cookie = 'sb-access-token=; path=/; max-age=0; Secure';
-        document.cookie = 'sb-refresh-token=; path=/; max-age=0; Secure';
+        clearAuthCookies();
       }
     });
 
@@ -99,8 +97,7 @@ export default function HeaderActions() {
 
   const handleLogout = async () => {
     await supabase.auth.signOut();
-    document.cookie = 'sb-access-token=; path=/; max-age=0; Secure';
-    document.cookie = 'sb-refresh-token=; path=/; max-age=0; Secure';
+    clearAuthCookies();
     setUser(null);
     setProfile(null);
     setDropdownOpen(false);

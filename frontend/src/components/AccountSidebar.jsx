@@ -1,11 +1,11 @@
 import React from 'react';
 import { supabase } from '../lib/supabase';
+import { clearAuthCookies } from '../lib/authCookies';
 
 export default function AccountSidebar({ currentPage = 'dashboard', userName = '', userEmail = '' }) {
   const handleLogout = async () => {
     await supabase.auth.signOut();
-    document.cookie = 'sb-access-token=; path=/; max-age=0; Secure';
-    document.cookie = 'sb-refresh-token=; path=/; max-age=0; Secure';
+    clearAuthCookies();
     window.location.href = '/';
   };
 

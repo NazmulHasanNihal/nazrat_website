@@ -9,6 +9,7 @@ import ProductCardInteractive from '../../components/ProductCardInteractive.jsx'
 import ProductReviewsLazy from '../../components/ProductReviewsLazy.jsx';
 import PriceDisplay from '../../components/PriceDisplay.jsx';
 import ImageMagnifier from '../../components/ImageMagnifier.jsx';
+import HijabMatcher from '../../components/HijabMatcher.jsx';
 import { supabase } from '../../lib/supabase';
 import { getCachedData } from '../../lib/redisCache';
 import { Image } from 'astro:assets';
@@ -90,6 +91,35 @@ const { data: activeBundle } = await supabase
   .maybeSingle();
 
 
+// Fetch matching hijab / accessory pairings server-side (zero client SDK bloat)
+const { data: pairingRows } = await supabase
+  .from('products')
+  .select('id, title, price, image_url, category')
+  .neq('id', productData.id)
+  .in('category', ['accessories', 'hijab', 'hijabs'])
+  .gt('stock', 0)
+  .limit(2);
+
+const hijabSuggestions = (pairingRows || []).map((p: any) => ({
+  id: p.id,
+  title: p.title,
+  price: p.price,
+  imageUrl: p.image_url || 'https://images.unsplash.com/photo-1509319117193-57bab727e09d?q=80&w=400&auto=format&fit=crop',
+  category: p.category,
+}));
+
+// Derive minimalist Weather & Comfort badge
+const rawMat = `${productData.weather_comfort || ''} ${productData.material || ''} ${productData.title || ''} ${productData.description || ''}`.toLowerCase();
+const weatherComfortLabel = productData.weather_comfort
+  ? productData.weather_comfort
+  : /cotton|lawn|muslin|linen/.test(rawMat)
+    ? 'Breathable Cotton'
+    : /silk|jamdani|georgette|organza|velvet|chiffon/.test(rawMat)
+      ? 'Festive Silk'
+      : 'All-Season';
+
+const isLowStock = productData.stock >= 1 && productData.stock <= 5;
+
 // Map to the format expected by the frontend
 const product = {
   id: productData.id,
@@ -141,20 +171,31 @@ const availability = product.stock > 0
   ? "https://schema.org/InStock"
   : (product.allow_preorder ? "https://schema.org/PreOrder" : "https://schema.org/OutOfStock");
 
+const priceValidUntil = new Date(Date.now() + 365 * 24 * 60 * 60 * 1000).toISOString().split('T')[0];
+
 const schemaObj: any = {
   "@context": "https://schema.org",
   "@type": "Product",
   "name": product.title,
   "description": product.description,
-  "image": product.imageUrl || 'https://images.unsplash.com/photo-1441984904996-e0b6ba687e04?q=80&w=600&auto=format&fit=crop',
-  "sku": product.sku || 'N/A',
+  "image": displayImages,
+  "sku": product.sku || product.id,
+  "brand": {
+    "@type": "Brand",
+    "name": "NAZRAT"
+  },
   "offers": {
     "@type": "Offer",
     "url": Astro.url ? Astro.url.href : '',
     "priceCurrency": "BDT",
     "price": priceAmount,
+    "priceValidUntil": priceValidUntil,
     "availability": availability,
-    "itemCondition": "https://schema.org/NewCondition"
+    "itemCondition": "https://schema.org/NewCondition",
+    "seller": {
+      "@type": "Organization",
+      "name": "NAZRAT"
+    }
   }
 };
 
@@ -182,9 +223,15 @@ const breadcrumbSchema = {
       "name": "Collections",
       "item": Astro.url ? new URL("/products", Astro.url).href : ''
     },
-    {
+    ...(product.category ? [{
       "@type": "ListItem",
       "position": 3,
+      "name": product.category,
+      "item": Astro.url ? new URL(`/collections/${product.category}`, Astro.url).href : ''
+    }] : []),
+    {
+      "@type": "ListItem",
+      "position": product.category ? 4 : 3,
       "name": product.title
     }
   ]
@@ -224,7 +271,7 @@ const dynamicOgImage = Astro.url
       <!-- Desktop: Vertical Scrolling List -->
       <div class="hidden lg:flex w-full lg:w-[55%] flex-col gap-4">
         {/* Main Product Image */}
-        <div class="w-full aspect-[3/4] md:aspect-[4/5] bg-gray-50 overflow-hidden relative group rounded-xl shadow-luxe">
+        <div class="w-full aspect-[3/4] md:aspect-[4/5] bg-gray-50 overflow-hidden relative group rounded-xl shadow-luxe" transition:name={`product-img-${product.id}`}>
           <ImageMagnifier 
             client:visible 
             src={displayImages[0]} 
@@ -323,39 +370,53 @@ const dynamicOgImage = Astro.url
       <!-- Sticky Product Details (Right) -->
       <div class="w-full lg:w-[45%]">
         <div class="sticky top-28 reveal">
-          <div class="flex items-center gap-2 mb-2">
-            <span class="text-[10px] font-bold tracking-[0.2em] uppercase text-brand-gold bg-brand-champagne/80 px-2.5 py-1 rounded-full border border-black/5">
+          <div class="flex flex-wrap items-center gap-2 mb-3">
+            <span class="text-xs font-bold tracking-[0.14em] uppercase text-brand-gold-ochre bg-brand-champagne px-3 py-1 rounded-full">
               {product.category || 'Luxury Collection'}
             </span>
-            <span class="text-[10px] font-bold tracking-[0.14em] uppercase text-brand-forest">
-              • In Stock & Ready to Dispatch
+            <span class="text-xs font-semibold tracking-[0.08em] uppercase text-brand-forest-deep bg-brand-alabaster px-3 py-1 rounded-full shadow-luxe-soft">
+              {weatherComfortLabel}
             </span>
+            {isLowStock ? (
+              <span class="text-xs font-bold tracking-[0.06em] uppercase text-amber-900 bg-amber-100/90 px-3 py-1 rounded-full border border-amber-300 shadow-luxe-soft">
+                Only {product.stock} left in stock — ships today
+              </span>
+            ) : (
+              <span class="text-xs font-semibold tracking-[0.08em] uppercase text-brand-forest">
+                {product.stock > 0 ? 'In Stock & Ready to Dispatch' : (product.allow_preorder ? 'Pre-Order Open — Custom Dispatch' : 'Currently Sold Out')}
+              </span>
+            )}
           </div>
 
           <h1 class="text-3xl md:text-4xl lg:text-5xl font-serif text-brand-forest-deep mb-3 leading-tight font-bold tracking-tight">{product.title}</h1>
           <PriceDisplay client:visible amount={product.price} className="text-xl md:text-2xl font-bold text-brand-forest mb-4 block tabular-nums" />
           
           {/* Luxury Loyalty & Delivery Perk Ribbon */}
-          <div class="p-3 bg-white/80 rounded-xl border border-black/5 mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-2 shadow-2xs">
-            <div class="flex items-center gap-2 text-[11px] text-gray-700 font-medium">
-              <span class="w-2 h-2 rounded-full bg-brand-gold animate-pulse"></span>
+          <div class="p-3.5 bg-brand-alabaster rounded-xl border border-brand-gold/25 mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-2 shadow-luxe-soft">
+            <div class="flex items-center gap-2 text-xs text-brand-ink font-medium">
+              <span class="w-2 h-2 rounded-full bg-brand-gold shrink-0"></span>
               <span>Earn <strong>{priceAmount ? Math.floor(priceAmount * 0.05) : 250} Luxe Points</strong> on this piece</span>
             </div>
-            <span class="text-[10px] uppercase tracking-wider font-bold text-brand-gold-ochre">
+            <span class="text-xs uppercase tracking-wider font-bold text-brand-gold-ochre whitespace-nowrap">
               VIP Tier Eligible
             </span>
           </div>
 
-          <div class="prose prose-sm text-gray-600 leading-relaxed mb-8 font-light">
+          <div class="prose prose-sm text-brand-ink leading-relaxed mb-8 font-normal">
             <p>{product.description}</p>
           </div>
 
           <!-- Product Form (Variants & Add to Cart) -->
-          <ProductForm client:visible product={product} />
+          <ProductForm client:load product={product} />
 
           {/* Dynamic Bundle / Complete the Look */}
           {activeBundle && (
             <ProductBundle client:visible primaryProduct={product} bundle={activeBundle} />
+          )}
+
+          {/* Hijab & Accessory Matcher */}
+          {hijabSuggestions.length > 0 && (
+            <HijabMatcher client:visible primaryTitle={product.title} suggestions={hijabSuggestions as any} />
           )}
 
           <!-- Interactive Accordions -->

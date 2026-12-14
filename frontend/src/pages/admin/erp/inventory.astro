@@ -1,0 +1,35 @@
+---
+import AdminLayout from '../../../layouts/AdminLayout.astro';
+import ErpInventoryHub from '../../../components/admin/erp/ErpInventoryHub.jsx';
+import { getServerSession, createAuthClient } from '../../../lib/supabase';
+
+export const prerender = false;
+
+const { user, profile } = await getServerSession(Astro.cookies);
+if (!user || profile?.role !== 'admin') {
+  return Astro.redirect('/account/login?redirect=/admin/erp/inventory');
+}
+
+const sb = createAuthClient(Astro.cookies.get('sb-access-token')?.value || '');
+const [movRes, prodRes, matRes, recRes] = await Promise.all([
+  sb.from('stock_movements').select('*').order('created_at', { ascending: false }).limit(200),
+  sb.from('products').select('id, sku, title, stock').order('title', { ascending: true }),
+  sb.from('packaging_materials').select('*').order('name', { ascending: true }),
+  sb.from('packaging_recipes').select('*').order('min_order_value', { ascending: true }),
+]);
+---
+
+<AdminLayout title="Stock & Packing BOM | NAZRAT Admin" currentPage="erp-inventory" user={user} profile={profile}>
+  <meta slot="head" name="csrf-token" content={Astro.locals.csrfToken} />
+  <div class="mb-6">
+    <h1 class="text-2xl font-serif text-gray-100">Stock Ledger &amp; Packaging BOM</h1>
+    <p class="text-sm text-gray-500 mt-1">Immutable stock audit trail, manual adjustments, and packaging layer recipes.</p>
+  </div>
+  <ErpInventoryHub
+    client:load
+    initialMovements={(movRes.data || []) as any}
+    initialProducts={(prodRes.data || []) as any}
+    initialMaterials={(matRes.data || []) as any}
+    initialRecipes={(recRes.data || []) as any}
+  />
+</AdminLayout>

@@ -63,7 +63,17 @@ const defaultCategories = [
 ];
 
 const bottomItems = [
-  { name: 'About us', hasSubmenu: true, items: ['Our Story', 'Careers'] },
+  {
+    name: 'Client Services',
+    hasSubmenu: true,
+    items: [
+      { label: 'Track Order', href: '/track-order' },
+      { label: 'Editorial Journal', href: '/blog' },
+      { label: 'Our Story', href: '/about' },
+      { label: 'Store Locations', href: '/store-locations' },
+      { label: 'Contact Us', href: '/contact' },
+    ],
+  },
 ];
 
 export default function MobileMenuDrawer({ initialCategories }) {
@@ -227,12 +237,12 @@ export default function MobileMenuDrawer({ initialCategories }) {
                     <div className="mt-3 pl-4 space-y-2 border-l-2 border-brand-gold/20 ml-1 py-1 animate-fadeIn overflow-hidden">
                       {item.items.map((sub) => (
                         <a 
-                          key={sub}
-                          href="/products" 
+                          key={sub.label}
+                          href={sub.href} 
                           onClick={closeMobileMenu}
                           className="block text-xs font-semibold text-neutral-600 hover:text-brand-forest transition-colors"
                         >
-                          {sub}
+                          {sub.label}
                         </a>
                       ))}
                     </div>

@@ -1,0 +1,35 @@
+---
+import AdminLayout from '../../../layouts/AdminLayout.astro';
+import ErpFulfillmentHub from '../../../components/admin/erp/ErpFulfillmentHub.jsx';
+import { getServerSession, createAuthClient } from '../../../lib/supabase';
+
+export const prerender = false;
+
+const { user, profile } = await getServerSession(Astro.cookies);
+if (!user || profile?.role !== 'admin') {
+  return Astro.redirect('/account/login?redirect=/admin/erp/fulfillment');
+}
+
+const sb = createAuthClient(Astro.cookies.get('sb-access-token')?.value || '');
+const [ordersRes, shipRes, recRes, historyRes] = await Promise.all([
+  sb.from('orders').select('*, order_items(*)').order('created_at', { ascending: false }).limit(100),
+  sb.from('courier_shipments').select('*').order('created_at', { ascending: false }).limit(100),
+  sb.from('packaging_recipes').select('*').eq('is_active', true).order('min_order_value', { ascending: true }),
+  sb.from('orders').select('phone, status').limit(1000),
+]);
+---
+
+<AdminLayout title="Packing & Couriers | NAZRAT Admin" currentPage="erp-fulfillment" user={user} profile={profile}>
+  <meta slot="head" name="csrf-token" content={Astro.locals.csrfToken} />
+  <div class="mb-6">
+    <h1 class="text-2xl font-serif text-gray-100">Packing Station &amp; BD Couriers</h1>
+    <p class="text-sm text-gray-500 mt-1">BOM packing deduction, COD trust ratios, 1-click Steadfast/Pathao booking &amp; thermal labels.</p>
+  </div>
+  <ErpFulfillmentHub
+    client:load
+    initialOrders={(ordersRes.data || []) as any}
+    initialShipments={(shipRes.data || []) as any}
+    recipes={(recRes.data || []) as any}
+    allCustomerOrders={(historyRes.data || []) as any}
+  />
+</AdminLayout>

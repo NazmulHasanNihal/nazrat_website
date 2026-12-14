@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useStore } from '@nanostores/react';
 import { supabase } from '../lib/supabase';
+import { clearAuthCookies } from '../lib/authCookies';
 import { wishlistItems } from '../store/wishlistStore';
 import ProfileForm from './ProfileForm';
 
@@ -187,8 +188,8 @@ export default function UserDashboard({ initialUser, initialProfile }: UserDashb
         }
 
         if (activeUser) {
-          // Fetch orders and posts in parallel
-          const [ordersResult, postsResult] = await Promise.all([
+          // Fetch orders, posts, tiers, and active coupons in parallel (eliminates waterfall)
+          const [ordersResult, postsResult, tierResult, voucherResult] = await Promise.all([
             supabase
               .from('orders')
               .select('*')
@@ -199,7 +200,15 @@ export default function UserDashboard({ initialUser, initialProfile }: UserDashb
               .select('*')
               .eq('status', 'Published')
               .order('created_at', { ascending: false })
-              .limit(5)
+              .limit(5),
+            supabase
+              .from('loyalty_tiers')
+              .select('*')
+              .order('order_index', { ascending: true }),
+            supabase
+              .from('coupons')
+              .select('*')
+              .eq('is_active', true),
           ]);
 
           const realOrders = ordersResult.data || [];
@@ -217,48 +226,27 @@ export default function UserDashboard({ initialUser, initialProfile }: UserDashb
             setPosts(latestPosts);
           }
 
-          // Load admin-managed loyalty tiers (public read). Falls back to the
-          // hardcoded TIERS if the table is empty or the request fails.
-          try {
-            const { data: tierRows, error: tierErr } = await supabase
-              .from('loyalty_tiers')
-              .select('*')
-              .order('order_index', { ascending: true });
-            if (!tierErr && tierRows && tierRows.length > 0) {
-              const normalized = tierRows.map((r: any, i: number) =>
-                normalizeTier(r, TIERS[i] || TIERS[TIERS.length - 1])
-              );
-              // Derive max as the next tier's min (last tier = Infinity)
-              normalized.forEach((t: any, i: number) => {
-                t.max = i < normalized.length - 1 ? normalized[i + 1].min - 1 : Infinity;
-              });
-              setTiers(normalized);
-            }
-          } catch (tierErr) {
-            console.warn('Loyalty tiers load failed, using defaults', tierErr);
+          if (!tierResult.error && tierResult.data && tierResult.data.length > 0) {
+            const normalized = tierResult.data.map((r: any, i: number) =>
+              normalizeTier(r, TIERS[i] || TIERS[TIERS.length - 1])
+            );
+            normalized.forEach((t: any, i: number) => {
+              t.max = i < normalized.length - 1 ? normalized[i + 1].min - 1 : Infinity;
+            });
+            setTiers(normalized);
           }
 
-          // Load available loyalty vouchers (coupons the customer can redeem).
-          try {
-            const { data: voucherRows, error: voucherErr } = await supabase
-              .from('coupons')
-              .select('*')
-              .eq('is_active', true);
-            if (!voucherErr) {
-              // Only count coupons that are currently valid (date + usage windows).
-              const now = new Date().toISOString();
-              const available = (voucherRows || []).filter((c: any) => {
-                const validFrom = !c.valid_from || c.valid_from <= now;
-                const validUntil = !c.valid_until || c.valid_until >= now;
-                const usageOk = !c.usage_limit || (c.used_count || 0) < c.usage_limit;
-                return validFrom && validUntil && usageOk;
-              });
-              setVoucherCount(available.length);
-              setCoupons(available);
-            } else {
-              setVoucherCount(0);
-            }
-          } catch {
+          if (!voucherResult.error) {
+            const now = new Date().toISOString();
+            const available = (voucherResult.data || []).filter((c: any) => {
+              const validFrom = !c.valid_from || c.valid_from <= now;
+              const validUntil = !c.valid_until || c.valid_until >= now;
+              const usageOk = !c.usage_limit || (c.used_count || 0) < c.usage_limit;
+              return validFrom && validUntil && usageOk;
+            });
+            setVoucherCount(available.length);
+            setCoupons(available);
+          } else {
             setVoucherCount(0);
           }
         }
@@ -289,6 +277,7 @@ export default function UserDashboard({ initialUser, initialProfile }: UserDashb
 
   const handleLogout = async () => {
     await supabase.auth.signOut();
+    clearAuthCookies();
     window.location.href = '/account/login';
   };
 
@@ -434,7 +423,18 @@ export default function UserDashboard({ initialUser, initialProfile }: UserDashb
       case 'loyalty':
         return (
           <div className="p-8">
-            <div className="bg-brand-forest text-white text-center py-10 rounded-t-xl mb-8 shadow-sm">
+            <div className="bg-brand-forest text-white text-center py-10 rounded-t-xl mb-8 shadow-sm relative overflow-hidden">
+              <div className="mb-3 flex justify-center">
+                <img
+                  src="/logo/mascot/dragonfly.webp"
+                  alt="NAZRAT VIP Crest"
+                  width={56}
+                  height={44}
+                  loading="lazy"
+                  decoding="async"
+                  className="object-contain mascot-float"
+                />
+              </div>
               <h2 className="text-2xl font-serif mb-2 tracking-wide">Loyalty Program</h2>
               <p className="text-sm text-brand-cream/80 mb-6">Your Redeemable Points</p>
               <div className="w-16 h-16 bg-gradient-to-br from-[#FFDF00] to-[#D4AF37] rounded-full mx-auto flex items-center justify-center shadow-lg border-2 border-[#FFDF00] mb-4">

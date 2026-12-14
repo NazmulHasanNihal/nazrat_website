@@ -1,6 +1,7 @@
 import { Ratelimit } from "@upstash/ratelimit";
 import { Redis } from "@upstash/redis";
 import { getServerSession } from "./lib/supabase";
+import { timingSafeCompare } from "./lib/timingSafe";
 
 // Initialize Redis only if env vars are present (to avoid crashing if user hasn't set them yet)
 const redisUrl = import.meta.env.UPSTASH_REDIS_REST_URL;
@@ -19,6 +20,10 @@ const ratelimit = redis ? new Ratelimit({
 }) : null;
 
 export const onRequest = async (context: any, next: any) => {
+  if (context.isPrerendered) {
+    return next();
+  }
+
   const requestUrl = new URL(context.request.url);
   const isApiV1 = requestUrl.pathname.startsWith('/api/v1/');
 
@@ -26,7 +31,7 @@ export const onRequest = async (context: any, next: any) => {
   // Every /admin/* request must have a valid session AND an admin role.
   // Component-level redirects in AdminLayout remain as defense-in-depth.
   if (requestUrl.pathname.startsWith('/admin')) {
-    const session = await getServerSession(context.cookies);
+    const session = await getServerSession(context.cookies, context.locals);
     if (!session.user || session.profile?.role !== 'admin') {
       // API-style admin endpoints get 403; pages redirect to login.
       if (requestUrl.pathname.startsWith('/admin/api') || requestUrl.pathname.includes('.')) {
@@ -54,19 +59,39 @@ export const onRequest = async (context: any, next: any) => {
 
   if (['POST', 'PUT', 'PATCH', 'DELETE'].includes(context.request.method)) {
     if (!isApiV1) {
-      const headerToken = context.request.headers.get('x-csrf-token');
-      if (!headerToken || headerToken !== csrfToken) {
-        return new Response(JSON.stringify({ error: "Invalid CSRF Token" }), {
-          status: 403,
-          headers: { "Content-Type": "application/json" }
-        });
+      const providedInternalSecret = context.request.headers.get('x-internal-secret');
+      const expectedInternalSecret = import.meta.env.INTERNAL_API_SECRET;
+      const isInternalCall = Boolean(
+        expectedInternalSecret && timingSafeCompare(providedInternalSecret, expectedInternalSecret)
+      );
+
+      // Conversion endpoint accepts same-origin browser beacons or valid CSRF header
+      const isTrackConversion = requestUrl.pathname === '/api/track-conversion';
+      const originHeader = context.request.headers.get('origin');
+      const isSameOriginBeacon =
+        isTrackConversion && (!originHeader || originHeader === requestUrl.origin);
+
+      if (!isInternalCall && !isSameOriginBeacon) {
+        const headerToken = context.request.headers.get('x-csrf-token');
+        if (!headerToken || headerToken !== csrfToken) {
+          return new Response(JSON.stringify({ error: "Invalid CSRF Token" }), {
+            status: 403,
+            headers: { "Content-Type": "application/json" }
+          });
+        }
       }
     }
   }
 
   
-  // Apply rate limiting to sensitive routes (e.g., auth, checkout)
-  if (ratelimit && (requestUrl.pathname.startsWith('/api/auth') || requestUrl.pathname.includes('/checkout'))) {
+  // Apply rate limiting to sensitive routes (auth, checkout, tracking, send-receipt)
+  if (
+    ratelimit &&
+    (requestUrl.pathname.startsWith('/api/auth') ||
+      requestUrl.pathname.includes('/checkout') ||
+      requestUrl.pathname.startsWith('/api/track-order') ||
+      requestUrl.pathname.startsWith('/api/send-receipt'))
+  ) {
     // Get IP from headers (Vercel uses x-forwarded-for)
     const ip = context.request.headers.get("x-forwarded-for") || "127.0.0.1";
     
@@ -90,18 +115,31 @@ export const onRequest = async (context: any, next: any) => {
   const contentType = response.headers.get('content-type') || '';
   if (contentType.includes('text/html')) {
     const isDev = import.meta.env.DEV;
+    let supabaseOrigin = 'https://hnehrjejdpnmbhsjkhot.supabase.co';
+    let supabaseWsOrigin = 'wss://hnehrjejdpnmbhsjkhot.supabase.co';
+    try {
+      const parsed = new URL(import.meta.env.PUBLIC_SUPABASE_URL);
+      supabaseOrigin = parsed.origin;
+      supabaseWsOrigin = parsed.origin.replace(/^http/, 'ws');
+    } catch {
+      // Keep default fallback
+    }
     
-    // Strict CSP: Removed 'unsafe-eval' for production, added GTM and Klaviyo domains
-    const scriptSrc = isDev ? "'self' 'unsafe-inline' 'unsafe-eval' https://www.googletagmanager.com https://static.klaviyo.com" : "'self' 'unsafe-inline' https://www.googletagmanager.com https://static.klaviyo.com";
-    
+    // Strict CSP: Never permit 'unsafe-eval' in production, restrict object/base-uri
+    const scriptSrc = isDev
+      ? "'self' 'unsafe-inline' 'unsafe-eval' https://www.googletagmanager.com https://static.klaviyo.com"
+      : "'self' 'unsafe-inline' https://www.googletagmanager.com https://static.klaviyo.com";
+
     const cspDirectives = [
       "default-src 'self'",
       `script-src ${scriptSrc}`,
       "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
       "font-src 'self' https://fonts.gstatic.com",
-      "img-src 'self' data: blob: https://images.unsplash.com https://hnehrjejdpnmbhsjkhot.supabase.co https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com https://*.klaviyo.com",
-      "connect-src 'self' ws://localhost:* http://localhost:* https://hnehrjejdpnmbhsjkhot.supabase.co wss://hnehrjejdpnmbhsjkhot.supabase.co https://*.google-analytics.com https://*.analytics.google.com https://*.doubleclick.net https://*.klaviyo.com https://*.sentry.io https://*.algolianet.com https://*.algolia.net",
+      `img-src 'self' data: blob: https://images.unsplash.com https://res.cloudinary.com https://hnehrjejdpnmbhsjkhot.supabase.co ${supabaseOrigin} https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com https://*.klaviyo.com`,
+      `connect-src 'self' ws://localhost:* http://localhost:* https://hnehrjejdpnmbhsjkhot.supabase.co wss://hnehrjejdpnmbhsjkhot.supabase.co ${supabaseOrigin} ${supabaseWsOrigin} https://*.google-analytics.com https://*.analytics.google.com https://*.doubleclick.net https://*.klaviyo.com https://*.sentry.io https://*.algolianet.com https://*.algolia.net https://*.posthog.com`,
       "frame-src 'self' https://www.googletagmanager.com",
+      "object-src 'none'",
+      "base-uri 'self'",
       "frame-ancestors 'none'"
     ];
 

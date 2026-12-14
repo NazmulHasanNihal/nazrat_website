@@ -1,5 +1,4 @@
 import React, { useState } from 'react';
-import { supabase } from '../lib/supabase';
 import { Package, Truck, CheckCircle, Search, AlertCircle } from 'lucide-react';
 
 export default function OrderTracking() {
@@ -18,20 +17,23 @@ export default function OrderTracking() {
     setOrder(null);
 
     try {
-      const { data, error } = await supabase
-        .from('orders')
-        .select(`
-          *,
-          order_items (*)
-        `)
-        .eq('id', orderId)
-        .ilike('email', email)
-        .maybeSingle();
+      const csrfMeta = document.querySelector('meta[name="csrf-token"]');
+      const csrfToken = csrfMeta ? csrfMeta.getAttribute('content') : '';
+      const res = await fetch('/api/track-order', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(csrfToken ? { 'x-csrf-token': csrfToken } : {}),
+        },
+        body: JSON.stringify({ orderId: orderId.trim(), email: email.trim() }),
+      });
 
-      if (error) throw error;
-      if (!data) throw new Error("Order not found. Please check your Order ID and Email.");
+      const payload = await res.json().catch(() => ({}));
+      if (!res.ok || !payload?.order) {
+        throw new Error(payload?.error || 'Order not found. Please check your Order ID and Email.');
+      }
 
-      setOrder(data);
+      setOrder(payload.order);
     } catch (err) {
       setError(err.message);
     } finally {
@@ -40,9 +42,9 @@ export default function OrderTracking() {
   };
 
   const getStatusStep = (status) => {
-    const s = status.toLowerCase();
+    const s = (status || '').toLowerCase();
     if (s === 'pending') return 1;
-    if (s === 'processing') return 2;
+    if (s === 'processing' || s === 'packed') return 2;
     if (s === 'shipped') return 3;
     if (s === 'delivered') return 4;
     return 1;

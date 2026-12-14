@@ -2,34 +2,35 @@ import React, { useRef, useEffect, useState } from 'react';
 import { quickViewProductId } from '../store/uiStore';
 import { products as staticProducts } from '../store/productData';
 
+function buildSliderProducts(initialProducts) {
+  const merged = initialProducts && initialProducts.length > 0 ? [...initialProducts] : [];
+  staticProducts
+    .filter((sp) => sp.isNew)
+    .forEach((sp) => {
+      if (!merged.some((p) => p.id === sp.id)) {
+        merged.push({
+          id: sp.id,
+          title: sp.title,
+          price: sp.price,
+          description: sp.description,
+          image_url: sp.imageUrl,
+          sku: sp.sku,
+          category: sp.category,
+          is_new: sp.isNew,
+          colors: sp.colors || [],
+        });
+      }
+    });
+  return merged.slice(0, 8);
+}
+
 export default function WhatsNewSlider({ initialProducts }) {
   const scrollRef = useRef(null);
-  const [sliderProducts, setSliderProducts] = useState([]);
+  const [sliderProducts, setSliderProducts] = useState(() => buildSliderProducts(initialProducts));
   const [isPaused, setIsPaused] = useState(false);
 
   useEffect(() => {
-    let merged = (initialProducts && initialProducts.length > 0) ? initialProducts : [];
-    
-    // Merge static products with isNew: true
-    staticProducts
-      .filter(sp => sp.isNew)
-      .forEach(sp => {
-        if (!merged.some(p => p.id === sp.id)) {
-          merged.push({
-            id: sp.id,
-            title: sp.title,
-            price: sp.price,
-            description: sp.description,
-            image_url: sp.imageUrl,
-            sku: sp.sku,
-            category: sp.category,
-            is_new: sp.isNew,
-            colors: sp.colors || []
-          });
-        }
-      });
-
-    setSliderProducts(merged.slice(0, 8)); // Limit to 8 products for slider
+    setSliderProducts(buildSliderProducts(initialProducts));
   }, [initialProducts]);
 
   const scrollLeft = () => {

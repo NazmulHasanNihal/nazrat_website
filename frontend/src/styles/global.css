@@ -12,6 +12,9 @@
   --color-brand-champagne: #F5EFE6;
   --color-brand-alabaster: #FCFAF7;
   --color-brand-obsidian: #121614;
+  --color-brand-ink: #1D2420;
+  --color-brand-muted: #525E57;
+  --color-brand-border: rgba(42, 92, 56, 0.14);
 
   --font-sans: "Inter", "Outfit", sans-serif;
   --font-serif: "Playfair Display", "Georgia", serif;
@@ -19,72 +22,94 @@
   /* Fluid typography scale tokens */
   --font-hero: clamp(2.25rem, 4.5vw + 1rem, 4.5rem);
   --font-section: clamp(1.5rem, 2.5vw + 0.5rem, 2.5rem);
-  --font-luxury-label: 0.6875rem;
+  --font-luxury-label: 0.75rem;
 
-  /* Soft, gold-tinted luxe shadow */
-  --shadow-luxe: 0 10px 40px -12px rgba(42, 92, 56, 0.18), 0 2px 8px -2px rgba(194, 155, 74, 0.12);
-  --shadow-luxe-lg: 0 24px 60px -18px rgba(42, 92, 56, 0.28), 0 4px 14px -4px rgba(194, 155, 74, 0.16);
-  --shadow-luxe-soft: 0 4px 20px -4px rgba(42, 92, 56, 0.08), 0 1px 4px -1px rgba(194, 155, 74, 0.06);
+  /* Forest-emerald & warm-gold tinted luxe shadows (no muddy neutral black) */
+  --shadow-luxe: 0 10px 36px -10px rgba(18, 43, 29, 0.2), 0 4px 12px -4px rgba(194, 155, 74, 0.14);
+  --shadow-luxe-lg: 0 24px 56px -16px rgba(18, 43, 29, 0.28), 0 6px 18px -4px rgba(194, 155, 74, 0.18);
+  --shadow-luxe-soft: 0 6px 22px -6px rgba(42, 92, 56, 0.11), 0 2px 6px -2px rgba(194, 155, 74, 0.08);
+  --shadow-gold-glow: 0 10px 28px -8px rgba(194, 155, 74, 0.36), 0 2px 8px -2px rgba(42, 92, 56, 0.14);
   --radius-luxe: 1rem;
 }
 
 @layer base {
+  html,
+  body {
+    overflow-x: clip;
+    max-width: 100%;
+  }
+
   body {
     @apply bg-brand-cream text-brand-obsidian antialiased;
     font-feature-settings: "cv02", "cv03", "cv04", "cv11";
   }
 
-  /* Ensure tabular numbers on currency and numeric data */
+  /* Ensure tabular numbers on currency and slashed zeros on code/SKUs */
   .tabular-nums {
     font-variant-numeric: tabular-nums;
   }
+
+  code,
+  kbd,
+  pre,
+  samp,
+  .font-mono {
+    font-variant-numeric: tabular-nums slashed-zero;
+  }
+
+  /* Hanging quote marks for editorial copy & customer reviews */
+  blockquote,
+  .quote-hanging {
+    hanging-punctuation: first last;
+    quotes: "“" "”" "‘" "’";
+  }
 }
 
-/* ---------- Keyframes ---------- */
+/* ---------- Keyframes (strictly GPU transform & opacity for 60-120fps) ---------- */
 @keyframes fadeIn {
-  from { opacity: 0; transform: translateY(-4px); }
-  to { opacity: 1; transform: translateY(0); }
+  from { opacity: 0; transform: translate3d(0, -4px, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
 }
 .animate-fadeIn { animation: fadeIn 0.2s ease-out; }
 
 @keyframes slideInRight {
-  from { transform: translateX(100%); }
-  to { transform: translateX(0); }
+  from { transform: translate3d(100%, 0, 0); }
+  to { transform: translate3d(0, 0, 0); }
 }
 .animate-slideInRight { animation: slideInRight 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
 
 /* Product card entrance — lightweight CSS-only reveal */
 @keyframes cardReveal {
-  from { opacity: 0; transform: translateY(30px); }
-  to { opacity: 1; transform: translateY(0); }
+  from { opacity: 0; transform: translate3d(0, 24px, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
 }
 
 /* Scroll reveal — hidden until .is-visible is added by lib/reveal.ts */
 @keyframes revealUp {
-  from { opacity: 0; transform: translateY(28px); }
-  to { opacity: 1; transform: translateY(0); }
+  from { opacity: 0; transform: translate3d(0, 24px, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
 }
 .reveal {
   opacity: 0;
-  transform: translateY(28px);
-  transition: opacity 0.7s cubic-bezier(0.22, 1, 0.36, 1),
-              transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+  transform: translate3d(0, 24px, 0);
+  transition: opacity 0.65s cubic-bezier(0.22, 1, 0.36, 1),
+              transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
   will-change: opacity, transform;
 }
 .reveal.is-visible {
   opacity: 1;
-  transform: translateY(0);
+  transform: translate3d(0, 0, 0);
 }
 /* Staggered children (e.g. grid cards) */
 .reveal-group > * {
   opacity: 0;
-  transform: translateY(28px);
-  transition: opacity 0.7s cubic-bezier(0.22, 1, 0.36, 1),
-              transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+  transform: translate3d(0, 24px, 0);
+  transition: opacity 0.65s cubic-bezier(0.22, 1, 0.36, 1),
+              transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
 }
 .reveal-group.is-visible > * {
   opacity: 1;
-  transform: translateY(0);
+  transform: translate3d(0, 0, 0);
 }
 .reveal-group.is-visible > *:nth-child(2) { transition-delay: 0.08s; }
 .reveal-group.is-visible > *:nth-child(3) { transition-delay: 0.16s; }
@@ -110,15 +135,128 @@
   pointer-events: none;
 }
 
-/* Warm Champagne Skeleton Shimmer for Luxury Loading */
+/* Warm Champagne Skeleton Shimmer (GPU-only ::after translate3d) */
 @keyframes luxeShimmer {
-  0% { background-position: -200% 0; }
-  100% { background-position: 200% 0; }
+  0% { transform: translate3d(-100%, 0, 0); }
+  100% { transform: translate3d(100%, 0, 0); }
 }
 .skeleton-luxe {
-  background: linear-gradient(90deg, #F5EFE6 25%, #FAF8F5 50%, #F5EFE6 75%);
-  background-size: 200% 100%;
-  animation: luxeShimmer 2.2s infinite ease-in-out;
+  position: relative;
+  overflow: hidden;
+  background-color: #F5EFE6;
+}
+.skeleton-luxe::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent 20%, rgba(250, 248, 245, 0.75) 50%, transparent 80%);
+  transform: translate3d(-100%, 0, 0);
+  animation: luxeShimmer 2s infinite ease-in-out;
+  will-change: transform;
+  pointer-events: none;
+}
+
+/* ---------- 120 FPS GPU Mascot & Motion Utilities ---------- */
+@keyframes mascotFloat {
+  0%, 100% { transform: translate3d(0, 0, 0) rotate(0deg); }
+  50% { transform: translate3d(0, -6px, 0) rotate(1.5deg); }
+}
+.mascot-float {
+  animation: mascotFloat 4.8s ease-in-out infinite;
+  will-change: transform;
+}
+
+@keyframes mascotBreathe {
+  0%, 100% { transform: scale3d(1, 1, 1); opacity: 0.88; }
+  50% { transform: scale3d(1.045, 1.045, 1); opacity: 1; }
+}
+.mascot-breathe {
+  animation: mascotBreathe 4.2s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+@keyframes mascotSheen {
+  0% { transform: translate3d(-140%, 0, 0) skewX(-20deg); }
+  55%, 100% { transform: translate3d(140%, 0, 0) skewX(-20deg); }
+}
+.mascot-sheen {
+  position: relative;
+  overflow: hidden;
+}
+.mascot-sheen::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(120deg, transparent 28%, rgba(228, 201, 138, 0.55) 50%, transparent 72%);
+  transform: translate3d(-140%, 0, 0) skewX(-20deg);
+  animation: mascotSheen 4.4s ease-in-out infinite;
+  will-change: transform;
+  pointer-events: none;
+}
+
+/* Zero-repaint hover lift (transform + pseudo-element opacity only) */
+.card-luxe-120 {
+  position: relative;
+  transform: translate3d(0, 0, 0);
+  transition: transform 0.38s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+.card-luxe-120::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: var(--shadow-luxe-lg);
+  opacity: 0;
+  transition: opacity 0.38s cubic-bezier(0.22, 1, 0.36, 1);
+  pointer-events: none;
+}
+.card-luxe-120:hover {
+  transform: translate3d(0, -5px, 0);
+}
+.card-luxe-120:hover::after {
+  opacity: 1;
+}
+
+/* Native CSS Scroll-Driven Animations (off main thread when supported) */
+@keyframes reveal120 {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 24px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@supports (animation-timeline: view()) {
+  .reveal-120 {
+    animation: reveal120 linear both;
+    animation-timeline: view();
+    animation-range: entry 0% cover 25%;
+    will-change: transform, opacity;
+  }
+}
+
+@supports not (animation-timeline: view()) {
+  .reveal-120 {
+    opacity: 0;
+    transform: translate3d(0, 24px, 0);
+    transition: opacity 0.65s cubic-bezier(0.22, 1, 0.36, 1),
+                transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+    will-change: transform, opacity;
+  }
+  .reveal-120.is-visible {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+/* Below-the-fold layout/paint skipping */
+.perf-section {
+  content-visibility: auto;
+  contain-intrinsic-size: 1px 680px;
 }
 
 /* Wishlist Heart Bounce Keyframes */
@@ -153,32 +291,95 @@
 .shadow-luxe { box-shadow: var(--shadow-luxe); }
 .shadow-luxe-lg { box-shadow: var(--shadow-luxe-lg); }
 .shadow-luxe-soft { box-shadow: var(--shadow-luxe-soft); }
+.shadow-gold-glow { box-shadow: var(--shadow-gold-glow); }
 .radius-luxe { border-radius: var(--radius-luxe); }
 
-/* Premium CTA — primary (forest -> gold on hover, micro-lift, soft shadow) */
+/* Multi-stop eased scrim & gold divider (no harsh linear gradient banding) */
+.scrim-luxe-bottom {
+  background: linear-gradient(
+    to top,
+    rgba(18, 22, 20, 0.84) 0%,
+    rgba(18, 22, 20, 0.66) 18%,
+    rgba(18, 22, 20, 0.42) 38%,
+    rgba(18, 22, 20, 0.16) 62%,
+    rgba(18, 22, 20, 0.04) 82%,
+    rgba(18, 22, 20, 0) 100%
+  );
+}
+.scrim-luxe-emerald {
+  background: linear-gradient(
+    to top,
+    rgba(18, 43, 29, 0.88) 0%,
+    rgba(31, 71, 48, 0.56) 32%,
+    rgba(18, 22, 20, 0.18) 65%,
+    rgba(18, 22, 20, 0) 100%
+  );
+}
+.divider-gold-eased-l {
+  background: linear-gradient(
+    to right,
+    rgba(194, 155, 74, 0) 0%,
+    rgba(194, 155, 74, 0.14) 35%,
+    rgba(194, 155, 74, 0.46) 72%,
+    rgba(194, 155, 74, 0.78) 100%
+  );
+}
+.divider-gold-eased-r {
+  background: linear-gradient(
+    to left,
+    rgba(194, 155, 74, 0) 0%,
+    rgba(194, 155, 74, 0.14) 35%,
+    rgba(194, 155, 74, 0.46) 72%,
+    rgba(194, 155, 74, 0.78) 100%
+  );
+}
+
+/* Fade overlapping badges/overlays as a single composited group */
+.fade-group {
+  isolation: isolate;
+}
+
+/* Hanging opening quotation mark for editorial testimonials & pull-quotes */
+.quote-hanging {
+  position: relative;
+}
+.quote-hanging::before {
+  content: "“";
+  position: absolute;
+  left: -0.62em;
+  top: -0.05em;
+  font-family: var(--font-serif);
+  font-size: 1.35em;
+  line-height: 1;
+  color: var(--color-brand-gold);
+}
+
+/* Premium CTA — primary (forest -> gold on hover, stays strictly one line) */
 .btn-luxe {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 0.5rem;
+  white-space: nowrap;
+  flex-shrink: 0;
   background: var(--color-brand-forest);
   color: #fff;
   font-weight: 600;
   letter-spacing: 0.12em;
   text-transform: uppercase;
   font-size: 0.75rem;
-  padding: 0.85rem 1.75rem;
+  line-height: 1;
+  padding: 0.9rem 1.75rem;
   border-radius: 9999px;
   box-shadow: var(--shadow-luxe);
-  transition: background 0.4s ease, color 0.4s ease, transform 0.25s ease, box-shadow 0.4s ease;
+  transition: background-color 0.35s ease, color 0.35s ease, transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.25s ease;
 }
 .btn-luxe:hover {
   background: var(--color-brand-gold);
   color: #fff;
-  transform: translateY(-2px);
-  box-shadow: var(--shadow-luxe-lg);
+  transform: translate3d(0, -2px, 0);
 }
-.btn-luxe:active { transform: translateY(0) scale(0.98); }
+.btn-luxe:active { transform: translate3d(0, 0, 0) scale3d(0.98, 0.98, 1); }
 
 /* Premium CTA — gold variant */
 .btn-gold {
@@ -186,24 +387,26 @@
   align-items: center;
   justify-content: center;
   gap: 0.5rem;
+  white-space: nowrap;
+  flex-shrink: 0;
   background: var(--color-brand-gold);
   color: #fff;
   font-weight: 600;
   letter-spacing: 0.12em;
   text-transform: uppercase;
   font-size: 0.75rem;
-  padding: 0.85rem 1.75rem;
+  line-height: 1;
+  padding: 0.9rem 1.75rem;
   border-radius: 9999px;
-  box-shadow: var(--shadow-luxe);
-  transition: background 0.4s ease, color 0.4s ease, transform 0.25s ease, box-shadow 0.4s ease;
+  box-shadow: var(--shadow-gold-glow);
+  transition: background-color 0.35s ease, color 0.35s ease, transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.25s ease;
 }
 .btn-gold:hover {
   background: var(--color-brand-forest-deep);
   color: #fff;
-  transform: translateY(-2px);
-  box-shadow: var(--shadow-luxe-lg);
+  transform: translate3d(0, -2px, 0);
 }
-.btn-gold:active { transform: translateY(0) scale(0.98); }
+.btn-gold:active { transform: translate3d(0, 0, 0) scale3d(0.98, 0.98, 1); }
 
 /* Outline/ghost luxe button */
 .btn-ghost {
@@ -211,6 +414,8 @@
   align-items: center;
   justify-content: center;
   gap: 0.5rem;
+  white-space: nowrap;
+  flex-shrink: 0;
   background: transparent;
   color: var(--color-brand-forest);
   border: 1px solid var(--color-brand-forest);
@@ -218,26 +423,38 @@
   letter-spacing: 0.12em;
   text-transform: uppercase;
   font-size: 0.75rem;
-  padding: 0.85rem 1.75rem;
+  line-height: 1;
+  padding: 0.9rem 1.75rem;
   border-radius: 9999px;
-  transition: background 0.4s ease, color 0.4s ease, transform 0.25s ease;
+  transition: background-color 0.35s ease, color 0.35s ease, transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
 }
 .btn-ghost:hover {
   background: var(--color-brand-forest);
   color: #fff;
-  transform: translateY(-2px);
+  transform: translate3d(0, -2px, 0);
 }
 
 /* Respect reduced-motion: disable all luxe motion */
 @media (prefers-reduced-motion: reduce) {
   .reveal,
+  .reveal-120,
   .reveal-group > * {
     opacity: 1 !important;
     transform: none !important;
     transition: none !important;
+    animation: none !important;
   }
-  .shine-host::after { animation: none; display: none; }
-  .skeleton-luxe { animation: none !important; }
+  .shine-host::after,
+  .mascot-sheen::after,
+  .skeleton-luxe::after { animation: none !important; display: none; }
+  .mascot-float,
+  .mascot-breathe,
+  .card-luxe-120,
+  .card-luxe-120::after {
+    animation: none !important;
+    transition: none !important;
+    transform: none !important;
+  }
   .animate-fadeIn,
   .animate-slideInRight,
   .animate-heart-bounce,
@@ -257,8 +474,8 @@
   border: 0;
 }
 
-/* Visible focus ring for keyboard users only */
+/* Visible high-contrast keyboard focus ring across all interactive elements */
 :focus-visible {
-  outline: 2px solid var(--color-brand-forest);
-  outline-offset: 2px;
+  outline: 2px solid var(--color-brand-gold) !important;
+  outline-offset: 2px !important;
 }

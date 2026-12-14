@@ -1,0 +1,43 @@
+---
+import AdminLayout from '../../../layouts/AdminLayout.astro';
+import ErpTeamHub from '../../../components/admin/erp/ErpTeamHub.jsx';
+import { getServerSession, createAuthClient } from '../../../lib/supabase';
+
+export const prerender = false;
+
+const { user, profile } = await getServerSession(Astro.cookies);
+if (!user || profile?.role !== 'admin') {
+  return Astro.redirect('/account/login?redirect=/admin/erp/team');
+}
+
+const sb = createAuthClient(Astro.cookies.get('sb-access-token')?.value || '');
+const [rolesRes, myRoleRes] = await Promise.all([
+  sb.from('user_roles').select('user_id, role, staff_role, is_active').eq('role', 'admin'),
+  sb.from('user_roles').select('staff_role').eq('user_id', user.id).maybeSingle(),
+]);
+
+const userIds = (rolesRes.data || []).map((r: any) => r.user_id);
+const { data: profilesData } = userIds.length
+  ? await sb.from('profiles').select('id, full_name, email').in('id', userIds)
+  : { data: [] };
+
+const staffList = (rolesRes.data || []).map((r: any) => {
+  const p = (profilesData || []).find((pr: any) => pr.id === r.user_id);
+  return {
+    ...r,
+    full_name: p?.full_name || '',
+    email: p?.email || '',
+  };
+});
+
+const canManage = (myRoleRes.data?.staff_role || 'founder') === 'founder';
+---
+
+<AdminLayout title="Team RBAC | NAZRAT Admin" currentPage="erp-team" user={user} profile={profile}>
+  <meta slot="head" name="csrf-token" content={Astro.locals.csrfToken} />
+  <div class="mb-6">
+    <h1 class="text-2xl font-serif text-gray-100">Team Access &amp; RBAC</h1>
+    <p class="text-sm text-gray-500 mt-1">Assign operational roles to enforce least-privilege RLS boundaries.</p>
+  </div>
+  <ErpTeamHub client:load initialStaff={staffList as any} canManage={canManage} />
+</AdminLayout>

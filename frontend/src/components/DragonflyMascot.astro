@@ -1,0 +1,56 @@
+---
+interface Props {
+  size?: number;
+  width?: number;
+  height?: number;
+  alt?: string;
+  animate?: 'float' | 'breathe' | 'reveal' | 'none';
+  shimmer?: boolean;
+  class?: string;
+  loading?: 'lazy' | 'eager';
+}
+
+const {
+  size = 44,
+  width,
+  height,
+  alt = 'NAZRAT Crowned Emerald Dragonfly',
+  animate = 'float',
+  shimmer = false,
+  class: className = '',
+  loading = 'lazy',
+} = Astro.props;
+
+const w = width ?? size;
+// Match intrinsic 384x302 aspect ratio for CLS = 0.00
+const h = height ?? Math.round((w * 302) / 384);
+
+const animClass =
+  animate === 'float'
+    ? 'mascot-float'
+    : animate === 'breathe'
+      ? 'mascot-breathe'
+      : animate === 'reveal'
+        ? 'reveal-120'
+        : '';
+---
+
+<span
+  class:list={[
+    'inline-flex items-center justify-center select-none pointer-events-none',
+    shimmer && 'mascot-sheen relative overflow-hidden rounded-full',
+    animClass,
+    className,
+  ]}
+>
+  <img
+    src="/logo/mascot/dragonfly.webp"
+    alt={alt}
+    width={w}
+    height={h}
+    loading={loading}
+    decoding="async"
+    class="object-contain drop-shadow-sm"
+    style={`width:${w}px;height:${h}px;`}
+  />
+</span>

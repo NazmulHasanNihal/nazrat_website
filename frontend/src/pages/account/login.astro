@@ -4,7 +4,7 @@ import AuthForm from '../../components/AuthForm.jsx';
 import { getServerSession } from '../../lib/supabase';
 
 // If already logged in, redirect to account
-const { user } = await getServerSession(Astro.cookies);
+const { user } = await getServerSession(Astro.cookies, Astro.locals);
 if (user) {
   return Astro.redirect('/account');
 }

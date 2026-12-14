@@ -29,6 +29,7 @@ export default defineConfig({
             if (!id.includes('node_modules')) return;
             if (id.includes('@supabase')) return 'vendor-supabase';
             if (id.includes('recharts') || id.includes('d3')) return 'vendor-charts';
+            if (id.includes('@tanstack')) return 'vendor-erp-table';
             if (id.includes('algoliasearch') || id.includes('react-instantsearch')) return 'vendor-search';
             if (id.includes('react') || id.includes('scheduler')) return 'vendor-react';
             if (id.includes('sonner') || id.includes('lucide')) return 'vendor-ui';

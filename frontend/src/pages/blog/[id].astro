@@ -50,7 +50,7 @@ const structuredData = {
     "name": "NAZRAT",
     "logo": {
       "@type": "ImageObject",
-      "url": "https://nazrat.com/logo.png"
+      "url": "https://nazrat.com/og-preview.png"
     }
   },
   "mainEntityOfPage": {
@@ -61,14 +61,14 @@ const structuredData = {
 
 const dynamicOgImage = Astro.url
   ? new URL(`/api/og.png?title=${encodeURIComponent(post.title)}&image=${encodeURIComponent(post.image_url || '')}`, Astro.url).href
-  : (post.image_url || '/logo.png');
+  : (post.image_url || '/og-preview.png');
 ---
 
 <Layout title={`${post.title} | NAZRAT Editorial`} structuredData={structuredData} ogImage={dynamicOgImage}>
-  <article class="min-h-screen bg-gray-50 pb-24">
+  <article class="min-h-[100svh] bg-brand-cream pb-24">
     {/* Hero Section */}
     {post.image_url ? (
-      <div class="w-full h-[60vh] relative overflow-hidden">
+      <div class="w-full h-[60svh] relative overflow-hidden">
         <Image 
           src={post.image_url.split('?')[0] + '?q=80'} 
           alt={post.title} 
@@ -77,7 +77,7 @@ const dynamicOgImage = Astro.url
           format="avif"
           class="w-full h-full object-cover" 
         />
-        <div class="absolute inset-0 bg-black/40"></div>
+        <div class="absolute inset-0 scrim-luxe-bottom"></div>
         <div class="absolute inset-0 flex flex-col items-center justify-center text-center px-4">
           <div class="flex items-center gap-4 text-xs tracking-widest uppercase text-brand-gold font-bold mb-6">
             <span>{new Date(post.created_at).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}</span>
@@ -117,8 +117,8 @@ const dynamicOgImage = Astro.url
                prose-headings:font-serif prose-headings:text-brand-forest 
                prose-a:text-brand-gold prose-a:font-semibold prose-a:no-underline hover:prose-a:underline
                prose-img:rounded-lg prose-img:shadow-md
-               prose-blockquote:border-l-brand-gold prose-blockquote:text-gray-600 prose-blockquote:font-serif prose-blockquote:italic
-               prose-strong:text-gray-900 leading-relaxed text-gray-700"
+               prose-blockquote:border-l-brand-gold prose-blockquote:text-brand-forest-deep prose-blockquote:font-serif prose-blockquote:italic prose-blockquote:pl-6 prose-blockquote:relative prose-blockquote:[hanging-punctuation:first_last]
+               prose-strong:text-brand-obsidian leading-relaxed text-brand-ink"
         set:html={htmlContent}
       />
       

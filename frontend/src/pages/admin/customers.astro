@@ -3,7 +3,9 @@ import AdminLayout from '../../layouts/AdminLayout.astro';
 import CustomerManager from '../../components/admin/CustomerManager.jsx';
 import { getServerSession } from '../../lib/supabase';
 
-const { user, profile } = await getServerSession(Astro.cookies);
+export const prerender = false;
+
+const { user, profile } = await getServerSession(Astro.cookies, Astro.locals);
 if (!user || profile?.role !== 'admin') {
   return Astro.redirect('/account/login');
 }

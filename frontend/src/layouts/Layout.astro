@@ -29,17 +29,20 @@ import PostHog from '../components/PostHog.astro';
 import { Toaster } from 'sonner';
 import { SEO } from 'astro-seo';
 import { ClientRouter } from 'astro:transitions';
-import { supabase } from '../lib/supabase';
-import { getCachedData } from '../lib/redisCache';
+import { getGlobalCategories, getSeoMetadata, getStoreSettings } from '../lib/siteData';
 
-// Server-side category fetch so the mobile drawer renders without a client SDK.
-const mobileCategories = await getCachedData('global_categories_mobile', async () => {
-  const { data } = await supabase
-    .from('categories')
-    .select('id, title, slug, is_mega, menu_data')
-    .order('order_index', { ascending: true });
-  return data || [];
-}, 300);
+const currentPath = Astro.url ? Astro.url.pathname : '/';
+const [mobileCategories, seoOverride, storeSettings] = await Promise.all([
+  getGlobalCategories(),
+  Astro.url ? getSeoMetadata(currentPath).catch(() => null) : Promise.resolve(null),
+  getStoreSettings().catch(() => null),
+]);
+
+const isMaintenanceBypass =
+  currentPath.startsWith('/admin') ||
+  currentPath.startsWith('/account') ||
+  currentPath.startsWith('/api');
+const isMaintenanceActive = Boolean(storeSettings?.maintenance_mode) && !isMaintenanceBypass;
 
 interface Props {
 	title?: string;
@@ -57,7 +60,7 @@ interface Props {
 const { 
 	title = "NAZRAT | Vision Of Beauty",
 	description = "NAZRAT is a premium fashion boutique offering luxury unstitched fabrics, exquisite jewellery, footwear, and elegant fragrances.",
-	ogImage = "/logo.png",
+	ogImage = "/og-preview.png",
 	ogType = "website",
 	priceAmount,
 	priceCurrency = "BDT",
@@ -70,30 +73,52 @@ const {
 let finalTitle = title;
 let finalDescription = description;
 
-try {
-	if (Astro.url) {
-		const currentPath = Astro.url.pathname;
-		const seoOverride = await getCachedData(`seo:${currentPath}`, async () => {
-			const { data } = await supabase.from('seo_metadata').select('*').eq('path', currentPath).maybeSingle();
-			return data;
-		}, 3600);
+if (seoOverride) {
+	if (seoOverride.title) finalTitle = seoOverride.title;
+	if (seoOverride.description) finalDescription = seoOverride.description;
+}
 
-		if (seoOverride) {
-			if (seoOverride.title) finalTitle = seoOverride.title;
-			if (seoOverride.description) finalDescription = seoOverride.description;
-		}
-	}
-} catch (e) {
-	// Silently ignore SSR DB fetch errors for SEO block
+const supabaseOrigin = (() => {
+  try {
+    return new URL(import.meta.env.PUBLIC_SUPABASE_URL).origin;
+  } catch {
+    return 'https://hnehrjejdpnmbhsjkhot.supabase.co';
+  }
+})();
+
+// Read locale & currency cookies on live SSR requests only (Astro.locals.csrfToken is
+// populated by middleware.ts; during static prerendering it is undefined, avoiding header warnings).
+let ssrLocale: 'en' | 'bn' = 'en';
+let ssrCurrency: 'BDT' | 'USD' | 'GBP' | 'AED' = 'BDT';
+if (!Astro.isPrerendered && Astro.locals?.csrfToken) {
+  try {
+    const locCookie = Astro.cookies.get('nazrat_locale')?.value;
+    if (locCookie === 'bn') ssrLocale = 'bn';
+    const curCookie = Astro.cookies.get('nazrat_currency')?.value;
+    if (curCookie === 'BDT' || curCookie === 'USD' || curCookie === 'GBP' || curCookie === 'AED') {
+      ssrCurrency = curCookie;
+    }
+  } catch {
+    // Ignore cookie access errors on static routes
+  }
 }
 
 // Prefer an explicit SITE_URL (env) so canonical/OG don't point at preview URLs.
-const siteUrl = import.meta.env.SITE_URL || Astro.site?.href || (Astro.url ? Astro.url.origin : '');
+const siteUrl = import.meta.env.SITE_URL || Astro.site?.href || (Astro.url ? Astro.url.origin : 'https://nazrat.com');
 const canonicalUrl = Astro.url ? new URL(Astro.url.pathname, siteUrl).href : undefined;
+const resolvedOgImage = ogImage.startsWith('http')
+  ? ogImage
+  : new URL(ogImage || '/og-preview.png', siteUrl || 'https://nazrat.com').href;
 
 const metaExtensions: any[] = [
 	{ name: "viewport", content: "width=device-width, initial-scale=1.0" },
-	{ name: "generator", content: Astro.generator }
+	{ name: "theme-color", content: "#2A5C38" },
+	{ name: "generator", content: Astro.generator },
+	{ property: "og:site_name", content: "NAZRAT" },
+	{ property: "og:image:width", content: "1200" },
+	{ property: "og:image:height", content: "630" },
+	{ property: "og:image:alt", content: finalTitle },
+	{ name: "twitter:image:alt", content: finalTitle }
 ];
 
 if (priceAmount !== undefined) {
@@ -105,7 +130,7 @@ if (priceAmount !== undefined) {
 // account) to avoid touching request headers on statically prerendered pages.
 ---
 <!doctype html>
-<html lang="en">
+<html lang={ssrLocale} data-currency={ssrCurrency}>
 	<head>
 		<meta charset="UTF-8" />
 		<slot name="head" />
@@ -134,7 +159,7 @@ if (priceAmount !== undefined) {
 				basic: {
 					title: finalTitle,
 					type: ogType,
-					image: ogImage,
+					image: resolvedOgImage,
 					url: canonicalUrl,
 				}
 			}}
@@ -143,13 +168,13 @@ if (priceAmount !== undefined) {
 				site: "@nazrat",
 				title: finalTitle,
 				description: finalDescription,
-				image: ogImage,
+				image: resolvedOgImage,
 			}}
 				extend={{
 					link: [
 						{ rel: "icon", href: "/favicon.ico" }, 
 						{ rel: "icon", type: "image/svg+xml", href: "/favicon.svg" }, 
-						{ rel: "preconnect", href: "https://hnehrjejdpnmbhsjkhot.supabase.co", crossorigin: "anonymous" },
+						{ rel: "preconnect", href: supabaseOrigin, crossorigin: "anonymous" },
 						...(prevUrl ? [{ rel: "prev", href: prevUrl }] : []),
 						...(nextUrl ? [{ rel: "next", href: nextUrl }] : [])
 					],
@@ -160,8 +185,26 @@ if (priceAmount !== undefined) {
 			<script is:inline type="application/ld+json" set:html={JSON.stringify(structuredData)} />
 		)}
 		<ClientRouter />
+		<script is:inline type="speculationrules">
+		{
+			"prerender": [
+				{
+					"where": {
+						"and": [
+							{ "or": [{ "href_matches": "/products/*" }, { "href_matches": "/collections/*" }] },
+							{ "not": { "href_matches": "/admin/*" } },
+							{ "not": { "href_matches": "/checkout/*" } },
+							{ "not": { "href_matches": "/api/*" } },
+							{ "not": { "href_matches": "/account/*" } }
+						]
+					},
+					"eagerness": "moderate"
+				}
+			]
+		}
+		</script>
 	</head>
-	<body class="flex flex-col min-h-screen">
+	<body class="flex flex-col min-h-[100svh]">
 		<a href="#main" class="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-[100] focus:bg-brand-forest focus:text-white focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:rounded">Skip to content</a>
 		<!-- Google Tag Manager (noscript) -->
 		<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-MXL6CVBR"
@@ -169,32 +212,54 @@ if (priceAmount !== undefined) {
 		<!-- End Google Tag Manager (noscript) -->
 		<Header />
 		<main id="main" class="flex-grow" tabindex="-1">
-			<slot />
+			{isMaintenanceActive ? (
+				<section class="min-h-[70svh] flex items-center justify-center px-6 py-24 text-center bg-brand-cream">
+					<div class="max-w-lg space-y-5">
+						<img src="/logo/mascot/dragonfly.webp" alt="NAZRAT" width={72} height={57} class="mx-auto object-contain" />
+						<p class="text-[11px] font-bold uppercase tracking-[0.28em] text-brand-gold">Atelier Refresh In Progress</p>
+						<h1 class="text-3xl md:text-4xl font-serif text-brand-forest">We Will Be Back Shortly</h1>
+						<p class="text-sm text-gray-600 leading-relaxed">
+							NAZRAT is currently updating our seasonal collection. Please check back in a few moments or reach our styling concierge via{' '}
+							<a href="mailto:nazratshop@gmail.com" class="underline text-brand-forest font-medium">nazratshop@gmail.com</a>.
+						</p>
+					</div>
+				</section>
+			) : (
+				<slot />
+			)}
 		</main>
 		<Footer />
 		
-		<!-- Global Client-Side Modals & Widgets -->
-		<CartDrawer client:idle />
-		<QuickViewModal client:idle />
-		<LiveSearch />
-		<MobileMenuDrawer client:idle initialCategories={mobileCategories} />
-		<FloatingCartWidget client:idle />
-		<LuxuryConcierge client:idle />
+		<!-- Global Client-Side Modals & Widgets (persisted across ClientRouter transitions) -->
+		<CartDrawer client:idle transition:persist="cart-drawer" />
+		<QuickViewModal client:idle transition:persist="quick-view" />
+		<LiveSearch transition:persist="live-search" />
+		<MobileMenuDrawer client:idle transition:persist="mobile-menu" initialCategories={mobileCategories} />
+		<FloatingCartWidget client:idle transition:persist="floating-cart" />
+		<LuxuryConcierge client:idle transition:persist="luxury-concierge" />
 		
-		<SmoothScroll client:idle />
-		<Toaster client:idle position="bottom-right" richColors />
+		<SmoothScroll client:idle transition:persist="smooth-scroll" />
+		<Toaster client:idle transition:persist="toaster" position="bottom-right" richColors />
 
-		<!-- Scroll-reveal: CSS-driven entrances (performs like a 40KB lib, costs ~1KB) -->
+		<!-- Scroll-reveal + close open drawers cleanly on ClientRouter navigation -->
 		<script>
 			import { initReveal, refreshReveal } from '../lib/reveal';
-			const run = () => initReveal();
-			if (document.readyState === 'loading') {
-				document.addEventListener('DOMContentLoaded', run);
-			} else {
-				run();
+			import { closeCart, closeMobileMenu, closeQuickView, closeSearch } from '../store/uiStore';
+			const w = window as any;
+			if (!w.__nazratRevealBound) {
+				w.__nazratRevealBound = true;
+				document.addEventListener('astro:before-preparation', () => {
+					closeCart();
+					closeMobileMenu();
+					closeQuickView();
+					closeSearch();
+				});
+				document.addEventListener('astro:page-load', () => {
+					initReveal();
+					refreshReveal();
+				});
 			}
-			// Re-scan after Astro client-side navigations.
-			document.addEventListener('astro:page-load', () => { initReveal(); refreshReveal(); });
+			initReveal();
 		</script>
 	</body>
 </html>

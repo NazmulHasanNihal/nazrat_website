@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { addCartItem } from '../store/cartStore';
 import { openCart } from '../store/uiStore';
 import { toast } from 'sonner';
@@ -11,6 +11,11 @@ export default function ProductForm({ product }) {
   const [selectedSize, setSelectedSize] = useState('M'); // Default
   const [selectedColor, setSelectedColor] = useState('Standard');
   const [isSizeCalcOpen, setIsSizeCalcOpen] = useState(false);
+  const [hydrated, setHydrated] = useState(false);
+
+  useEffect(() => {
+    setHydrated(true);
+  }, []);
   
   const wishlist = useStore(wishlistItems);
   const isWishlisted = wishlist.some(item => item.id === product.id);
@@ -48,6 +53,18 @@ export default function ProductForm({ product }) {
       imageUrl: product.imageUrl,
       variant: variantStr
     });
+    fetch('/api/track-conversion', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        eventName: 'AddToCart',
+        eventId: `atc_${product.id}_${Date.now()}`,
+        value: parseFloat(product.price.toString().replace(/[^0-9.]/g, '')) || 0,
+        currency: 'BDT',
+        contentIds: [product.id],
+        eventSourceUrl: window.location.href,
+      }),
+    }).catch(() => {});
     toast.success(`${product.title} added to cart!`);
     openCart();
   };
@@ -150,13 +167,15 @@ export default function ProductForm({ product }) {
             <div className="flex gap-4">
               <button 
                 onClick={handleAddToCart}
+                data-hydrated={hydrated ? 'true' : 'false'}
                 className="btn-luxe flex-1"
               >
                 {product.stock <= 0 ? 'Pre-Order Now' : 'Add To Cart'}
               </button>
               <button
                 onClick={() => toggleWishlistItem({ id: product.id, title: product.title, price: product.price, imageUrl: product.imageUrl })}
-                className={`w-14 h-12 flex items-center justify-center border rounded-full transition-all duration-300 active:scale-95 ${isWishlisted ? 'border-red-500 bg-red-50 text-red-500' : 'border-gray-200 text-gray-400 hover:border-red-300 hover:text-red-500'}`}
+                aria-label={isWishlisted ? "Remove from wishlist" : "Add to wishlist"}
+                className={`w-14 h-12 shrink-0 flex items-center justify-center border rounded-full transition-colors duration-300 active:scale-95 ${isWishlisted ? 'border-red-500 bg-red-50 text-red-500' : 'border-brand-forest/20 text-brand-muted hover:border-red-300 hover:text-red-500'}`}
               >
                 <Heart className={`h-5 w-5 ${isWishlisted ? 'fill-current' : ''}`} />
               </button>

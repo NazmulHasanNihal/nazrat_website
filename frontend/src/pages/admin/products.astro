@@ -1,9 +1,11 @@
 ---
 import AdminLayout from '../../layouts/AdminLayout.astro';
 import ProductManager from '../../components/admin/ProductManager.jsx';
+
+export const prerender = false;
 ---
 
-<AdminLayout title="Product Manager | NAZRAT Admin">
+<AdminLayout title="Product Manager | NAZRAT Admin" currentPage="products">
   <div class="max-w-6xl mx-auto">
     <div class="mb-8">
       <h1 class="text-2xl font-bold text-white tracking-wider">Product Catalog</h1>

@@ -52,23 +52,55 @@ export function getBrowserAuthClient() {
   return createAuthClient(token);
 }
 
+const verifiedUserCache = new Map<string, { user: any; expiresAt: number }>();
+
+function getCachedVerifiedUser(token: string) {
+  const hit = verifiedUserCache.get(token);
+  if (!hit) return null;
+  if (Date.now() > hit.expiresAt) {
+    verifiedUserCache.delete(token);
+    return null;
+  }
+  return hit.user;
+}
+
+function setCachedVerifiedUser(token: string, user: any) {
+  if (verifiedUserCache.size >= 150) {
+    const oldest = verifiedUserCache.keys().next().value;
+    if (oldest) verifiedUserCache.delete(oldest);
+  }
+  verifiedUserCache.set(token, { user, expiresAt: Date.now() + 15_000 });
+}
+
 /**
  * Get the current session from cookies in an SSR context.
- * Uses the user's own access token so RLS policies work correctly.
+ * Uses Astro.locals per-request memoization plus a 15s verified-JWT cache
+ * so middleware, page, and layout never stall on duplicate Auth roundtrips.
  */
-export async function getServerSession(cookies: any) {
+export async function getServerSession(cookies: any, locals?: Record<string, any>) {
+  if (locals && locals.__serverSession) {
+    return locals.__serverSession;
+  }
+
   const accessToken = cookies.get('sb-access-token')?.value;
   const refreshToken = cookies.get('sb-refresh-token')?.value;
 
   if (!accessToken || !refreshToken) {
-    return { user: null, session: null, profile: null };
+    const empty = { user: null, session: null, profile: null };
+    if (locals) locals.__serverSession = empty;
+    return empty;
   }
 
-  // Verify the token and get user info
-  const { data: { user }, error } = await supabase.auth.getUser(accessToken);
-
-  if (error || !user) {
-    return { user: null, session: null, profile: null };
+  let user = getCachedVerifiedUser(accessToken);
+  if (!user) {
+    const { data, error } = await supabase.auth.getUser(accessToken);
+    if (error || !data?.user) {
+      const empty = { user: null, session: null, profile: null };
+      if (locals) locals.__serverSession = empty;
+      return empty;
+    }
+    user = data.user;
+    setCachedVerifiedUser(accessToken, user);
   }
 
   // CRITICAL: Use an authenticated client so RLS policies pass (auth.uid() = user.id)
@@ -85,9 +117,11 @@ export async function getServerSession(cookies: any) {
     console.error('Profile fetch error:', profileError.message);
   }
 
-  return {
+  const result = {
     user,
     session: { access_token: accessToken, refresh_token: refreshToken },
     profile: profile || null,
   };
+  if (locals) locals.__serverSession = result;
+  return result;
 }

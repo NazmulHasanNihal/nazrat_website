@@ -15,7 +15,7 @@ export default function ForgotPasswordForm() {
 
     try {
       const { error: resetError } = await supabase.auth.resetPasswordForEmail(email, {
-        redirectTo: `${window.location.origin}/account/profile`,
+        redirectTo: `${window.location.origin}/account/reset-password`,
       });
       if (resetError) throw resetError;
       setSuccess(true);

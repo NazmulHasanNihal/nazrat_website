@@ -1,16 +1,17 @@
 ---
 import Layout from '../../layouts/Layout.astro';
 import AccountSidebar from '../../components/AccountSidebar.jsx';
-import { getServerSession, supabase } from '../../lib/supabase';
+import { getServerSession, createAuthClient } from '../../lib/supabase';
 
 // Protect this page
-const { user, profile } = await getServerSession(Astro.cookies);
-if (!user) {
+const { user, session, profile } = await getServerSession(Astro.cookies, Astro.locals);
+if (!user || !session) {
   return Astro.redirect('/account/login');
 }
 
-// Fetch all orders for this user
-const { data: orders } = await supabase
+// Fetch all orders for this user via authenticated client (passes strict RLS)
+const authClient = createAuthClient(session.access_token);
+const { data: orders } = await authClient
   .from('orders')
   .select('*, order_items(*)')
   .eq('user_id', user.id)

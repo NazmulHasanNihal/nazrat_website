@@ -1,27 +1,31 @@
 ---
 import Layout from '../layouts/Layout.astro';
+import DragonflyMascot from '../components/DragonflyMascot.astro';
 
 export const prerender = true;
 ---
 
 <Layout title="Page Not Found | NAZRAT">
-  <section class="min-h-[70vh] flex items-center justify-center bg-brand-forest text-white px-4">
+  <section class="min-h-[82svh] flex items-center justify-center bg-brand-forest text-white px-4">
     <div class="text-center max-w-xl">
-      <p class="text-brand-gold tracking-[0.3em] uppercase text-sm font-semibold mb-6">Error 404</p>
+      <div class="mb-6 flex justify-center">
+        <DragonflyMascot size={72} animate="float" shimmer />
+      </div>
+      <p class="text-brand-gold tracking-[0.25em] uppercase text-xs font-bold mb-5">Error 404</p>
       <h1 class="text-5xl md:text-7xl font-serif mb-6">Lost in Elegance</h1>
-      <p class="text-brand-cream/80 text-lg mb-10 leading-relaxed">
+      <p class="text-brand-cream/90 text-base md:text-lg mb-10 leading-relaxed">
         The page you are looking for has been moved, retired, or never existed. Let us guide you back to the collection.
       </p>
       <div class="flex flex-col sm:flex-row gap-4 justify-center">
         <a
           href="/"
-          class="inline-block bg-brand-gold text-brand-forest px-8 py-3 text-sm font-bold tracking-widest uppercase hover:bg-white transition-colors"
+          class="btn-gold whitespace-nowrap"
         >
           Return Home
         </a>
         <a
           href="/products"
-          class="inline-block border border-brand-cream/40 text-white px-8 py-3 text-sm font-bold tracking-widest uppercase hover:border-brand-gold hover:text-brand-gold transition-colors"
+          class="inline-flex items-center justify-center whitespace-nowrap rounded-full border border-brand-cream/50 text-white px-7 py-3.5 text-xs font-semibold tracking-[0.14em] uppercase hover:border-brand-gold hover:text-brand-gold transition-colors"
         >
           Shop Collection
         </a>

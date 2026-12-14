@@ -19,7 +19,7 @@ export default function StyledByYou({ /** @type {any[]|null} */ initialItems = n
   };
 
   return (
-    <section className="py-16 lg:py-24 bg-white overflow-hidden relative">
+    <section className="py-16 lg:py-24 bg-brand-cream overflow-hidden relative perf-section">
       <style>{`
         @import url('https://fonts.googleapis.com/css2?family=Great+Vibes&display=swap');
         .font-cursive {
@@ -38,15 +38,15 @@ export default function StyledByYou({ /** @type {any[]|null} */ initialItems = n
         {/* Title Section */}
         <div className="flex flex-col items-center justify-center mb-12">
           <div className="flex items-center justify-center w-full max-w-4xl">
-            <div className="h-[1px] bg-gray-300 flex-1"></div>
+            <div className="h-[1px] divider-gold-eased-l flex-1"></div>
             <div className="px-6 text-center">
-              <h2 className="text-7xl md:text-[5.5rem] font-cursive text-gray-800 leading-none tracking-normal font-light" style={{ transform: 'rotate(-4deg)' }}>
+              <h2 className="text-7xl md:text-[5.5rem] font-cursive text-brand-obsidian leading-none tracking-normal" style={{ transform: 'rotate(-4deg)' }}>
                 Styled
               </h2>
             </div>
-            <div className="h-[1px] bg-gray-300 flex-1"></div>
+            <div className="h-[1px] divider-gold-eased-r flex-1"></div>
           </div>
-          <p className="text-xl md:text-2xl font-sans text-gray-800 tracking-wide mt-1 -ml-4">by you</p>
+          <p className="text-xl md:text-2xl font-sans text-brand-forest tracking-wide mt-1 -ml-4">by you</p>
         </div>
 
         {/* Slider Section */}
@@ -91,8 +91,8 @@ export default function StyledByYou({ /** @type {any[]|null} */ initialItems = n
                     </svg>
                   </div>
 
-                  {/* Gradient & Name Overlay */}
-                  <div className="absolute inset-x-0 bottom-0 pt-16 pb-3 px-4 bg-gradient-to-t from-black/80 to-transparent flex items-end justify-center">
+                  {/* Eased Gradient & Name Overlay */}
+                  <div className="absolute inset-x-0 bottom-0 pt-16 pb-3 px-4 scrim-luxe-bottom flex items-end justify-center">
                     <p className="text-white text-center text-xs md:text-sm font-medium tracking-widest uppercase">{item.customerName}</p>
                   </div>
                 </div>

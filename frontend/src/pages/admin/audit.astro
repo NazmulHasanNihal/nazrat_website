@@ -1,13 +1,16 @@
 ---
 import AdminLayout from '../../layouts/AdminLayout.astro';
-import { getServerSession, supabase } from '../../lib/supabase';
+import { getServerSession, createAuthClient } from '../../lib/supabase';
 
-const { user, profile } = await getServerSession(Astro.cookies);
-if (!user || profile?.role !== 'admin') {
+export const prerender = false;
+
+const { user, session, profile } = await getServerSession(Astro.cookies, Astro.locals);
+if (!user || !session || profile?.role !== 'admin') {
   return Astro.redirect('/account/login');
 }
 
-const { data: logs } = await supabase
+const adminSb = createAuthClient(session.access_token);
+const { data: logs } = await adminSb
   .from('audit_logs')
   .select('*')
   .order('created_at', { ascending: false })

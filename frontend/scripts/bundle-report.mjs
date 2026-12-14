@@ -4,7 +4,7 @@
 // path. Run `npm run build && npm run bundle-report`.
 import { gzipSync } from 'node:zlib';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
-import { join } from 'node:path';
+import { join, basename } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const clientDir = fileURLToPath(new URL('../dist/client/_astro/', import.meta.url));
@@ -36,7 +36,7 @@ let totalCss = 0;
 let totalGz = 0;
 
 for (const f of files) {
-  const base = f.split('/').pop();
+  const base = basename(f);
   const isJs = f.endsWith('.js');
   const size = statSync(f).size;
   const gzSize = gz(f);
@@ -48,6 +48,7 @@ for (const f of files) {
   let group = 'app';
   if (base.includes('vendor-supabase')) group = 'vendor-supabase (NOT on storefront)';
   else if (base.includes('vendor-charts')) group = 'vendor-charts (admin only)';
+  else if (base.includes('vendor-erp-table')) group = 'vendor-erp-table (admin only)';
   else if (base.includes('vendor-search')) group = 'vendor-search (lazy)';
   else if (base.includes('vendor-react')) group = 'vendor-react';
   else if (base.includes('vendor-ui')) group = 'vendor-ui';

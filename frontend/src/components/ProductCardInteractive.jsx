@@ -77,11 +77,11 @@ export default function ProductCardInteractive({ id, title, price, imageUrl, tag
     <div className={`h-full w-full ${cardReveal}`}>
       <a 
         href={productUrl} 
-        className="group block relative overflow-hidden bg-white/75 backdrop-blur-md shadow-luxe hover:shadow-luxe-lg transition-all duration-500 rounded-2xl h-full w-full border border-black/5 hover:-translate-y-1"
+        className="card-luxe-120 fade-group group block relative overflow-hidden bg-brand-alabaster shadow-luxe rounded-2xl h-full w-full"
       >
         {/* Luxury Tag Badge */}
         {tag && (
-          <div className="absolute top-3.5 left-3.5 z-30 glass-luxe text-brand-forest-deep text-[10px] font-bold tracking-[0.14em] uppercase px-3 py-1 rounded-full shadow-sm">
+          <div className="absolute top-3.5 left-3.5 z-30 glass-luxe text-brand-forest-deep text-[11px] font-bold tracking-[0.14em] uppercase px-3 py-1 rounded-full shadow-luxe-soft whitespace-nowrap">
             {tag}
           </div>
         )}
@@ -102,7 +102,10 @@ export default function ProductCardInteractive({ id, title, price, imageUrl, tag
         </button>
 
         {/* Image Area with Multi-view Hover Columns */}
-        <div className="relative w-full aspect-[3/4] bg-brand-champagne/40 overflow-hidden">
+        <div
+          className="relative w-full aspect-[3/4] bg-brand-champagne/40 overflow-hidden"
+          style={{ viewTransitionName: `product-img-${id}` }}
+        >
           {/* Smooth opacity crossfade between views */}
           {displayImages.map((img, idx) => (
             <ProgressiveImage
@@ -128,17 +131,17 @@ export default function ProductCardInteractive({ id, title, price, imageUrl, tag
             ))}
           </div>
 
-          {/* Subtle Bottom Vignette */}
-          <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500 z-20 pointer-events-none" />
+          {/* Subtle Bottom Vignette (Eased Scrim) */}
+          <div className="absolute inset-0 scrim-luxe-bottom opacity-0 group-hover:opacity-100 transition-opacity duration-500 z-20 pointer-events-none" />
 
           {/* Floating Quick Actions Overlay */}
-          <div className="absolute inset-x-0 bottom-3.5 flex items-center justify-center gap-2 opacity-0 group-hover:opacity-100 transition-all duration-300 transform translate-y-3 group-hover:translate-y-0 px-3.5 z-30">
+          <div className="absolute inset-x-0 bottom-3.5 flex items-center justify-center gap-2 opacity-0 group-hover:opacity-100 transition-[opacity,transform] duration-300 transform translate-y-3 group-hover:translate-y-0 px-3.5 z-30">
             <button
               type="button"
               onClick={(e) => handleQuickAdd(e)}
-              className="flex-1 bg-brand-forest text-white py-2.5 px-3 text-[11px] font-bold tracking-widest uppercase rounded-full shadow-luxe hover:bg-brand-gold active:scale-95 transition-all duration-300 flex items-center justify-center gap-1.5"
+              className="flex-1 bg-brand-forest text-white py-2.5 px-3 text-[11px] font-bold tracking-widest uppercase rounded-full shadow-luxe hover:bg-brand-gold active:scale-95 transition-[background-color,transform] duration-300 flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0"
             >
-              <ShoppingBag className="w-3.5 h-3.5" />
+              <ShoppingBag className="w-3.5 h-3.5 shrink-0" />
               <span>Quick Bag</span>
             </button>
             <button
@@ -154,25 +157,25 @@ export default function ProductCardInteractive({ id, title, price, imageUrl, tag
         </div>
 
         {/* Minimal Progress Indicator Lines */}
-        <div className="flex gap-1 px-5 pt-3 justify-center bg-white/90">
+        <div className="flex gap-1 px-5 pt-3 justify-center bg-brand-alabaster">
           {displayImages.map((_, idx) => (
             <div
               key={idx}
-              className={`h-[2px] flex-1 rounded-full transition-all duration-300 ${
-                activeIndex === idx ? 'bg-brand-gold' : 'bg-gray-200'
+              className={`h-[2px] flex-1 rounded-full transition-colors duration-300 ${
+                activeIndex === idx ? 'bg-brand-gold' : 'bg-brand-forest/15'
               }`}
             />
           ))}
         </div>
 
         {/* Product Details Section */}
-        <div className="p-4 pt-2.5 text-center flex-1 bg-white/90 flex flex-col justify-between">
+        <div className="p-4 pt-2.5 text-center flex-1 bg-brand-alabaster flex flex-col justify-between">
           <div>
-            <h3 className="text-xs font-semibold text-gray-900 tracking-wide uppercase line-clamp-1 group-hover:text-brand-forest transition-colors">
+            <h3 className="text-xs font-semibold text-brand-obsidian tracking-wide uppercase line-clamp-1 group-hover:text-brand-forest transition-colors">
               {title}
             </h3>
             {material && (
-              <p className="text-[11px] text-gray-500 font-light mt-0.5 tracking-wider uppercase">
+              <p className="text-xs text-brand-muted font-medium mt-0.5 tracking-wider uppercase">
                 {material}
               </p>
             )}

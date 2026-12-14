@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { supabase } from '../lib/supabase';
+import { clearAuthCookies } from '../lib/authCookies';
 
 export default function ProfileForm({ userId, userEmail, initialProfile }) {
   const [formData, setFormData] = useState({
@@ -92,8 +93,7 @@ export default function ProfileForm({ userId, userEmail, initialProfile }) {
       
       // Sign out to clear local state
       await supabase.auth.signOut();
-      document.cookie = 'sb-access-token=; path=/; max-age=0; Secure';
-      document.cookie = 'sb-refresh-token=; path=/; max-age=0; Secure';
+      clearAuthCookies();
       window.location.href = '/';
     } catch (err) {
       setError(err.message || 'Error deleting account');

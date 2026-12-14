@@ -3,14 +3,16 @@ import AdminLayout from '../../layouts/AdminLayout.astro';
 import CrudManager from '../../components/admin/CrudManager.jsx';
 import { getServerSession, createAuthClient } from '../../lib/supabase';
 
-const { user, profile } = await getServerSession(Astro.cookies);
+export const prerender = false;
+
+const { user, profile } = await getServerSession(Astro.cookies, Astro.locals);
 if (!user || profile?.role !== 'admin') return Astro.redirect('/account/login');
 
 const authClient = createAuthClient(Astro.cookies.get('sb-access-token')?.value || '');
 const { data: rows } = await authClient.from('seo_metadata').select('*').order('path', { ascending: true });
 ---
 
-<AdminLayout title="SEO Overrides - NAZRAT Admin">
+<AdminLayout title="SEO Overrides - NAZRAT Admin" currentPage="seo" user={user} profile={profile}>
   <CrudManager
     client:load
     table="seo_metadata"

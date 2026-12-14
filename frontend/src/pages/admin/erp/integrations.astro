@@ -1,0 +1,41 @@
+---
+import AdminLayout from '../../../layouts/AdminLayout.astro';
+import ErpIntegrationsHub from '../../../components/admin/erp/ErpIntegrationsHub.jsx';
+import { getServerSession, createAuthClient } from '../../../lib/supabase';
+
+export const prerender = false;
+
+const { user, profile } = await getServerSession(Astro.cookies);
+if (!user || profile?.role !== 'admin') {
+  return Astro.redirect('/account/login?redirect=/admin/erp/integrations');
+}
+
+const sb = createAuthClient(Astro.cookies.get('sb-access-token')?.value || '');
+const [keysRes, whRes, delRes] = await Promise.all([
+  sb.from('erp_api_keys').select('id, name, key_prefix, scopes, is_active, created_at').order('created_at', { ascending: false }),
+  sb.from('erp_webhook_subscriptions').select('id, name, target_url, events, is_active, created_at').order('created_at', { ascending: false }),
+  sb.from('erp_webhook_deliveries').select('*').order('created_at', { ascending: false }).limit(25),
+]);
+
+const courierStatus = {
+  steadfast: Boolean(import.meta.env.STEADFAST_API_KEY && import.meta.env.STEADFAST_SECRET_KEY),
+  pathao: Boolean(import.meta.env.PATHAO_ACCESS_TOKEN && import.meta.env.PATHAO_STORE_ID),
+};
+const siteUrl = (import.meta.env.SITE_URL || Astro.url.origin).replace(/\/$/, '');
+---
+
+<AdminLayout title="ERP Bridge & Keys | NAZRAT Admin" currentPage="erp-integrations" user={user} profile={profile}>
+  <meta slot="head" name="csrf-token" content={Astro.locals.csrfToken} />
+  <div class="mb-6">
+    <h1 class="text-2xl font-serif text-gray-100">ERP Connector &amp; Bridge</h1>
+    <p class="text-sm text-gray-500 mt-1">Manage scoped API keys, HMAC webhooks, BD courier endpoints, and ISR/Algolia sync.</p>
+  </div>
+  <ErpIntegrationsHub
+    client:load
+    initialKeys={(keysRes.data || []) as any}
+    initialWebhooks={(whRes.data || []) as any}
+    initialDeliveries={(delRes.data || []) as any}
+    courierStatus={courierStatus}
+    siteUrl={siteUrl}
+  />
+</AdminLayout>

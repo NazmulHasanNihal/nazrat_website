@@ -7,15 +7,23 @@ export const config = {
 
 export const GET: APIRoute = async ({ request }) => {
   try {
-    const { searchParams } = new URL(request.url);
+    const url = new URL(request.url);
+    if (url.search.length > 1024) {
+      return new Response('Query string too long', { status: 400 });
+    }
+    const { searchParams } = url;
 
-    // Dynamic params passed via URL
-    const title = searchParams.has('title')
-      ? searchParams.get('title')?.slice(0, 100)
+    // Dynamic params passed via URL (strictly length-bounded)
+    const rawTitle = searchParams.get('title');
+    const title = rawTitle
+      ? rawTitle.replace(/[\r\n\t]+/g, ' ').trim().slice(0, 100) || 'NAZRAT - Vision Of Beauty'
       : 'NAZRAT - Vision Of Beauty';
-    
-    const price = searchParams.get('price');
-    const image = searchParams.get('image');
+
+    const rawPrice = searchParams.get('price');
+    const price = rawPrice ? rawPrice.replace(/[\r\n\t]+/g, ' ').trim().slice(0, 30) : null;
+
+    const rawImage = searchParams.get('image');
+    const image = rawImage && rawImage.length <= 500 ? rawImage : null;
 
     // Safe background URL validation (SSRF / Image Injection protection)
     const DEFAULT_BG = 'https://images.unsplash.com/photo-1584852936952-47e1bf1f8d46?q=80&w=1200&auto=format&fit=crop';
@@ -133,6 +141,9 @@ export const GET: APIRoute = async ({ request }) => {
     return new ImageResponse(html as any, {
       width: 1200,
       height: 630,
+      headers: {
+        'Cache-Control': 'public, max-age=86400, s-maxage=604800, stale-while-revalidate=86400',
+      },
     });
   } catch (e: any) {
     console.error(e);

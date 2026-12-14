@@ -14,9 +14,17 @@ export default function WishlistPage() {
   if (items.length === 0) {
     return (
       <div className="text-center py-20">
-        <svg xmlns="http://www.w3.org/2000/svg" className="h-20 w-20 mx-auto text-gray-200 mb-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="1" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" />
-        </svg>
+        <div className="w-24 h-24 rounded-full border border-brand-gold/25 bg-brand-cream flex items-center justify-center mx-auto mb-6 shadow-luxe-soft">
+          <img
+            src="/logo/mascot/dragonfly.webp"
+            alt="NAZRAT Dragonfly"
+            width={72}
+            height={57}
+            loading="lazy"
+            decoding="async"
+            className="object-contain mascot-float"
+          />
+        </div>
         <h2 className="text-xl font-serif text-gray-900 mb-3">Your wishlist is empty</h2>
         <p className="text-sm text-gray-500 mb-8 max-w-md mx-auto">
           Save your favorite pieces by tapping the heart icon on any product. They'll appear here for easy access.

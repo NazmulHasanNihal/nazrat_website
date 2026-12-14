@@ -2,10 +2,11 @@
 import Layout from '../../layouts/Layout.astro';
 import AccountSidebar from '../../components/AccountSidebar.jsx';
 import ProfileForm from '../../components/ProfileForm.jsx';
+import ResetPasswordForm from '../../components/ResetPasswordForm.tsx';
 import { getServerSession } from '../../lib/supabase';
 
 // Protect this page
-const { user, profile } = await getServerSession(Astro.cookies);
+const { user, profile } = await getServerSession(Astro.cookies, Astro.locals);
 if (!user) {
   return Astro.redirect('/account/login');
 }
@@ -59,15 +60,7 @@ if (!user) {
             <p class="text-xs text-gray-500 mt-1">Update your password to keep your account secure.</p>
           </div>
           <div class="p-6">
-            <p class="text-sm text-gray-600 mb-4">You can reset your password by clicking the button below. A reset link will be sent to your email.</p>
-            <button
-              id="reset-password-btn"
-              class="px-6 py-2.5 border border-brand-forest text-brand-forest text-sm font-semibold tracking-wider uppercase hover:bg-brand-forest hover:text-white transition-colors"
-            >
-              Send Password Reset Email
-            </button>
-            <p id="reset-success" class="hidden mt-3 text-sm text-green-600">✓ Password reset email sent! Check your inbox.</p>
-            <p id="reset-error" class="hidden mt-3 text-sm text-red-600"></p>
+            <ResetPasswordForm client:load mode="change" />
           </div>
         </div>
 
@@ -97,40 +90,3 @@ if (!user) {
     </div>
   </div>
 </Layout>
-
-<script>
-  import { supabase } from '../../lib/supabase';
-  
-  document.getElementById('reset-password-btn')?.addEventListener('click', async () => {
-    const btn = document.getElementById('reset-password-btn') as HTMLButtonElement | null;
-    const successEl = document.getElementById('reset-success');
-    const errorEl = document.getElementById('reset-error');
-    
-    if (btn) {
-      btn.disabled = true;
-      btn.textContent = 'Sending...';
-    }
-    successEl?.classList.add('hidden');
-    errorEl?.classList.add('hidden');
-
-    const { data: { session } } = await supabase.auth.getSession();
-    if (!session?.user?.email) return;
-
-    const { error } = await supabase.auth.resetPasswordForEmail(session.user.email, {
-      redirectTo: `${window.location.origin}/account/profile`,
-    });
-
-    if (error) {
-      if (errorEl) {
-        errorEl.textContent = error.message;
-        errorEl.classList.remove('hidden');
-      }
-    } else {
-      successEl?.classList.remove('hidden');
-    }
-    if (btn) {
-      btn.disabled = false;
-      btn.textContent = 'Send Password Reset Email';
-    }
-  });
-</script>

@@ -1,14 +1,18 @@
 ---
 import AdminLayout from '../../layouts/AdminLayout.astro';
-import { supabase, getServerSession } from '../../lib/supabase';
+import { createAuthClient, getServerSession } from '../../lib/supabase';
 import DashboardCharts from '../../components/admin/DashboardCharts.tsx';
 
-const { user, profile } = await getServerSession(Astro.cookies);
-if (!user || profile?.role !== 'admin') {
+export const prerender = false;
+
+const { user, session, profile } = await getServerSession(Astro.cookies, Astro.locals);
+if (!user || !session || profile?.role !== 'admin') {
   return Astro.redirect('/account/login');
 }
 
-// Fetch stats in parallel
+const adminSb = createAuthClient(session.access_token);
+
+// Fetch stats in parallel with authenticated admin client (passes strict RLS)
 const [
   productCountResult,
   orderCountResult,
@@ -18,21 +22,21 @@ const [
   customerCountResult,
   pendingReviewsResult
 ] = await Promise.all([
-  supabase.from('products').select('*', { count: 'exact', head: true }),
-  supabase.from('orders').select('*', { count: 'exact', head: true }),
-  supabase.from('orders')
+  adminSb.from('products').select('*', { count: 'exact', head: true }),
+  adminSb.from('orders').select('*', { count: 'exact', head: true }),
+  adminSb.from('orders')
     .select('*, order_items(*)')
     .order('created_at', { ascending: false })
     .limit(5),
-  supabase.from('orders')
+  adminSb.from('orders')
     .select('*', { count: 'exact', head: true })
-    .in('status', ['pending', 'processing']),
-  supabase.from('orders')
+    .in('status', ['Pending', 'Processing', 'pending', 'processing']),
+  adminSb.from('orders')
     .select('id, total_amount, status, created_at')
     .order('created_at', { ascending: false })
     .limit(300),
-  supabase.from('profiles').select('*', { count: 'exact', head: true }),
-  supabase.from('reviews').select('*', { count: 'exact', head: true }).eq('status', 'pending')
+  adminSb.from('profiles').select('*', { count: 'exact', head: true }),
+  adminSb.from('reviews').select('*', { count: 'exact', head: true }).eq('status', 'pending')
 ]);
 
 const productCount = productCountResult.count;
@@ -43,8 +47,8 @@ const allOrders = allOrdersResult.data;
 const customerCount = customerCountResult.count;
 const pendingReviews = pendingReviewsResult.count;
 
-// Calculate total revenue (only delivered orders)
-const totalRevenue = allOrders?.filter(o => o.status === 'Delivered').reduce((sum, o) => sum + Number(o.total_amount), 0) || 0;
+// Calculate total revenue (only delivered orders, case-insensitive)
+const totalRevenue = allOrders?.filter(o => (o.status || '').toLowerCase() === 'delivered').reduce((sum, o) => sum + Number(o.total_amount), 0) || 0;
 
 const statusColors = {
   Pending: 'bg-yellow-500/10 text-yellow-400',

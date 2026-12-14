@@ -107,7 +107,7 @@ export default function HeroSlider({ autoPlayInterval = 5000, initialSlides }) {
   if (!slides || slides.length === 0) return null;
 
   return (
-    <div className="relative w-full h-[50vh] md:h-[60vh] lg:h-[75vh] overflow-hidden group bg-gray-100">
+    <div className="relative w-full h-[54svh] md:h-[64svh] lg:h-[78svh] overflow-hidden group bg-brand-champagne fade-group">
       
       {/* Embla Viewport */}
       <div className="overflow-hidden h-full w-full" ref={emblaRef}>
@@ -125,19 +125,20 @@ export default function HeroSlider({ autoPlayInterval = 5000, initialSlides }) {
                     className={`w-full h-full ${slide.type === 'banner' ? 'object-cover md:object-fill' : 'object-cover'}`}
                     fetchPriority={index === 0 ? "high" : "low"}
                     loading={index === 0 ? "eager" : "lazy"}
+                    decoding={index === 0 ? "sync" : "async"}
                   />
                 </picture>
 
                 {/* Optional Text Overlay */}
                 {slide.type === 'text' && (
                   <>
-                    <div className="absolute inset-0 bg-black/30 pointer-events-none"></div>
+                    <div className="absolute inset-0 scrim-luxe-bottom pointer-events-none"></div>
                     <div className={`absolute inset-0 flex flex-col justify-center px-8 md:px-16 container mx-auto 
                       ${slide.align === 'center' ? 'items-center text-center' : slide.align === 'right' ? 'items-end text-right' : 'items-start text-left'}`}>
                       {slide.title && <h2 className="text-4xl md:text-6xl font-serif text-white mb-2 drop-shadow-lg">{slide.title}</h2>}
-                      {slide.subtitle && <p className="text-xl md:text-3xl text-white/90 mb-8 drop-shadow-md">{slide.subtitle}</p>}
+                      {slide.subtitle && <p className="text-xl md:text-3xl text-brand-cream mb-8 drop-shadow-md">{slide.subtitle}</p>}
                       {slide.buttonText && (
-                        <span className="bg-brand-gold text-brand-forest px-8 py-3 font-bold tracking-widest uppercase text-sm hover:bg-white transition-all shadow-xl hover:-translate-y-1">
+                        <span className="btn-gold">
                           {slide.buttonText}
                         </span>
                       )}

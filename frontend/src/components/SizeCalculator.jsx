@@ -8,7 +8,7 @@ export default function SizeCalculator({ isOpen, onClose, onSelectSize, config =
   const [fit, setFit] = useState('regular'); // tight, regular, loose
   const [recommendedSize, setRecommendedSize] = useState(null);
   const [isCalculating, setIsCalculating] = useState(false);
-  const [sizeConfig, setSizeConfig] = useState<any>(config);
+  const [sizeConfig, setSizeConfig] = useState(config);
 
   // Load admin-managed size config (public read). Falls back to the hardcoded
   // heuristic below if the table is empty or the request fails.

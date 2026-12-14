@@ -1,0 +1,37 @@
+---
+import AdminLayout from '../../../layouts/AdminLayout.astro';
+import ErpMarketingSyncHub from '../../../components/admin/erp/ErpMarketingSyncHub.jsx';
+import { getServerSession, createAuthClient } from '../../../lib/supabase';
+
+export const prerender = false;
+
+const { user, profile } = await getServerSession(Astro.cookies);
+if (!user || profile?.role !== 'admin') {
+  return Astro.redirect('/account/login?redirect=/admin/erp/marketing-sync');
+}
+
+const sb = createAuthClient(Astro.cookies.get('sb-access-token')?.value || '');
+const [feedRes, adRes, ordersRes] = await Promise.all([
+  sb.from('inventory_feed').select('*').order('synced_at', { ascending: false }),
+  sb.from('financial_ledger').select('*').eq('entry_type', 'ad_spend').order('occurred_at', { ascending: false }).limit(60),
+  sb.from('orders').select('total_amount').eq('status', 'Delivered').limit(500),
+]);
+
+const deliveredOrders = ordersRes.data || [];
+const totalRevenue = deliveredOrders.reduce((s: number, o: any) => s + Number(o.total_amount || 0), 0);
+---
+
+<AdminLayout title="Marketing Sync & ROAS | NAZRAT Admin" currentPage="erp-marketing" user={user} profile={profile}>
+  <meta slot="head" name="csrf-token" content={Astro.locals.csrfToken} />
+  <div class="mb-6">
+    <h1 class="text-2xl font-serif text-gray-100">Marketing Feed &amp; Ad Spend ROAS</h1>
+    <p class="text-sm text-gray-500 mt-1">Live sellable inventory feed for n8n/ads and Meta/TikTok ROAS &amp; CPO tracking.</p>
+  </div>
+  <ErpMarketingSyncHub
+    client:load
+    initialFeed={(feedRes.data || []) as any}
+    initialAdSpend={(adRes.data || []) as any}
+    totalRevenue={totalRevenue}
+    totalOrders={deliveredOrders.length}
+  />
+</AdminLayout>

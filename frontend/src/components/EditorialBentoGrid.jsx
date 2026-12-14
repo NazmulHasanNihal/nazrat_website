@@ -22,7 +22,7 @@ export default function EditorialBentoGrid({ products }) {
   const displayProducts = filteredProducts.length > 0 ? filteredProducts : products;
 
   return (
-    <section className="py-16 px-4 container mx-auto">
+    <section className="py-16 px-4 container mx-auto perf-section">
       
       {/* Contextual Collection Tabs */}
       <div className="flex flex-wrap justify-center gap-4 md:gap-8 mb-12">

@@ -4,8 +4,8 @@ import HeroSlider from '../components/HeroSlider.jsx';
 import WhatsNewSlider from '../components/WhatsNewSlider.jsx';
 import StyledByYou from '../components/StyledByYou.jsx';
 import ShoppableFeed from '../components/ShoppableFeed.jsx';
+import DragonflyMascot from '../components/DragonflyMascot.astro';
 import { supabase, getOptimizedImage } from '../lib/supabase';
-import { getOptimizedImage as getImage } from '../lib/image';
 import { getCachedData } from '../lib/redisCache';
 import { Image } from 'astro:assets';
 
@@ -120,7 +120,7 @@ const featuredCategories = dbCategories && dbCategories.length > 0
       { title: 'SELF-CARE', image_url: defaultCategoryImages['self-care'], slug: 'self-care' },
     ];
 
-const showWhatsNew = settings ? settings.show_whats_new : true;
+const showWhatsNew = settings?.show_whats_new ?? true;
 
 const heroImageUrl = settings?.hero_sliders?.[0]?.image_url
   ? getOptimizedImage(settings.hero_sliders[0].image_url, 800)
@@ -134,7 +134,7 @@ const structuredData = {
       "@id": "https://nazrat.com/#organization",
       "name": "NAZRAT",
       "url": "https://nazrat.com",
-      "logo": "https://nazrat.com/logo.png",
+      "logo": "https://nazrat.com/og-preview.png",
       "sameAs": [
         "https://www.facebook.com/nazrat",
         "https://www.instagram.com/nazrat"
@@ -167,7 +167,7 @@ const structuredData = {
     <div class="container mx-auto px-4 max-w-7xl">
       <div class="grid grid-cols-2 md:grid-cols-3 gap-4 md:gap-6 reveal-group">
         {featuredCategories.map(cat => (
-          <a href={`/collections/${cat.slug}`} class="group relative w-full aspect-[4/5] md:aspect-square overflow-hidden rounded-3xl shadow-luxe hover:shadow-luxe-lg hover:-translate-y-1 transition-all duration-500 flex flex-col items-center justify-center border border-black/5 bg-gray-200">
+          <a href={`/collections/${cat.slug}`} class="card-luxe-120 fade-group group relative w-full aspect-[4/5] md:aspect-square overflow-hidden rounded-3xl shadow-luxe flex flex-col items-center justify-center bg-brand-champagne">
             <Image 
               src={cat.image_url.split('?')[0] + '?q=80'} 
               alt={cat.title} 
@@ -177,15 +177,16 @@ const structuredData = {
               class="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-700 ease-out" 
             />
             
-            {/* Logo color theme themed gradient overlays */}
-            <div class="absolute inset-0 bg-gradient-to-t from-black/70 via-black/25 to-black/5 group-hover:from-[#2A5C38]/85 group-hover:via-black/45 group-hover:to-black/15 transition-all duration-500"></div>
+            {/* Eased atmospheric scrim & emerald highlight */}
+            <div class="absolute inset-0 scrim-luxe-bottom pointer-events-none"></div>
+            <div class="absolute inset-0 scrim-luxe-emerald opacity-0 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none"></div>
             
             <div class="relative z-10 flex flex-col items-center justify-center px-4 w-full">
               <h3 class="text-white font-bold text-2xl md:text-3xl lg:text-4xl tracking-widest uppercase text-center drop-shadow-lg transition-colors duration-300 group-hover:text-brand-gold font-serif">
                 {cat.title}
               </h3>
-              {/* Animated underline */}
-              <span class="w-8 h-[2.5px] bg-brand-gold mt-3 rounded-full transition-all duration-500 ease-out group-hover:w-20 shadow-md"></span>
+              {/* Animated gold underline */}
+              <span class="w-8 h-[2px] bg-brand-gold mt-3 rounded-full transition-all duration-500 ease-out group-hover:w-20"></span>
             </div>
           </a>
         ))}
@@ -193,8 +194,22 @@ const structuredData = {
     </div>
   </section>
 
+  <!-- Mascot Eased Gold Divider 1 -->
+  <div class="container mx-auto px-4 max-w-4xl py-6 flex items-center justify-center gap-6" aria-hidden="true">
+    <span class="h-[1px] flex-1 divider-gold-eased-l"></span>
+    <DragonflyMascot size={44} animate="float" shimmer />
+    <span class="h-[1px] flex-1 divider-gold-eased-r"></span>
+  </div>
+
   <!-- What's New Slider Section -->
   {showWhatsNew && <div class="reveal"><WhatsNewSlider client:visible initialProducts={newProducts} /></div>}
+
+  <!-- Mascot Eased Gold Divider 2 -->
+  <div class="container mx-auto px-4 max-w-4xl py-6 flex items-center justify-center gap-6" aria-hidden="true">
+    <span class="h-[1px] flex-1 divider-gold-eased-l"></span>
+    <DragonflyMascot size={40} animate="breathe" />
+    <span class="h-[1px] flex-1 divider-gold-eased-r"></span>
+  </div>
 
   <!-- Spotted In NAZRAT Shoppable Feed -->
   <ShoppableFeed client:visible initialPosts={shoppableFeedData as any} />

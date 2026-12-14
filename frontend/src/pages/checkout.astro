@@ -5,16 +5,13 @@ import CheckoutFlow from '../components/CheckoutFlow.tsx';
 
 <Layout title="Secure Checkout | NAZRAT" noindex={true}>
   <meta slot="head" name="csrf-token" content={Astro.locals.csrfToken} />
-  <div class="bg-white min-h-screen">
+  <div class="bg-brand-cream min-h-[100svh]">
     
     {/* Minimalist Checkout Header */}
-    <header class="border-b border-white/20 bg-white/30 backdrop-blur-lg sticky top-0 z-40 shadow-sm">
+    <header class="border-b border-brand-forest/10 bg-white/75 backdrop-blur-lg sticky top-0 z-40 shadow-luxe-soft">
       <div class="container mx-auto px-4 h-24 lg:h-28 flex items-center justify-between">
-        <a href="/" class="relative flex flex-col items-start group overflow-hidden px-4 py-2">
-          <!-- High-Visibility Shine Effect -->
-          <div class="absolute top-0 -left-full h-full w-1/3 z-10 block transform -skew-x-12 bg-gradient-to-r from-transparent via-white to-transparent opacity-90 group-hover:animate-[shine_1.7s_ease-in-out]"></div>
-          
-          <img src="/logo.svg" alt="NAZRAT Logo" class="relative z-20 h-16 lg:h-20 w-auto object-contain transition-transform duration-500 group-hover:scale-105 drop-shadow-sm" />
+        <a href="/" class="shine-host relative flex flex-col items-start group overflow-hidden px-4 py-2 rounded-lg">
+          <img src="/logo.svg" alt="NAZRAT Logo" class="relative z-20 h-16 lg:h-20 w-auto object-contain transition-transform duration-500 group-hover:scale-105" />
         </a>
         <div class="flex items-center gap-2 text-gray-400">
           <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -37,11 +34,3 @@ import CheckoutFlow from '../components/CheckoutFlow.tsx';
     </footer>
   </div>
 </Layout>
-
-<style>
-  /* High-Visibility Diamond Shine Animation */
-  @keyframes shine {
-    0% { left: -100%; }
-    100% { left: 200%; }
-  }
-</style>

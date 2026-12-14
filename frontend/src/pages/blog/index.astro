@@ -1,6 +1,7 @@
 ---
 import Layout from '../../layouts/Layout.astro';
 import { supabase } from '../../lib/supabase';
+import { getCachedData } from '../../lib/redisCache';
 import { Image } from 'astro:assets';
 
 // Editorial content is CMS-driven but cacheable — prerender to static HTML.
@@ -8,14 +9,15 @@ import { Image } from 'astro:assets';
 export const prerender = false;
 export const isr = { expiration: 300 };
 
-// Fetch published posts
-const { data: posts } = await supabase
-  .from('posts')
-  .select('*')
-  .eq('status', 'Published')
-  .order('created_at', { ascending: false });
-
-const publishedPosts = posts || [];
+// Fetch published posts via L1/Redis cache
+const publishedPosts = await getCachedData('blog:published_posts', async () => {
+  const { data } = await supabase
+    .from('posts')
+    .select('*')
+    .eq('status', 'Published')
+    .order('created_at', { ascending: false });
+  return data || [];
+}, 300);
 ---
 
 <Layout title="Editorial & Journal | NAZRAT">

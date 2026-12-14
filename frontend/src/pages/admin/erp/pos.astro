@@ -1,0 +1,27 @@
+---
+import AdminLayout from '../../../layouts/AdminLayout.astro';
+import ErpPosTerminal from '../../../components/admin/erp/ErpPosTerminal.jsx';
+import { getServerSession, createAuthClient } from '../../../lib/supabase';
+
+export const prerender = false;
+
+const { user, profile } = await getServerSession(Astro.cookies);
+if (!user || profile?.role !== 'admin') {
+  return Astro.redirect('/account/login?redirect=/admin/erp/pos');
+}
+
+const sb = createAuthClient(Astro.cookies.get('sb-access-token')?.value || '');
+const { data: products } = await sb
+  .from('products')
+  .select('id, sku, title, price, stock, allow_preorder, image_url')
+  .order('title', { ascending: true });
+---
+
+<AdminLayout title="DM / WhatsApp POS | NAZRAT Admin" currentPage="erp-pos" user={user} profile={profile}>
+  <meta slot="head" name="csrf-token" content={Astro.locals.csrfToken} />
+  <div class="mb-6">
+    <h1 class="text-2xl font-serif text-gray-100">Manual DM / WhatsApp POS</h1>
+    <p class="text-sm text-gray-500 mt-1">15-second atomic order entry with instant stock deduction (`dm_sale`).</p>
+  </div>
+  <ErpPosTerminal client:load products={(products || []) as any} />
+</AdminLayout>

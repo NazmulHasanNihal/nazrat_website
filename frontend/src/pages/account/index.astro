@@ -3,7 +3,7 @@ import Layout from '../../layouts/Layout.astro';
 import UserDashboard from '../../components/UserDashboard.jsx';
 import { getServerSession } from '../../lib/supabase';
 
-const { user, profile } = await getServerSession(Astro.cookies);
+const { user, profile } = await getServerSession(Astro.cookies, Astro.locals);
 if (!user) {
   return Astro.redirect('/account/login');
 }

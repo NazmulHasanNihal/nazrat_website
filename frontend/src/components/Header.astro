@@ -2,24 +2,16 @@
 import HeaderActions from './HeaderActions.jsx';
 import AnnouncementBar from './AnnouncementBar.jsx';
 import MegaMenu from './MegaMenu.jsx';
-import { supabase } from '../lib/supabase';
+import { getGlobalCategories, getStoreSettings } from '../lib/siteData';
 
-// Fetch Categories and Store Settings (for announcement text) in parallel
-const [categoriesResult, settingsResult] = await Promise.all([
-  supabase
-    .from('categories')
-    .select('title, slug, is_mega, menu_data, order_index')
-    .order('order_index', { ascending: true })
-    .limit(6),
-  supabase
-    .from('store_settings')
-    .select('announcement_text')
-    .eq('id', 1)
-    .single()
+// Fetch Categories and Store Settings in parallel via shared L1/Redis cache
+const [allCategories, settingsData] = await Promise.all([
+  getGlobalCategories(),
+  getStoreSettings(),
 ]);
 
-const dbCategories = categoriesResult.data;
-const announcementText = settingsResult.data?.announcement_text || "";
+const dbCategories = (allCategories || []).slice(0, 6);
+const announcementText = settingsData?.announcement_text || "";
 
 // Attach the mega-menu payload to each category so MegaMenu can render without
 // a client-side Supabase fetch.

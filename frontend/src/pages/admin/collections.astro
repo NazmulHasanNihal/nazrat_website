@@ -3,14 +3,16 @@ import AdminLayout from '../../layouts/AdminLayout.astro';
 import CrudManager from '../../components/admin/CrudManager.jsx';
 import { getServerSession, createAuthClient } from '../../lib/supabase';
 
-const { user, profile } = await getServerSession(Astro.cookies);
+export const prerender = false;
+
+const { user, profile } = await getServerSession(Astro.cookies, Astro.locals);
 if (!user || profile?.role !== 'admin') return Astro.redirect('/account/login');
 
 const authClient = createAuthClient(Astro.cookies.get('sb-access-token')?.value || '');
 const { data: rows } = await authClient.from('collections').select('*').order('title', { ascending: true });
 ---
 
-<AdminLayout title="Collections - NAZRAT Admin">
+<AdminLayout title="Collections - NAZRAT Admin" currentPage="collections" user={user} profile={profile}>
   <CrudManager
     client:load
     table="collections"

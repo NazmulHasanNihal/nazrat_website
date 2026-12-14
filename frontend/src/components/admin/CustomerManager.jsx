@@ -38,7 +38,7 @@ export default function CustomerManager() {
       const newPoints = Math.max(0, currentPoints + amount);
       const { error } = await sb
         .from('profiles')
-        .update({ points: newPoints })
+        .update({ loyalty_points: newPoints })
         .eq('id', id);
 
       if (error) throw error;
@@ -46,7 +46,7 @@ export default function CustomerManager() {
       await logAudit({ action: 'update-customer-points', entity: 'customer', entityId: id, detail: `${amount >= 0 ? 'Added' : 'Removed'} ${Math.abs(amount)} points` });
       
       setCustomers(customers.map(c => 
-        c.id === id ? { ...c, points: newPoints } : c
+        c.id === id ? { ...c, loyalty_points: newPoints, points: newPoints } : c
       ));
     } catch (err) {
       alert('Error updating points: ' + err.message);
@@ -138,12 +138,12 @@ export default function CustomerManager() {
                   <td className="py-4 px-6 text-center">
                     <div className="flex items-center justify-center gap-3">
                       <button 
-                        onClick={() => handlePointsChange(customer.id, customer.points || 0, -50)}
+                        onClick={() => handlePointsChange(customer.id, customer.loyalty_points ?? customer.points ?? 0, -50)}
                         className="w-6 h-6 rounded-full bg-gray-800 text-gray-400 hover:text-white hover:bg-gray-700 flex items-center justify-center"
                       >-</button>
-                      <span className="text-sm font-bold text-brand-gold min-w-[3rem]">{customer.points || 0}</span>
+                      <span className="text-sm font-bold text-brand-gold min-w-[3rem]">{customer.loyalty_points ?? customer.points ?? 0}</span>
                       <button 
-                        onClick={() => handlePointsChange(customer.id, customer.points || 0, 50)}
+                        onClick={() => handlePointsChange(customer.id, customer.loyalty_points ?? customer.points ?? 0, 50)}
                         className="w-6 h-6 rounded-full bg-gray-800 text-gray-400 hover:text-white hover:bg-gray-700 flex items-center justify-center"
                       >+</button>
                     </div>

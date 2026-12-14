@@ -132,7 +132,7 @@ export default function ShoppableFeed({ /** @type {any[]|null} */ initialPosts =
   };
 
   return (
-    <section className="py-16 md:py-24 bg-white overflow-hidden">
+    <section className="py-16 md:py-24 bg-brand-cream overflow-hidden perf-section">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         
         <div className="text-center max-w-3xl mx-auto mb-16">
@@ -149,7 +149,7 @@ export default function ShoppableFeed({ /** @type {any[]|null} */ initialPosts =
           {SOCIAL_POSTS.map((post) => (
             <div 
               key={post.id}
-              className={`relative group overflow-hidden rounded-sm cursor-pointer ${post.colSpan} ${post.rowSpan}`}
+              className={`relative group fade-group overflow-hidden rounded-2xl cursor-pointer shadow-luxe-soft ${post.colSpan} ${post.rowSpan}`}
               onMouseEnter={() => setHoveredId(post.id)}
               onMouseLeave={() => setHoveredId(null)}
               onClick={() => window.location.href = `/products/${post.product.id}`}
@@ -169,8 +169,8 @@ export default function ShoppableFeed({ /** @type {any[]|null} */ initialPosts =
                 {post.username}
               </div>
 
-              {/* Gradient Overlay for text readability */}
-              <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none" />
+              {/* Eased Gradient Overlay for text readability */}
+              <div className="absolute inset-0 scrim-luxe-bottom opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none" />
 
               {/* Shoppable Hotspot details */}
               <div 

@@ -3,7 +3,9 @@ import AdminLayout from '../../layouts/AdminLayout.astro';
 import BundleManager from '../../components/admin/BundleManager.jsx';
 import { getServerSession, createAuthClient } from '../../lib/supabase';
 
-const { user, profile } = await getServerSession(Astro.cookies);
+export const prerender = false;
+
+const { user, profile } = await getServerSession(Astro.cookies, Astro.locals);
 if (!user || profile?.role !== 'admin') {
   return Astro.redirect('/account/login');
 }
@@ -17,6 +19,6 @@ const [{ data: bundles }, { data: products }] = await Promise.all([
 
 ---
 
-<AdminLayout title="Manage Bundles - NAZRAT Admin">
+<AdminLayout title="Manage Bundles - NAZRAT Admin" currentPage="bundles" user={user} profile={profile}>
   <BundleManager client:load initialBundles={bundles || []} products={products || []} />
 </AdminLayout>

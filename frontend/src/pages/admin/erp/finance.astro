@@ -1,0 +1,45 @@
+---
+import AdminLayout from '../../../layouts/AdminLayout.astro';
+import ErpFinanceHub from '../../../components/admin/erp/ErpFinanceHub.jsx';
+import { getServerSession, createAuthClient } from '../../../lib/supabase';
+
+export const prerender = false;
+
+const { user, profile } = await getServerSession(Astro.cookies);
+if (!user || profile?.role !== 'admin') {
+  return Astro.redirect('/account/login?redirect=/admin/erp/finance');
+}
+
+const sb = createAuthClient(Astro.cookies.get('sb-access-token')?.value || '');
+const { data: roleRow } = await sb
+  .from('user_roles')
+  .select('staff_role')
+  .eq('user_id', user.id)
+  .maybeSingle();
+
+const staffRole = roleRow?.staff_role || 'founder';
+const canAccess = ['founder', 'accountant'].includes(staffRole);
+
+const [ordersRes, ledgerRes, shipRes] = canAccess
+  ? await Promise.all([
+      sb.from('orders').select('id, total_amount, created_at, order_items(cost_price, quantity)').eq('status', 'Delivered').order('created_at', { ascending: true }).limit(300),
+      sb.from('financial_ledger').select('*').order('occurred_at', { ascending: false }).limit(200),
+      sb.from('courier_shipments').select('*').eq('is_settled', false).order('created_at', { ascending: false }),
+    ])
+  : [{ data: [] }, { data: [] }, { data: [] }];
+---
+
+<AdminLayout title="COD & Live Net P&L | NAZRAT Admin" currentPage="erp-finance" user={user} profile={profile}>
+  <meta slot="head" name="csrf-token" content={Astro.locals.csrfToken} />
+  <div class="mb-6">
+    <h1 class="text-2xl font-serif text-gray-100">COD Settlement &amp; Live Net P&amp;L</h1>
+    <p class="text-sm text-gray-500 mt-1">Unit economics, courier cash reconciliation, and profit trend analysis.</p>
+  </div>
+  <ErpFinanceHub
+    client:load
+    deliveredOrders={(ordersRes.data || []) as any}
+    initialLedger={(ledgerRes.data || []) as any}
+    unsettledShipments={(shipRes.data || []) as any}
+    canAccess={canAccess}
+  />
+</AdminLayout>

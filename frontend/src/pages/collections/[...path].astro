@@ -1,6 +1,7 @@
 ---
 import Layout from '../../layouts/Layout.astro';
 import { supabase } from '../../lib/supabase';
+import { getCachedData } from '../../lib/redisCache';
 import { Image } from 'astro:assets';
 
 // Collection landing pages are cacheable content — serve via ISR.
@@ -16,36 +17,43 @@ if (!categorySlug) {
   return Astro.redirect('/products');
 }
 
-// Fetch category details
+// Fetch category & curated collection in parallel via L1/Redis cache
 const isSelfCare = categorySlug && (categorySlug.toLowerCase() === 'self-care' || categorySlug.toLowerCase() === 'selfcare');
 const slugQuery = isSelfCare ? ['self-care', 'selfcare', 'selfCare'] : [categorySlug.toLowerCase()];
+const normalizedSlug = categorySlug.toLowerCase();
 
-const { data: catData, error } = await supabase
-  .from('categories')
-  .select('*')
-  .in('slug', slugQuery)
-  .maybeSingle();
+const [catData, curatedCollection] = await Promise.all([
+  getCachedData(`collection:cat:${normalizedSlug}`, async () => {
+    const { data, error } = await supabase
+      .from('categories')
+      .select('*')
+      .in('slug', slugQuery)
+      .maybeSingle();
+    return error ? null : data;
+  }, 300),
+  getCachedData(`collection:curated:${normalizedSlug}`, async () => {
+    const { data } = await supabase
+      .from('collections')
+      .select('*')
+      .eq('slug', normalizedSlug)
+      .maybeSingle();
+    return data || null;
+  }, 300),
+]);
 
-if (error || !catData) {
+if (!catData) {
   return Astro.redirect('/products');
 }
 
-// Curated collection (admin-managed via admin/collections). If a row matches the
-// top-level slug, we render its title/description/hero image and curated product
-// grid. Otherwise the standard category browsing (below) is used unchanged.
-const { data: curatedCollection } = await supabase
-  .from('collections')
-  .select('*')
-  .eq('slug', categorySlug.toLowerCase())
-  .maybeSingle();
-
 let curatedProducts: any[] = [];
 if (curatedCollection?.product_ids?.length) {
-  const { data: cp } = await supabase
-    .from('products')
-    .select('id, title, price, image_url')
-    .in('id', curatedCollection.product_ids);
-  curatedProducts = cp || [];
+  curatedProducts = await getCachedData(`collection:curated_products:${normalizedSlug}`, async () => {
+    const { data: cp } = await supabase
+      .from('products')
+      .select('id, title, price, image_url')
+      .in('id', curatedCollection.product_ids);
+    return cp || [];
+  }, 300);
 }
 
 const slugify = (text: string) => text.toString().toLowerCase()
@@ -137,7 +145,7 @@ const collectionSchema = {
 
 const dynamicOgImage = Astro.url
   ? new URL(`/api/og.png?title=${encodeURIComponent(pageTitle)}&image=${encodeURIComponent((catData.image_url || getFallbackImage(pageTitle)).split('?')[0])}`, Astro.url).href
-  : (catData.image_url || '/logo.png');
+  : (catData.image_url || '/og-preview.png');
 ---
 
 <Layout title={`${pageTitle} | NAZRAT Collections`} structuredData={collectionSchema} ogImage={dynamicOgImage}>

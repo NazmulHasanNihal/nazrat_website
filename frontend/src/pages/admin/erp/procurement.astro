@@ -1,0 +1,45 @@
+---
+import AdminLayout from '../../../layouts/AdminLayout.astro';
+import ErpProcurementHub from '../../../components/admin/erp/ErpProcurementHub.jsx';
+import { getServerSession, createAuthClient } from '../../../lib/supabase';
+
+export const prerender = false;
+
+const { user, profile } = await getServerSession(Astro.cookies);
+if (!user || profile?.role !== 'admin') {
+  return Astro.redirect('/account/login?redirect=/admin/erp/procurement');
+}
+
+const sb = createAuthClient(Astro.cookies.get('sb-access-token')?.value || '');
+const { data: roleRow } = await sb
+  .from('user_roles')
+  .select('staff_role')
+  .eq('user_id', user.id)
+  .maybeSingle();
+
+const staffRole = roleRow?.staff_role || 'founder';
+const canAccess = ['founder', 'accountant'].includes(staffRole);
+
+const [supRes, poRes, prodRes] = canAccess
+  ? await Promise.all([
+      sb.from('suppliers').select('*').order('name', { ascending: true }),
+      sb.from('purchase_orders').select('*, supplier:suppliers(name)').order('created_at', { ascending: false }).limit(50),
+      sb.from('products').select('id, sku, title, cost_price').order('title', { ascending: true }),
+    ])
+  : [{ data: [] }, { data: [] }, { data: [] }];
+---
+
+<AdminLayout title="Suppliers & COGS | NAZRAT Admin" currentPage="erp-procurement" user={user} profile={profile}>
+  <meta slot="head" name="csrf-token" content={Astro.locals.csrfToken} />
+  <div class="mb-6">
+    <h1 class="text-2xl font-serif text-gray-100">Suppliers &amp; Wholesale COGS</h1>
+    <p class="text-sm text-gray-500 mt-1">Manage atelier suppliers, purchase orders, and wholesale unit cost updates.</p>
+  </div>
+  <ErpProcurementHub
+    client:load
+    initialSuppliers={(supRes.data || []) as any}
+    initialPurchaseOrders={(poRes.data || []) as any}
+    products={(prodRes.data || []) as any}
+    canAccess={canAccess}
+  />
+</AdminLayout>

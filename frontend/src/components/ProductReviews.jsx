@@ -78,6 +78,7 @@ export default function ProductReviews({ productId }) {
         .from('reviews')
         .select('*')
         .eq('product_id', productId)
+        .eq('status', 'approved')
         .order('created_at', { ascending: false });
 
       if (error) throw error;
@@ -145,9 +146,9 @@ export default function ProductReviews({ productId }) {
           ) : error ? (
             <p className="text-red-500">Failed to load reviews.</p>
           ) : reviews.length === 0 ? (
-            <div className="bg-gray-50 p-8 text-center rounded-sm border border-gray-100">
-              <p className="text-gray-500 mb-2">No reviews yet for this product.</p>
-              <p className="text-sm text-gray-400">Be the first to share your thoughts!</p>
+            <div className="bg-brand-champagne/60 p-8 text-center rounded-xl border border-brand-gold/20">
+              <p className="text-brand-ink mb-2">No reviews yet for this product.</p>
+              <p className="text-sm text-brand-muted">Be the first to share your thoughts!</p>
             </div>
           ) : (
             <div className="space-y-8">
@@ -166,8 +167,10 @@ export default function ProductReviews({ productId }) {
                       </span>
                     </div>
                   </div>
-                  <h4 className="font-medium text-gray-900 mb-2">{review.title}</h4>
-                  <p className="text-gray-600 text-sm leading-relaxed mb-3">{review.content}</p>
+                  <h4 className="font-medium text-brand-obsidian mb-2">{review.title}</h4>
+                  <blockquote className="quote-hanging pl-4 text-brand-ink text-sm leading-relaxed mb-3 font-serif italic">
+                    {review.content}”
+                  </blockquote>
                   <div className="flex items-center gap-2 text-xs text-gray-500 font-medium">
                     <span>{review.author_name}</span>
                     {review.is_verified_purchase && (
@@ -187,7 +190,7 @@ export default function ProductReviews({ productId }) {
 
         {/* Review Form */}
         <div className="md:col-span-5 lg:col-span-4 order-1 md:order-2">
-          <div className="bg-gray-50 p-6 md:p-8 rounded-sm sticky top-24">
+          <div className="bg-brand-champagne/60 p-6 md:p-8 rounded-xl border border-brand-gold/20 sticky top-24 shadow-luxe-soft">
             <h3 className="text-xl font-serif text-brand-forest mb-6">Write a Review</h3>
             
             {!user ? (

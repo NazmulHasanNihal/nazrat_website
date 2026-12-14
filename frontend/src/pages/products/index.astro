@@ -133,7 +133,7 @@ const pageTitle = category && category !== 'all' ? `${category.charAt(0).toUpper
     </nav>
 
     <CatalogGrid 
-      client:visible 
+      client:load 
       initialProducts={formattedProducts as never[]} 
       subCategories={availableSubcategories as never[]}
       currentCategory={category || undefined}

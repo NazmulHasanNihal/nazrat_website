@@ -140,21 +140,21 @@ export default function CartDrawer() {
         </div>
 
         {/* Free Shipping Dynamic Progress Bar */}
-        <div className="px-6 py-4 bg-gradient-to-r from-brand-champagne/80 via-white/60 to-brand-champagne/80 border-b border-black/5 shrink-0">
+        <div className="px-6 py-4 bg-brand-champagne/70 border-b border-brand-forest/10 shrink-0">
           {amountToFreeShipping > 0 ? (
-            <p className="text-[11px] tracking-[0.14em] uppercase text-brand-forest-deep/90 text-center mb-2.5">
-              Add <span className="font-bold text-brand-forest tabular-nums">৳ {amountToFreeShipping.toLocaleString()}</span> for <span className="font-bold text-brand-gold-ochre">Free Delivery</span>
+            <p className="text-xs tracking-[0.08em] uppercase text-brand-forest-deep text-center mb-2.5">
+              Only <span className="font-bold text-brand-forest tabular-nums">৳ {amountToFreeShipping.toLocaleString()}</span> away from <span className="font-bold text-brand-gold-ochre">Free Delivery</span>
             </p>
           ) : (
-            <p className="text-[11px] tracking-[0.14em] uppercase text-brand-forest font-bold text-center mb-2.5 flex items-center justify-center gap-1.5">
-              <Sparkles className="w-3.5 h-3.5 text-brand-gold fill-brand-gold animate-pulse" />
+            <p className="text-xs tracking-[0.08em] uppercase text-brand-forest font-bold text-center mb-2.5 flex items-center justify-center gap-1.5">
+              <Sparkles className="w-3.5 h-3.5 text-brand-gold fill-brand-gold" />
               <span>Complimentary Express Delivery Unlocked</span>
             </p>
           )}
-          <div className="h-2 w-full bg-black/5 rounded-full overflow-hidden shadow-inner">
+          <div className="h-2 w-full bg-brand-forest/10 rounded-full overflow-hidden">
             <div 
-              className="h-full bg-gradient-to-r from-brand-gold-soft via-brand-gold to-brand-forest transition-all duration-700 ease-out rounded-full"
-              style={{ width: `${progressPercentage}%` }}
+              className="h-full w-full bg-gradient-to-r from-brand-gold-soft via-brand-gold to-brand-forest transition-transform duration-700 ease-out rounded-full origin-left"
+              style={{ transform: `scaleX(${Math.max(0, Math.min(1, progressPercentage / 100))})` }}
             />
           </div>
         </div>
@@ -168,8 +168,16 @@ export default function CartDrawer() {
         <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-6 py-6 custom-scrollbar space-y-6">
           {items.length === 0 ? (
             <div className="h-full flex flex-col items-center justify-center text-center py-12">
-              <div className="w-20 h-20 rounded-full border border-black/5 flex items-center justify-center mb-6 bg-white/80 shadow-luxe-soft">
-                <ShoppingBag className="h-8 w-8 text-brand-forest/60" strokeWidth={1.5} />
+              <div className="w-24 h-24 rounded-full border border-brand-gold/30 flex items-center justify-center mb-6 bg-white/90 shadow-luxe-soft">
+                <img
+                  src="/logo/mascot/dragonfly.webp"
+                  alt="NAZRAT Dragonfly"
+                  width={68}
+                  height={53}
+                  loading="lazy"
+                  decoding="async"
+                  className="object-contain mascot-float"
+                />
               </div>
               <h3 className="text-xl font-serif text-brand-forest-deep mb-2 font-semibold">Your bag is empty</h3>
               <p className="text-xs text-gray-500 mb-8 max-w-[260px] leading-relaxed">

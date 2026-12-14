@@ -3,7 +3,9 @@ import AdminLayout from '../../layouts/AdminLayout.astro';
 import CrudManager from '../../components/admin/CrudManager.jsx';
 import { getServerSession, createAuthClient } from '../../lib/supabase';
 
-const { user, profile } = await getServerSession(Astro.cookies);
+export const prerender = false;
+
+const { user, profile } = await getServerSession(Astro.cookies, Astro.locals);
 if (!user || profile?.role !== 'admin') return Astro.redirect('/account/login');
 
 const authClient = createAuthClient(Astro.cookies.get('sb-access-token')?.value || '');
@@ -13,7 +15,7 @@ const [{ data: shoppable }, { data: styled }] = await Promise.all([
 ]);
 ---
 
-<AdminLayout title="Feeds - NAZRAT Admin">
+<AdminLayout title="Feeds - NAZRAT Admin" currentPage="feed" user={user} profile={profile}>
   <CrudManager
     client:load
     table="shoppable_feed"

@@ -4,6 +4,7 @@ import OrderTracking from '../components/OrderTracking.jsx';
 ---
 
 <Layout title="Track Your Order | NAZRAT" noindex={true}>
+  <meta slot="head" name="csrf-token" content={Astro.locals.csrfToken} />
   <div class="min-h-[60vh] bg-white py-16 px-4 sm:px-6 lg:px-8">
     <div class="max-w-3xl mx-auto">
       <div class="text-center mb-10">
@@ -11,7 +12,7 @@ import OrderTracking from '../components/OrderTracking.jsx';
         <p class="text-gray-500 tracking-wider">Enter your Order ID and Email Address to see the real-time status of your package.</p>
       </div>
       
-      <OrderTracking client:load />
+      <OrderTracking client:idle />
     </div>
   </div>
 </Layout>
