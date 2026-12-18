@@ -42,6 +42,11 @@ serve(async (req) => {
       })
     }
 
+    // Erase first-party behavioral profile & identity links before removing auth user
+    await supabaseClient.rpc('delete_or_anonymize_customer_data', {
+      p_user_id: user.id,
+    });
+
     // Use admin API to delete the user using their validated ID
     const { error: deleteError } = await supabaseClient.auth.admin.deleteUser(user.id)
 
