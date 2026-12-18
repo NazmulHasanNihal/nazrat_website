@@ -90,4 +90,56 @@ test.describe('Storefront Mascot, Performance & ERP Guardrails', () => {
     });
     expect([401, 403]).toContain(courierRes.status());
   });
+
+  test('LiveSearch supports ARIA roles, Manglish synonyms, keyboard nav, analytics & zero-result fallback', async ({ page }) => {
+    await page.addInitScript(() => {
+      window.__capturedPosthog = [];
+      window.posthog = {
+        capture: (name, props) => window.__capturedPosthog.push({ name, props }),
+      };
+      window.dataLayer = [];
+    });
+
+    await page.goto('/', { waitUntil: 'domcontentloaded' });
+
+    const searchBtn = page.locator('button[aria-label="Search"]');
+    await expect(searchBtn).toBeVisible();
+    // Wait for HeaderActions client:idle island to hydrate before clicking
+    await expect(searchBtn.locator('xpath=ancestor::astro-island[1]')).not.toHaveAttribute('ssr', '', { timeout: 10000 });
+    await searchBtn.click();
+
+    const dialog = page.locator('[role="dialog"][aria-modal="true"]');
+    await expect(dialog).toBeVisible({ timeout: 10000 });
+
+    const combobox = dialog.locator('input[role="combobox"]');
+    await expect(combobox).toBeFocused({ timeout: 5000 });
+
+    // Manglish synonym test ("koton" -> Cotton kurti)
+    await combobox.fill('koton');
+    const options = dialog.locator('[role="listbox"] [role="option"]');
+    await expect(options.first()).toBeVisible({ timeout: 5000 });
+
+    // Keyboard navigation test (ArrowDown selects first option)
+    await combobox.press('ArrowDown');
+    await expect(options.first()).toHaveAttribute('aria-selected', 'true');
+
+    // Zero-results fallback -> Popular In-Stock Pieces + VIP Stylist Concierge button
+    await combobox.fill('xyznonexistentpiece999');
+    await expect(dialog.locator("text=We couldn't find an exact match")).toBeVisible({ timeout: 5000 });
+    await expect(dialog.locator('text=Popular In-Stock Pieces')).toBeVisible();
+
+    const vipBtn = dialog.locator('button:has-text("Ask VIP Stylist on WhatsApp")');
+    await expect(vipBtn).toBeVisible();
+
+    // Wait >800ms so analytics debounce fires
+    await page.waitForTimeout(950);
+    const trackedEvents = await page.evaluate(() => window.__capturedPosthog.map((e) => e.name));
+    expect(trackedEvents).toContain('search_performed');
+    expect(trackedEvents).toContain('search_zero_results');
+
+    // Trigger VIP fallback -> opens LuxuryConcierge pre-filled with failed query
+    await vipBtn.click();
+    await expect(dialog).toBeHidden({ timeout: 5000 });
+    await expect(page.locator('text=xyznonexistentpiece999')).toBeVisible({ timeout: 5000 });
+  });
 });

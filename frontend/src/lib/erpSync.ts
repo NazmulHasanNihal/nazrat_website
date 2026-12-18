@@ -33,7 +33,7 @@ export async function triggerRevalidateAndSync(productIds: string[] = []): Promi
   if (uniqueIds.length > 0) {
     const { data: products } = await sb
       .from('products')
-      .select('id, title, price, description, image_url, sku, category, sub_category, stock, is_new, created_at')
+      .select('id, title, price, description, image_url, sku, category, sub_category, material, colors, stock, is_new, is_trending, created_at')
       .in('id', uniqueIds);
 
     if (products && products.length > 0) {
