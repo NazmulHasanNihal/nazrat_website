@@ -65,10 +65,11 @@ export const onRequest = async (context: any, next: any) => {
         expectedInternalSecret && timingSafeCompare(providedInternalSecret, expectedInternalSecret)
       );
 
-      // Conversion, abandoned-cart, and growth telemetry/privacy endpoints accept same-origin beacons
+      // Conversion, abandoned-cart, telemetry, and growth privacy endpoints accept same-origin beacons
       const isPublicBeaconEndpoint =
         requestUrl.pathname === '/api/track-conversion' ||
         requestUrl.pathname === '/api/abandoned-cart' ||
+        requestUrl.pathname === '/api/telemetry' ||
         requestUrl.pathname === '/api/engine/events' ||
         requestUrl.pathname === '/api/engine/privacy';
       const originHeader = context.request.headers.get('origin');
