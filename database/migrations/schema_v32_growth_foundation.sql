@@ -91,7 +91,17 @@ DROP POLICY IF EXISTS "Admins can insert audit logs" ON public.audit_logs;
 CREATE POLICY "Admins can insert audit logs" ON public.audit_logs
   FOR INSERT WITH CHECK (public.is_admin());
 
--- A4. Safe storefront projection view (explicitly excludes wholesale cost_price)
+-- A4. Ensure storefront product columns exist safely, then create safe public view
+ALTER TABLE public.products
+  ADD COLUMN IF NOT EXISTS images TEXT[] DEFAULT '{}',
+  ADD COLUMN IF NOT EXISTS material TEXT,
+  ADD COLUMN IF NOT EXISTS sub_category TEXT,
+  ADD COLUMN IF NOT EXISTS colors TEXT[],
+  ADD COLUMN IF NOT EXISTS stock INTEGER DEFAULT 10,
+  ADD COLUMN IF NOT EXISTS allow_preorder BOOLEAN DEFAULT FALSE,
+  ADD COLUMN IF NOT EXISTS weather_comfort TEXT,
+  ADD COLUMN IF NOT EXISTS related_product_ids TEXT[] DEFAULT '{}';
+
 CREATE OR REPLACE VIEW public.products_public AS
 SELECT
   id,
