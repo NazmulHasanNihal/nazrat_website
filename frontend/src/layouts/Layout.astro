@@ -25,6 +25,7 @@ import MobileMenuDrawer from '../components/MobileMenuDrawer.jsx';
 import FloatingCartWidget from '../components/FloatingCartWidget.jsx';
 import LuxuryConcierge from '../components/LuxuryConcierge.jsx';
 import SmoothScroll from '../components/SmoothScroll.jsx';
+import ConsentBanner from '../components/ConsentBanner.jsx';
 import PostHog from '../components/PostHog.astro';
 import { Toaster } from 'sonner';
 import { SEO } from 'astro-seo';
@@ -86,6 +87,9 @@ const supabaseOrigin = (() => {
   }
 })();
 
+const gtmId = import.meta.env.PUBLIC_GTM_ID || 'GTM-MXL6CVBR';
+const klaviyoCompanyId = import.meta.env.PUBLIC_KLAVIYO_COMPANY_ID || 'XAwUqY';
+
 // Read locale & currency cookies on live SSR requests only (Astro.locals.csrfToken is
 // populated by middleware.ts; during static prerendering it is undefined, avoiding header warnings).
 let ssrLocale: 'en' | 'bn' = 'en';
@@ -136,15 +140,15 @@ if (priceAmount !== undefined) {
 		<slot name="head" />
 		<PostHog />
 		<!-- Google Tag Manager -->
-		<script is:inline type="text/partytown">(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+		<script is:inline type="text/partytown" define:vars={{ gtmId }}>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
 		new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
 		j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
 		'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
-		})(window,document,'script','dataLayer','GTM-MXL6CVBR');</script>
+		})(window,document,'script','dataLayer',gtmId);</script>
 		<!-- End Google Tag Manager -->
 
 		<!-- Klaviyo Onsite Tracking -->
-		<script is:inline type="text/partytown" src="https://static.klaviyo.com/onsite/js/XAwUqY/klaviyo.js?company_id=XAwUqY"></script>
+		<script is:inline type="text/partytown" src={`https://static.klaviyo.com/onsite/js/${klaviyoCompanyId}/klaviyo.js?company_id=${klaviyoCompanyId}`}></script>
 		<script is:inline type="text/partytown"> 
 		//Initialize Klaviyo object on page load
 		!function(){if(!window.klaviyo){window._klOnsite=window._klOnsite||[];try{window.klaviyo=new Proxy({},{get:function(n,i){return"push"===i?function(){var n;(n=window._klOnsite).push.apply(n,arguments)}:function(){for(var n=arguments.length,o=new Array(n),w=0;w<n;w++)o[w]=arguments[w];var t="function"==typeof o[o.length-1]?o.pop():void 0,e=new Promise((function(n){window._klOnsite.push([i].concat(o,[function(i){t&&t(i),n(i)}]))}));return e}}})}catch(n){window.klaviyo=window.klaviyo||[],window.klaviyo.push=function(){var n;(n=window._klOnsite).push.apply(n,arguments)}}}}(); 
@@ -233,17 +237,19 @@ if (priceAmount !== undefined) {
 		<!-- Global Client-Side Modals & Widgets (persisted across ClientRouter transitions) -->
 		<CartDrawer client:idle transition:persist="cart-drawer" />
 		<QuickViewModal client:idle transition:persist="quick-view" />
-		<LiveSearch transition:persist="live-search" />
+		<LiveSearch client:idle transition:persist="live-search" />
 		<MobileMenuDrawer client:idle transition:persist="mobile-menu" initialCategories={mobileCategories} />
 		<FloatingCartWidget client:idle transition:persist="floating-cart" />
 		<LuxuryConcierge client:idle transition:persist="luxury-concierge" />
 		
 		<SmoothScroll client:idle transition:persist="smooth-scroll" />
+		<ConsentBanner client:idle transition:persist="consent-banner" />
 		<Toaster client:idle transition:persist="toaster" position="bottom-right" richColors />
 
-		<!-- Scroll-reveal + close open drawers cleanly on ClientRouter navigation -->
+		<!-- Scroll-reveal, growth telemetry & close open drawers cleanly on ClientRouter navigation -->
 		<script>
 			import { initReveal, refreshReveal } from '../lib/reveal';
+			import { initGrowthTracker } from '../lib/tracker';
 			import { closeCart, closeMobileMenu, closeQuickView, closeSearch } from '../store/uiStore';
 			const w = window as any;
 			if (!w.__nazratRevealBound) {
@@ -257,9 +263,11 @@ if (priceAmount !== undefined) {
 				document.addEventListener('astro:page-load', () => {
 					initReveal();
 					refreshReveal();
+					initGrowthTracker();
 				});
 			}
 			initReveal();
+			initGrowthTracker();
 		</script>
 	</body>
 </html>

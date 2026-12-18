@@ -3,6 +3,7 @@ import { useStore } from '@nanostores/react';
 import { cartItems, clearCart } from '../store/cartStore';
 import { supabase } from '../lib/supabase';
 import { activeCurrency, formatCurrency } from '../store/currencyStore';
+import { trackEvent } from '../lib/tracker';
 import {
   BD_DIVISIONS,
   bdCheckoutSchema,
@@ -85,6 +86,21 @@ export default function CheckoutFlow() {
 
   useEffect(() => {
     setIsClient(true);
+
+    if (typeof window !== 'undefined' && Object.keys(cart).length > 0) {
+      const cartItemsArray = Object.values(cart);
+      const cartValue = cartItemsArray.reduce(
+        (sum, item) => sum + parsePrice(item.price) * item.quantity,
+        0
+      );
+      trackEvent({
+        eventName: 'checkout_start',
+        properties: {
+          subtotal: cartValue,
+          item_count: cartItemsArray.length,
+        },
+      });
+    }
 
     if (typeof window !== 'undefined' && window._klOnsite && Object.keys(cart).length > 0) {
       const cartItemsArray = Object.values(cart);
@@ -194,14 +210,15 @@ export default function CheckoutFlow() {
         return sum + itemPrice * item.quantity;
       }, 0);
 
-      await supabase.from('abandoned_carts').upsert(
-        {
+      await fetch('/api/abandoned-cart', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
           email: formData.email,
           cart_data: cartItemsArray,
           subtotal: subtotalVal,
-        },
-        { onConflict: 'email' }
-      );
+        }),
+      });
     } catch (e) {
       console.error('Cart track error:', e);
     }
@@ -232,20 +249,18 @@ export default function CheckoutFlow() {
     if (!couponCode) return;
     setCouponMessage('');
     try {
-      const { data, error } = await supabase
-        .from('coupons')
-        .select('*')
-        .eq('code', couponCode.toUpperCase())
-        .eq('is_active', true)
-        .single();
+      const { data: rpcRows, error: rpcErr } = await supabase.rpc('validate_coupon_public', {
+        p_code: couponCode.trim().toUpperCase(),
+      });
+      const couponRow = Array.isArray(rpcRows) ? rpcRows[0] : rpcRows;
 
-      if (error || !data) {
+      if (rpcErr || !couponRow) {
         setCouponMessage('Invalid or expired coupon.');
         setAppliedCoupon(null);
         return;
       }
 
-      setAppliedCoupon(data);
+      setAppliedCoupon(couponRow as Coupon);
       setCouponMessage('Coupon applied successfully!');
     } catch (err) {
       console.error(err);
@@ -319,6 +334,20 @@ export default function CheckoutFlow() {
 
       if (response.error) throw response.error;
       const { orderId: newOrderId, bkashURL } = response.data;
+
+      trackEvent({
+        eventName: 'order_placed',
+        orderId: newOrderId,
+        phone: normalizedPhone,
+        email: formData.email || undefined,
+        properties: {
+          total,
+          payment_method: paymentMethod,
+          division: formData.division,
+          district: formData.district,
+          item_count: cartArray.length,
+        },
+      });
 
       if (bkashURL) {
         window.location.href = bkashURL;

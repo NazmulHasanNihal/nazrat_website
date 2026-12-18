@@ -2,6 +2,7 @@ import type { APIRoute } from 'astro';
 import { getServerAdminClient } from '../../../../lib/supabaseAdmin';
 import { timingSafeCompare } from '../../../../lib/timingSafe';
 import { dispatchOutboundWebhook } from '../../../../lib/erpWebhooks';
+import { hashPhone } from '../../../../lib/engine/core';
 
 export const POST: APIRoute = async ({ request }) => {
   const secret = import.meta.env.STEADFAST_WEBHOOK_SECRET;
@@ -60,6 +61,17 @@ export const POST: APIRoute = async ({ request }) => {
 
     if (rawStatus === 'delivered' || rawStatus === 'partial_delivered') {
       await sb.from('orders').update({ status: 'Delivered' }).eq('id', orderId);
+      const { data: ord } = await sb.from('orders').select('phone, user_id, total_amount').eq('id', orderId).maybeSingle();
+      await sb.from('events').upsert({
+        event_id: `sf_delivered_${orderId}`,
+        event_name: 'order_delivered',
+        anonymous_id: ord?.user_id ? `usr_${ord.user_id}` : `ord_${orderId}`,
+        user_id: ord?.user_id || null,
+        phone_hash: hashPhone(ord?.phone),
+        order_id: orderId,
+        traffic_source: 'courier',
+        properties: { provider: 'steadfast', total_amount: ord?.total_amount },
+      }, { onConflict: 'event_id', ignoreDuplicates: true }).then(() => {}, () => {});
       await dispatchOutboundWebhook('order.status_changed', { order_id: orderId, status: 'Delivered', provider: 'steadfast' });
     } else if (rawStatus === 'cancelled' || rawStatus === 'returned' || rawStatus === 'unknown') {
       await sb.rpc('process_order_rto', {
@@ -67,6 +79,17 @@ export const POST: APIRoute = async ({ request }) => {
         p_return_fee: deliveryFee,
         p_restock: true,
       });
+      const { data: ord } = await sb.from('orders').select('phone, user_id, total_amount').eq('id', orderId).maybeSingle();
+      await sb.from('events').upsert({
+        event_id: `sf_refused_${orderId}`,
+        event_name: rawStatus === 'returned' ? 'return_requested' : 'order_refused',
+        anonymous_id: ord?.user_id ? `usr_${ord.user_id}` : `ord_${orderId}`,
+        user_id: ord?.user_id || null,
+        phone_hash: hashPhone(ord?.phone),
+        order_id: orderId,
+        traffic_source: 'courier',
+        properties: { provider: 'steadfast', raw_status: rawStatus, total_amount: ord?.total_amount },
+      }, { onConflict: 'event_id', ignoreDuplicates: true }).then(() => {}, () => {});
       await dispatchOutboundWebhook('order.status_changed', { order_id: orderId, status: 'Returned', provider: 'steadfast' });
     }
 

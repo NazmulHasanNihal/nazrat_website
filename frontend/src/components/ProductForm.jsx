@@ -6,6 +6,7 @@ import { useStore } from '@nanostores/react';
 import { wishlistItems, toggleWishlistItem } from '../store/wishlistStore';
 import { Heart } from 'lucide-react';
 import SizeCalculator from './SizeCalculator';
+import { trackEvent } from '../lib/tracker';
 
 export default function ProductForm({ product }) {
   const [selectedSize, setSelectedSize] = useState('M'); // Default
@@ -53,6 +54,14 @@ export default function ProductForm({ product }) {
       imageUrl: product.imageUrl,
       variant: variantStr
     });
+    trackEvent({
+      eventName: 'add_to_cart',
+      productId: product.id,
+      properties: {
+        price: parseFloat(product.price.toString().replace(/[^0-9.]/g, '')) || 0,
+        variant: variantStr,
+      },
+    });
     fetch('/api/track-conversion', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -92,6 +101,14 @@ export default function ProductForm({ product }) {
       price: product.price,
       imageUrl: product.imageUrl,
       variant: variantStr
+    });
+    trackEvent({
+      eventName: 'add_to_cart',
+      productId: product.id,
+      properties: {
+        price: parseFloat(product.price.toString().replace(/[^0-9.]/g, '')) || 0,
+        variant: variantStr,
+      },
     });
     
     window.location.href = '/checkout';

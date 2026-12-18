@@ -1,0 +1,92 @@
+---
+import AdminLayout from '../../../layouts/AdminLayout.astro';
+import DataQualityHub from '../../../components/admin/growth/DataQualityHub.jsx';
+import { getServerSession } from '../../../lib/supabase';
+import { getServerAdminClient } from '../../../lib/supabaseAdmin';
+
+export const prerender = false;
+
+const { user, profile } = await getServerSession(Astro.cookies, Astro.locals);
+if (!user || profile?.role !== 'admin') {
+  return Astro.redirect('/account/login');
+}
+
+const sb = getServerAdminClient();
+let schemaReady = true;
+const eventCounts: Record<string, number> = {};
+let totalEvents = 0;
+let uniqueSessions = 0;
+let actualHoldoutPct = 0;
+let targetHoldoutPct = 10;
+let stitchedCount = 0;
+let identityMatchRate = 0;
+let ordersCount = 0;
+let productCount = 0;
+
+try {
+  const [evRes, idRes, cfgRes, ordRes, prodRes] = await Promise.all([
+    sb.from('events').select('event_name, anonymous_id, session_id, in_holdout').limit(5000),
+    sb.from('identity_links').select('*', { count: 'exact', head: true }),
+    sb.from('engine_config').select('holdout_percentage').eq('id', 1).maybeSingle(),
+    sb.from('orders').select('*', { count: 'exact', head: true }),
+    sb.from('products').select('*', { count: 'exact', head: true }),
+  ]);
+
+  if (evRes.error) {
+    schemaReady = false;
+  } else {
+    const rows = evRes.data || [];
+    totalEvents = rows.length;
+    const anonSet = new Set<string>();
+    const holdoutAnonSet = new Set<string>();
+    const sessionSet = new Set<string>();
+
+    for (const r of rows) {
+      eventCounts[r.event_name] = (eventCounts[r.event_name] || 0) + 1;
+      if (r.anonymous_id) {
+        anonSet.add(r.anonymous_id);
+        if (r.in_holdout) holdoutAnonSet.add(r.anonymous_id);
+      }
+      if (r.session_id) sessionSet.add(r.session_id);
+    }
+
+    uniqueSessions = Math.max(sessionSet.size, anonSet.size);
+    actualHoldoutPct =
+      anonSet.size > 0 ? Number(((holdoutAnonSet.size / anonSet.size) * 100).toFixed(1)) : 0;
+    stitchedCount = idRes.count || 0;
+    identityMatchRate =
+      anonSet.size > 0 ? Number(Math.min(100, (stitchedCount / anonSet.size) * 100).toFixed(1)) : 0;
+  }
+
+  targetHoldoutPct = Number(cfgRes.data?.holdout_percentage ?? 10);
+  ordersCount = ordRes.count || 0;
+  productCount = prodRes.count || 0;
+} catch {
+  schemaReady = false;
+}
+
+const metrics = {
+  schemaReady,
+  eventCounts,
+  totalEvents,
+  uniqueSessions,
+  actualHoldoutPct,
+  targetHoldoutPct,
+  stitchedCount,
+  identityMatchRate,
+  duplicateEventsEstimate: 0,
+  ordersCount,
+  productCount,
+};
+---
+
+<AdminLayout title="Growth Data Quality | NAZRAT Admin" currentPage="growth-data" user={user} profile={profile}>
+  <div class="mb-6">
+    <h1 class="text-2xl font-serif text-gray-100">Growth Engine — Data Quality &amp; Foundation</h1>
+    <p class="text-sm text-gray-400 mt-1">
+      Monitor event completeness, identity stitching, global holdout health, and stage readiness.
+    </p>
+  </div>
+
+  <DataQualityHub client:load metrics={metrics} />
+</AdminLayout>

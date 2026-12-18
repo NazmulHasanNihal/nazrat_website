@@ -2,6 +2,7 @@ import type { APIRoute } from 'astro';
 import { getServerAdminClient } from '../../../../lib/supabaseAdmin';
 import { timingSafeCompare } from '../../../../lib/timingSafe';
 import { dispatchOutboundWebhook } from '../../../../lib/erpWebhooks';
+import { hashPhone } from '../../../../lib/engine/core';
 
 export const POST: APIRoute = async ({ request }) => {
   const secret = import.meta.env.PATHAO_WEBHOOK_SECRET;
@@ -57,6 +58,17 @@ export const POST: APIRoute = async ({ request }) => {
 
     if (eventName.includes('delivered')) {
       await sb.from('orders').update({ status: 'Delivered' }).eq('id', resolvedOrderId);
+      const { data: ord } = await sb.from('orders').select('phone, user_id, total_amount').eq('id', resolvedOrderId).maybeSingle();
+      await sb.from('events').upsert({
+        event_id: `pth_delivered_${resolvedOrderId}`,
+        event_name: 'order_delivered',
+        anonymous_id: ord?.user_id ? `usr_${ord.user_id}` : `ord_${resolvedOrderId}`,
+        user_id: ord?.user_id || null,
+        phone_hash: hashPhone(ord?.phone),
+        order_id: resolvedOrderId,
+        traffic_source: 'courier',
+        properties: { provider: 'pathao', total_amount: ord?.total_amount },
+      }, { onConflict: 'event_id', ignoreDuplicates: true }).then(() => {}, () => {});
       await dispatchOutboundWebhook('order.status_changed', {
         order_id: resolvedOrderId,
         status: 'Delivered',
@@ -68,6 +80,17 @@ export const POST: APIRoute = async ({ request }) => {
         p_return_fee: deliveryFee,
         p_restock: true,
       });
+      const { data: ord } = await sb.from('orders').select('phone, user_id, total_amount').eq('id', resolvedOrderId).maybeSingle();
+      await sb.from('events').upsert({
+        event_id: `pth_refused_${resolvedOrderId}`,
+        event_name: eventName.includes('return') ? 'return_requested' : 'order_refused',
+        anonymous_id: ord?.user_id ? `usr_${ord.user_id}` : `ord_${resolvedOrderId}`,
+        user_id: ord?.user_id || null,
+        phone_hash: hashPhone(ord?.phone),
+        order_id: resolvedOrderId,
+        traffic_source: 'courier',
+        properties: { provider: 'pathao', raw_event: eventName, total_amount: ord?.total_amount },
+      }, { onConflict: 'event_id', ignoreDuplicates: true }).then(() => {}, () => {});
       await dispatchOutboundWebhook('order.status_changed', {
         order_id: resolvedOrderId,
         status: 'Returned',

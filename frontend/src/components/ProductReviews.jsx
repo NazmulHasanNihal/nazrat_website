@@ -4,6 +4,7 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { toast } from 'sonner';
+import { trackEvent } from '../lib/tracker';
 
 // Zod Schema for validation
 const reviewSchema = z.object({
@@ -108,6 +109,12 @@ export default function ProductReviews({ productId }) {
       ]);
 
       if (error) throw error;
+
+      trackEvent({
+        eventName: 'review_submitted',
+        productId,
+        properties: { rating: formData.rating },
+      });
 
       toast.success("Review submitted! It will appear after moderation.");
       reset(); // clear form

@@ -178,6 +178,34 @@ serve(async (req) => {
     const orderId = orderResult.order_id as string;
     const totalAmount = Number(orderResult.total_amount) || 0;
 
+    // Server-side order_placed growth event w/ DB-hashed phone (non-blocking)
+    try {
+      const { data: phoneHash } = await supabase.rpc("normalize_and_hash_phone", {
+        p_phone: formData.phone || "",
+      });
+      const eventRows = (orderResult.items || []).map((item: any) => ({
+        event_id: `srv_placed_${orderId}_${item.product_id}`,
+        event_name: "order_placed",
+        anonymous_id: resolvedUserId ? `usr_${resolvedUserId}` : `ord_${orderId}`,
+        user_id: resolvedUserId,
+        phone_hash: phoneHash || null,
+        product_id: String(item.product_id),
+        order_id: orderId,
+        traffic_source: "web",
+        device_type: "server",
+        properties: {
+          quantity: item.quantity,
+          price: item.price,
+          payment_method: paymentMethod,
+        },
+      }));
+      if (eventRows.length > 0) {
+        await supabase.from("events").upsert(eventRows, { onConflict: "event_id", ignoreDuplicates: true });
+      }
+    } catch {
+      // Non-fatal if schema_v32 is not yet applied
+    }
+
     // Mark abandoned cart recovered on server if email exists
     if (formData.email) {
       await supabase

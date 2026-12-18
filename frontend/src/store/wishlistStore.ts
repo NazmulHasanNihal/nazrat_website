@@ -1,4 +1,5 @@
 import { atom } from 'nanostores';
+import { trackEvent } from '../lib/tracker';
 
 export type WishlistProduct = {
   id: string;
@@ -107,6 +108,7 @@ export async function toggleWishlistItem(product: WishlistProduct | string) {
   } else {
     const newItem = typeof product === 'object' ? product : { id, title: '', price: 0, imageUrl: '' };
     wishlistItems.set([...current, newItem]);
+    trackEvent({ eventName: 'wishlist_add', productId: id });
     if (currentUserId) {
       const { supabase } = await import('../lib/supabase');
       await supabase.from('wishlists').insert({ user_id: currentUserId, product_id: id });

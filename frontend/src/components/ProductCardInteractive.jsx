@@ -74,7 +74,7 @@ export default function ProductCardInteractive({ id, title, price, imageUrl, tag
   ).map((img) => getOptimizedImage(img, 600));
 
   return (
-    <div className={`h-full w-full ${cardReveal}`}>
+    <div className={`h-full w-full ${cardReveal}`} data-track-product-id={id}>
       <a 
         href={productUrl} 
         className="card-luxe-120 fade-group group block relative overflow-hidden bg-brand-alabaster shadow-luxe rounded-2xl h-full w-full"

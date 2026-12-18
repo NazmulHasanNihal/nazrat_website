@@ -5,6 +5,7 @@ import { isCartOpen, closeCart } from '../store/uiStore';
 import { useFocusTrap } from '../lib/useFocusTrap';
 import { toast } from 'sonner';
 import { Plus, ShoppingBag, Sparkles, X, ShieldCheck } from 'lucide-react';
+import { trackEvent } from '../lib/tracker';
 
 // Helper to safely parse price
 const parsePrice = (price) => {
@@ -216,7 +217,14 @@ export default function CartDrawer() {
                             </h3>
                             <button 
                               type="button"
-                              onClick={() => removeCartItem(item.id)}
+                              onClick={() => {
+                                trackEvent({
+                                  eventName: 'remove_from_cart',
+                                  productId: item.productId || item.id,
+                                  properties: { quantity: itemQty },
+                                });
+                                removeCartItem(item.id);
+                              }}
                               className="text-[10px] tracking-widest uppercase text-gray-400 hover:text-red-500 transition-colors shrink-0"
                             >
                               Remove
