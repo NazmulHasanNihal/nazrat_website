@@ -1,18 +1,21 @@
-import { useState } from 'react';
-import { Sparkles, X, Scissors, Crown, Clock } from 'lucide-react';
+import { useStore } from '@nanostores/react';
+import { Sparkles, X, Scissors, Crown, Clock, MessageSquare } from 'lucide-react';
+import { isConciergeOpen, conciergePrefillQuery, closeConcierge } from '../store/uiStore';
 
 export default function LuxuryConcierge() {
-  const [isOpen, setIsOpen] = useState(false);
+  const isOpen = useStore(isConciergeOpen);
+  const prefillQuery = useStore(conciergePrefillQuery);
 
-  // Official NAZRAT WhatsApp Styling Hotline Number
-  const whatsappNumber = "8801700000000"; // Official business WhatsApp
+  // Official NAZRAT WhatsApp Styling Hotline Number (env-configurable)
+  const whatsappNumber = import.meta.env.PUBLIC_WHATSAPP_NUMBER || "8801700000000";
 
   const handleWhatsAppChat = (topic) => {
+    const querySuffix = prefillQuery ? ` (Looking for: "${prefillQuery}")` : '';
     const text = encodeURIComponent(
-      `Hello NAZRAT Stylist, I am browsing your online boutique and would like assistance with ${topic}.`
+      `Hello NAZRAT Stylist, I am browsing your online boutique and would like assistance with ${topic}${querySuffix}.`
     );
     window.open(`https://wa.me/${whatsappNumber}?text=${text}`, '_blank');
-    setIsOpen(false);
+    closeConcierge();
   };
 
   return (
@@ -20,7 +23,7 @@ export default function LuxuryConcierge() {
       {/* Floating Concierge Badge */}
       <button
         type="button"
-        onClick={() => setIsOpen(!isOpen)}
+        onClick={() => isConciergeOpen.set(!isOpen)}
         aria-label="NAZRAT VIP Styling Concierge"
         className="group relative flex items-center gap-2.5 bg-brand-forest text-white px-4 py-2 rounded-full shadow-luxe-lg hover:bg-brand-forest-deep transition-[background-color,transform] duration-300 hover:scale-105 active:scale-95 border border-brand-gold/40 whitespace-nowrap shrink-0"
       >
@@ -47,7 +50,7 @@ export default function LuxuryConcierge() {
         <>
           <div 
             className="fixed inset-0 bg-black/40 backdrop-blur-xs z-40 transition-opacity"
-            onClick={() => setIsOpen(false)}
+            onClick={closeConcierge}
           />
           <div className="absolute bottom-14 left-0 w-80 sm:w-96 bg-brand-alabaster/95 backdrop-blur-2xl rounded-3xl shadow-luxe-lg border border-black/5 p-6 z-50 animate-fadeIn overflow-hidden">
             {/* Header */}
@@ -76,7 +79,7 @@ export default function LuxuryConcierge() {
               </div>
               <button 
                 type="button"
-                onClick={() => setIsOpen(false)}
+                onClick={closeConcierge}
                 className="text-gray-400 hover:text-brand-forest p-1 rounded-full hover:bg-black/5 transition-colors"
               >
                 <X className="w-4 h-4" />
@@ -85,6 +88,19 @@ export default function LuxuryConcierge() {
 
             {/* Content & Inquiry Options */}
             <div className="py-4 space-y-2.5">
+              {prefillQuery && (
+                <button
+                  type="button"
+                  onClick={() => handleWhatsAppChat(`finding "${prefillQuery}"`)}
+                  className="w-full text-left p-3 rounded-2xl bg-brand-forest text-white hover:bg-brand-forest-deep transition-colors flex items-center gap-3 shadow-luxe"
+                >
+                  <MessageSquare className="w-4 h-4 text-brand-gold shrink-0" />
+                  <div className="min-w-0">
+                    <div className="text-xs font-bold uppercase tracking-wider text-brand-gold-soft">Ask Stylist About Search</div>
+                    <div className="text-xs text-brand-cream truncate">Request “{prefillQuery}” via WhatsApp</div>
+                  </div>
+                </button>
+              )}
               <p className="text-xs text-brand-ink leading-relaxed font-normal">
                 Connect instantly with our in-house fashion curators via WhatsApp for fabric matching, custom stitching, and bridal styling.
               </p>

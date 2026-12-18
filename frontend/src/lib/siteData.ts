@@ -1,6 +1,9 @@
 import { supabase } from './supabase';
 import { getCachedData } from './redisCache';
 
+export const PUBLIC_PRODUCT_COLUMNS =
+  'id, title, price, description, image_url, images, sku, category, sub_category, is_new, colors, material, stock, allow_preorder, weather_comfort, related_product_ids, created_at';
+
 export async function getGlobalCategories() {
   return getCachedData(
     'global:categories_full',

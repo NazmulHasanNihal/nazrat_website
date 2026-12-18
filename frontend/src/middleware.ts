@@ -65,11 +65,15 @@ export const onRequest = async (context: any, next: any) => {
         expectedInternalSecret && timingSafeCompare(providedInternalSecret, expectedInternalSecret)
       );
 
-      // Conversion endpoint accepts same-origin browser beacons or valid CSRF header
-      const isTrackConversion = requestUrl.pathname === '/api/track-conversion';
+      // Conversion, abandoned-cart, and growth telemetry/privacy endpoints accept same-origin beacons
+      const isPublicBeaconEndpoint =
+        requestUrl.pathname === '/api/track-conversion' ||
+        requestUrl.pathname === '/api/abandoned-cart' ||
+        requestUrl.pathname === '/api/engine/events' ||
+        requestUrl.pathname === '/api/engine/privacy';
       const originHeader = context.request.headers.get('origin');
       const isSameOriginBeacon =
-        isTrackConversion && (!originHeader || originHeader === requestUrl.origin);
+        isPublicBeaconEndpoint && (!originHeader || originHeader === requestUrl.origin);
 
       if (!isInternalCall && !isSameOriginBeacon) {
         const headerToken = context.request.headers.get('x-csrf-token');
@@ -84,13 +88,17 @@ export const onRequest = async (context: any, next: any) => {
   }
 
   
-  // Apply rate limiting to sensitive routes (auth, checkout, tracking, send-receipt)
+  // Apply rate limiting to sensitive routes (auth, checkout, tracking, send-receipt, engine AI/events)
   if (
     ratelimit &&
     (requestUrl.pathname.startsWith('/api/auth') ||
       requestUrl.pathname.includes('/checkout') ||
       requestUrl.pathname.startsWith('/api/track-order') ||
-      requestUrl.pathname.startsWith('/api/send-receipt'))
+      requestUrl.pathname.startsWith('/api/send-receipt') ||
+      requestUrl.pathname.startsWith('/api/abandoned-cart') ||
+      requestUrl.pathname.startsWith('/api/engine/stylist') ||
+      requestUrl.pathname.startsWith('/api/engine/visual-search') ||
+      requestUrl.pathname.startsWith('/api/engine/privacy'))
   ) {
     // Get IP from headers (Vercel uses x-forwarded-for)
     const ip = context.request.headers.get("x-forwarded-for") || "127.0.0.1";

@@ -7,6 +7,7 @@ import ShoppableFeed from '../components/ShoppableFeed.jsx';
 import DragonflyMascot from '../components/DragonflyMascot.astro';
 import { supabase, getOptimizedImage } from '../lib/supabase';
 import { getCachedData } from '../lib/redisCache';
+import { PUBLIC_PRODUCT_COLUMNS } from '../lib/siteData';
 import { Image } from 'astro:assets';
 
 // Fetch Categories for the grid and Store Settings in parallel with Redis Caching
@@ -14,7 +15,7 @@ const [categoriesResult, settingsResult, newProductsResult] = await Promise.all(
   getCachedData('homepage:categories', async () => {
     const { data } = await supabase
       .from('categories')
-      .select('*')
+      .select('id, title, slug, image_url, order_index')
       .order('order_index', { ascending: true })
       .limit(6);
     return data;
@@ -30,7 +31,7 @@ const [categoriesResult, settingsResult, newProductsResult] = await Promise.all(
   getCachedData('homepage:new_products', async () => {
     const { data } = await supabase
       .from('products')
-      .select('*')
+      .select(PUBLIC_PRODUCT_COLUMNS)
       .eq('is_new', true)
       .limit(8);
     return data;
@@ -40,27 +41,33 @@ const [categoriesResult, settingsResult, newProductsResult] = await Promise.all(
 const newProducts = newProductsResult || [];
 
 // --- Shoppable feed & Styled-by-you (DB-backed, admin-controlled) ---
-// Resolve product_ids -> product objects so the storefront reflects admin edits.
-async function resolveProducts(productIds: string[] = []) {
-  if (!productIds || productIds.length === 0) return [];
-  const { data } = await supabase
-    .from('products')
-    .select('id, title, price, image_url')
-    .in('id', productIds);
-  return data || [];
-}
-
+// Single batched lookup instead of N+1 per feed row.
 const [shopFeedResult, styledResult] = await Promise.all([
   getCachedData('homepage:shoppable_feed', async () => {
     const { data } = await supabase
       .from('shoppable_feed')
-      .select('*')
+      .select('id, title, image_url, product_ids, order_index')
       .eq('active', true)
       .order('order_index', { ascending: true });
     if (!data || data.length === 0) return null;
-    const items = await Promise.all(data.map(async (row: any, i: number) => {
-      const products = await resolveProducts(row.product_ids || []);
-      const product = products[0];
+    const allIds = Array.from(
+      new Set(
+        data.flatMap((row: any) => (Array.isArray(row.product_ids) ? row.product_ids : [])).filter(Boolean)
+      )
+    );
+    const productMap = new Map<string, any>();
+    if (allIds.length > 0) {
+      const { data: prodRows } = await supabase
+        .from('products')
+        .select('id, title, price, image_url')
+        .in('id', allIds);
+      for (const p of prodRows || []) {
+        productMap.set(p.id, p);
+      }
+    }
+    const items = data.map((row: any, i: number) => {
+      const pid = Array.isArray(row.product_ids) ? row.product_ids[0] : undefined;
+      const product = pid ? productMap.get(pid) : null;
       return {
         id: row.id,
         imageUrl: row.image_url || product?.image_url || '',
@@ -71,13 +78,13 @@ const [shopFeedResult, styledResult] = await Promise.all([
         colSpan: i % 3 === 0 ? 'col-span-1 md:col-span-2' : 'col-span-1',
         rowSpan: i % 3 === 0 ? 'row-span-2' : 'row-span-1',
       };
-    }));
+    });
     return items.filter((it: any) => it.product);
   }, 300),
   getCachedData('homepage:styled_by_you', async () => {
     const { data } = await supabase
       .from('styled_by_you')
-      .select('*')
+      .select('id, title, image_url, product_ids, order_index')
       .eq('active', true)
       .order('order_index', { ascending: true });
     if (!data || data.length === 0) return null;

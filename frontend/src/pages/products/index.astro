@@ -3,6 +3,7 @@ import Layout from '../../layouts/Layout.astro';
 import CatalogGrid from '../../components/CatalogGrid.jsx';
 import { supabase, getOptimizedImage } from '../../lib/supabase';
 import { getCachedData } from '../../lib/redisCache';
+import { PUBLIC_PRODUCT_COLUMNS } from '../../lib/siteData';
 
 // Catalog is query-driven; serve via ISR so filtered listings are CDN-cached
 // (5-min) while still reflecting new products quickly.
@@ -10,20 +11,38 @@ export const prerender = false;
 export const isr = { expiration: 300 };
 
 
-const search = Astro.url.searchParams.get('search');
+const search = (Astro.url.searchParams.get('q') || Astro.url.searchParams.get('search') || '').trim() || null;
 const category = Astro.url.searchParams.get('category');
 const subCategory = Astro.url.searchParams.get('sub_category');
+const materialParam = Astro.url.searchParams.get('material');
+const inStockOnly = Astro.url.searchParams.get('in_stock') === 'true';
+const maxPriceParam = Number(Astro.url.searchParams.get('max_price') || 0);
 
 // We create a unique cache key based on the URL parameters
-const cacheKey = `products_list:${search || ''}:${category || ''}:${subCategory || ''}`;
+const cacheKey = `products_list:${search || ''}:${category || ''}:${subCategory || ''}:${materialParam || ''}:${inStockOnly}:${maxPriceParam}`;
 
 const [productsResult, catDataResult, categoriesResult] = await Promise.all([
   getCachedData(`query_${cacheKey}`, async () => {
-    let query = supabase.from('products').select('*').order('created_at', { ascending: false });
+    let query = supabase
+      .from('products')
+      .select(PUBLIC_PRODUCT_COLUMNS)
+      .order('created_at', { ascending: false })
+      .limit(120);
 
     if (search) {
-      // Use ilike for case-insensitive search on title or description
-      query = query.or(`title.ilike.%${search}%,description.ilike.%${search}%,category.ilike.%${search}%`);
+      query = query.or(`title.ilike.%${search}%,description.ilike.%${search}%,category.ilike.%${search}%,sku.ilike.%${search}%,material.ilike.%${search}%`);
+    }
+
+    if (inStockOnly) {
+      query = query.gt('stock', 0);
+    }
+
+    if (materialParam) {
+      query = query.ilike('material', `%${materialParam}%`);
+    }
+
+    if (maxPriceParam > 0 && Number.isFinite(maxPriceParam)) {
+      query = query.lte('price', maxPriceParam);
     }
 
     const isSelfCare = category && (category.toLowerCase() === 'self-care' || category.toLowerCase() === 'selfcare');

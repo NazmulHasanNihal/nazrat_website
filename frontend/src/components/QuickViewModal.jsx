@@ -31,7 +31,11 @@ export default function QuickViewModal() {
   useEffect(() => {
     if (!productId) return;
     const fetchProduct = async () => {
-      const { data } = await supabase.from('products').select('*').eq('id', productId).maybeSingle();
+      const { data } = await supabase
+        .from('products')
+        .select('id, title, price, description, image_url, sku')
+        .eq('id', productId)
+        .maybeSingle();
       if (data) {
         setProduct({
           id: data.id,

@@ -12,6 +12,7 @@ import ImageMagnifier from '../../components/ImageMagnifier.jsx';
 import HijabMatcher from '../../components/HijabMatcher.jsx';
 import { supabase } from '../../lib/supabase';
 import { getCachedData } from '../../lib/redisCache';
+import { PUBLIC_PRODUCT_COLUMNS } from '../../lib/siteData';
 import { Image } from 'astro:assets';
 
 export const prerender = false;
@@ -28,7 +29,7 @@ const { slug } = Astro.params;
 const dbProduct = await getCachedData(`product:${slug}`, async () => {
   const { data } = await supabase
     .from('products')
-    .select('*')
+    .select(PUBLIC_PRODUCT_COLUMNS)
     .eq('id', slug)
     .maybeSingle();
   return data;
@@ -47,7 +48,7 @@ if (productData.related_product_ids && productData.related_product_ids.length > 
   // Explicitly defined related products (e.g. from ERP)
   const { data: explicitRelated } = await supabase
     .from('products')
-    .select('*')
+    .select('id, title, price, image_url, category')
     .in('id', productData.related_product_ids)
     .limit(4);
     
@@ -63,7 +64,7 @@ if (productData.related_product_ids && productData.related_product_ids.length > 
   const relatedDb = await getCachedData(`related:${productData.category}:${productData.id}`, async () => {
     const { data } = await supabase
       .from('products')
-      .select('*')
+      .select('id, title, price, image_url, category')
       .eq('category', productData.category)
       .neq('id', productData.id)
       .limit(4);
@@ -256,7 +257,7 @@ const dynamicOgImage = Astro.url
   priceCurrency="BDT"
   structuredData={structuredData}
 >
-  <div class="container mx-auto px-4 py-8 md:py-16">
+  <div class="container mx-auto px-4 py-8 md:py-16" data-pdp-product-id={product.id}>
     <!-- Breadcrumbs -->
     <nav class="text-[10px] md:text-xs text-gray-400 tracking-widest mb-10 uppercase font-medium">
       <a href="/" class="hover:text-brand-forest transition-colors">Home</a>
